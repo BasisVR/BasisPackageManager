@@ -25,6 +25,27 @@ public sealed partial class InstallsViewModel : ObservableObject
 
     public ObservableCollection<InstallRow> Installs { get; } = new();
 
+    public IReadOnlyList<SortOption> SortOptions { get; private set; }
+    private SortOption _selectedSort;
+    public SortOption SelectedSort
+    {
+        get => _selectedSort;
+        set
+        {
+            if (value is null || !SetField(ref _selectedSort, value))
+            {
+                return;
+            }
+            SetSortDescending(DefaultDescending(value.Key));
+            ApplySort();
+            _ = PersistSortAsync();
+        }
+    }
+    private bool _sortDescending;
+    public bool SortDescending => _sortDescending;
+    public string SortOrderLabel => L.Tr(_sortDescending ? "sort.order.descending" : "sort.order.ascending");
+    public RelayCommand ToggleSortOrderCommand { get; }
+
     /// <summary>The project the Manage Project window works on.</summary>
     public InstallRow? ActiveRow => _activeRow;
 
@@ -72,6 +93,125 @@ public sealed partial class InstallsViewModel : ObservableObject
         BackupCommand = new RelayCommand<InstallRow>(r => r is null ? Task.CompletedTask : BackupQueuedAsync(r));
         BasisChangesCommand = new RelayCommand<InstallRow>(r => r is null ? Task.CompletedTask : _shell.OpenBasisChangesAsync(r.Install));
         PartsCommand = new RelayCommand<InstallRow>(EditPartsAsync);
+        ToggleSortOrderCommand = new RelayCommand(ToggleSortOrder);
+        SortOptions = BuildSortOptions();
+        _selectedSort = SortOptions[0];
+        Localizer.Instance.LanguageChanged += _ => ApplyLanguage();
+    }
+
+    private static List<SortOption> BuildSortOptions() => new()
+    {
+        new("added",  L.Tr("installs.sort.added")),
+        new("opened", L.Tr("installs.sort.opened")),
+        new("name",   L.Tr("installs.sort.name")),
+    };
+
+    private static bool DefaultDescending(string key) => key == "opened";
+
+    private void ApplyLanguage()
+    {
+        var key = _selectedSort.Key;
+        SortOptions = BuildSortOptions();
+        OnPropertyChanged(nameof(SortOptions));
+        _selectedSort = SortOptions.FirstOrDefault(o => o.Key == key) ?? SortOptions[0];
+        OnPropertyChanged(nameof(SelectedSort));
+        OnPropertyChanged(nameof(SortOrderLabel));
+    }
+
+    private void SetSortDescending(bool descending)
+    {
+        _sortDescending = descending;
+        OnPropertyChanged(nameof(SortDescending));
+        OnPropertyChanged(nameof(SortOrderLabel));
+    }
+
+    private Task ToggleSortOrder()
+    {
+        SetSortDescending(!_sortDescending);
+        ApplySort();
+        return PersistSortAsync();
+    }
+
+    /// <summary>Orders project rows by the given sort key. Projects never opened go last in either direction.</summary>
+    public static List<InstallRow> SortRows(IEnumerable<InstallRow> rows, string key, bool descending)
+    {
+        var ordered = key switch
+        {
+            "opened" => descending
+                ? rows.OrderBy(r => r.LastOpened is null).ThenByDescending(r => r.LastOpened)
+                : rows.OrderBy(r => r.LastOpened is null).ThenBy(r => r.LastOpened),
+            "name" => descending
+                ? rows.OrderByDescending(r => r.Name, StringComparer.CurrentCultureIgnoreCase)
+                : rows.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase),
+            _ => descending ? rows.OrderByDescending(r => r.Added) : rows.OrderBy(r => r.Added),
+        };
+        return ordered.ThenBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    private void ApplySort()
+    {
+        var ordered = SortRows(Installs, _selectedSort.Key, _sortDescending);
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var current = Installs.IndexOf(ordered[i]);
+            if (current != i)
+            {
+                Installs.Move(current, i);
+            }
+        }
+    }
+
+    private async Task PersistSortAsync()
+    {
+        var key = _selectedSort.Key;
+        var descending = _sortDescending;
+        try
+        {
+            await _settingsService.UpdateAsync(s =>
+            {
+                s.ProjectSort = key;
+                s.ProjectSortDescending = descending;
+            });
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Saving the project sort order", ex);
+        }
+    }
+
+    /// <summary>Records that a project was just opened in Unity, for the Last opened sort.</summary>
+    public async Task MarkOpenedAsync(BasisInstall install)
+    {
+        var row = Installs.FirstOrDefault(r => string.Equals(r.RepoRoot, install.RepoRoot, StringComparison.OrdinalIgnoreCase));
+        if (row is null)
+        {
+            return;
+        }
+        row.LastOpened = DateTimeOffset.UtcNow;
+        if (_selectedSort.Key == "opened")
+        {
+            ApplySort();
+        }
+        try
+        {
+            await PersistAsync();
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write($"Saving when {row.RepoRoot} was opened", ex);
+        }
+    }
+
+    private static DateTimeOffset FolderCreated(string root)
+    {
+        try
+        {
+            return new DateTimeOffset(Directory.GetCreationTimeUtc(root), TimeSpan.Zero);
+        }
+        catch (Exception)
+        {
+            return DateTimeOffset.MinValue;
+        }
     }
 
     public async Task LoadAsync(UserSettings settings)
@@ -80,12 +220,16 @@ public sealed partial class InstallsViewModel : ObservableObject
         Installs.Clear();
         _activeRow = null;
         OnPropertyChanged(nameof(ActiveRow));
+        _selectedSort = SortOptions.FirstOrDefault(o => o.Key == settings.ProjectSort) ?? SortOptions[0];
+        OnPropertyChanged(nameof(SelectedSort));
+        SetSortDescending(settings.ProjectSortDescending ?? DefaultDescending(_selectedSort.Key));
         foreach (var root in settings.Installs.ToList())
         {
             if (!Directory.Exists(root)) continue;
             var install = await _installService.LoadAsync(root, settings.InstallAliases.GetValueOrDefault(root));
-            if (!install.IsBasisCheckout) continue;
-            AddRow(install, activate: false);
+            if (!install.IsBasisProject) continue;
+            var added = settings.InstallAdded.TryGetValue(root, out var stamp) ? stamp : FolderCreated(root);
+            AddRow(install, activate: false, added, settings.InstallOpened.TryGetValue(root, out var opened) ? opened : null);
         }
         SyncPackageProjects();
 
@@ -105,10 +249,11 @@ public sealed partial class InstallsViewModel : ObservableObject
     private void SyncPackageProjects() =>
         _shell.PackagesVM.SetInstallOptions(Installs.Where(r => r.Install.HasUnityProject).Select(r => r.Install).ToList());
 
-    private InstallRow AddRow(BasisInstall install, bool activate)
+    private InstallRow AddRow(BasisInstall install, bool activate, DateTimeOffset? added = null, DateTimeOffset? opened = null)
     {
-        var row = new InstallRow(install);
+        var row = new InstallRow(install) { Added = added ?? DateTimeOffset.UtcNow, LastOpened = opened };
         Installs.Add(row);
+        ApplySort();
         SyncPackageProjects();
         _ = RefreshGitInfoAsync(row, fetch: false);
         _ = LoadPendingUpdateAsync(row);
@@ -145,6 +290,10 @@ public sealed partial class InstallsViewModel : ObservableObject
         if (alias == row.Install.Alias) return;
         row.Install.Alias = alias;
         row.RefreshName();
+        if (_selectedSort.Key == "name")
+        {
+            ApplySort();
+        }
         SyncPackageProjects();
         if (row.IsActive) _shell.SetActiveInstall(row.Install);
         try
@@ -245,6 +394,7 @@ public sealed partial class InstallsViewModel : ObservableObject
     private async Task RefreshGitInfoAsync(InstallRow? row, bool fetch)
     {
         if (row is null) return;
+        ApplyBpmPin(row);
         if (!row.Install.IsGitRepo) { row.GitSummary = L.Tr("installs.git.notGitRepo"); return; }
         row.IsBusy = true;
         var (activity, cancel) = fetch ? _shell.BeginCancellableActivity(L.Tr("installs.git.checkingRemote"), row.Name) : (Guid.Empty, CancellationToken.None);
@@ -301,9 +451,94 @@ public sealed partial class InstallsViewModel : ObservableObject
         return string.Join("  ·  ", parts);
     }
 
+    /// <summary>Shows which Basis branch and commit a project that takes Basis from bpm-manifest.json is pinned to.</summary>
+    private static void ApplyBpmPin(InstallRow row)
+    {
+        if (!row.Install.TakesBasisFromBpm)
+        {
+            return;
+        }
+        try
+        {
+            var manifest = BpmStore.ReadManifest(row.UnityProjectPath);
+            var name = BpmService.DefaultCheckout(manifest);
+            var checkout = name is null ? null : manifest.Checkouts?.GetValueOrDefault(name);
+            var commit = (name is null ? null : BpmStore.ReadLock(row.UnityProjectPath).Checkouts?.GetValueOrDefault(name)?.Commit) ?? checkout?.Commit;
+            row.SetBpmPin(name, checkout?.Branch, BpmService.Short(commit));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            DiagnosticLog.Write($"Reading the Basis pin of {row.UnityProjectPath}", ex);
+            row.SetBpmPin(null, null, "");
+        }
+    }
+
+    private async Task ChangeBpmBranchAsync(InstallRow row)
+    {
+        if (!_git.IsAvailable) { _shell.SetStatus(L.Tr("installs.status.gitNotFound"), StatusKind.Error); return; }
+        ApplyBpmPin(row);
+        if (row.BpmCheckout is not { } checkoutName) { _shell.SetStatus(L.Tr("installs.status.bpmNoCheckout", row.Name), StatusKind.Error, row.Name); return; }
+        var checkout = BpmStore.ReadManifest(row.UnityProjectPath).Checkouts![checkoutName];
+        if (checkout.Kind != BpmHeld.Pinned || string.IsNullOrWhiteSpace(checkout.Url))
+        {
+            _shell.SetStatus(L.Tr("installs.status.bpmNotPinned", row.Name, checkoutName), StatusKind.Info, row.Name);
+            return;
+        }
+
+        row.IsBusy = true;
+        var activity = _shell.BeginActivity(L.Tr("installs.status.loadingBranches", row.Name), row.Name);
+        IReadOnlyList<string> branches;
+        try
+        {
+            var heads = BasisUpdateService.IsSameRepository(checkout.Url, _updates.UpstreamUrl)
+                ? await _updates.GetBasisHeadsAsync(refresh: true)
+                : await _git.ListRemoteHeadsAsync(checkout.Url);
+            branches = BasisUpdateService.OrderBranches(heads.Keys);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write($"Listing the branches of {checkout.Url} for {row.UnityProjectPath}", ex);
+            _shell.SetStatus(L.Tr("installs.status.branchListFailed", ex.Message), StatusKind.Error, row.Name, () => ChangeBranchQueuedAsync(row), "branch|" + row.RepoRoot);
+            return;
+        }
+        finally
+        {
+            row.IsBusy = false;
+            _shell.EndActivity(activity);
+        }
+        if (branches.Count == 0) { _shell.SetStatus(L.Tr("installs.status.noBranches", row.Name), StatusKind.Info); return; }
+
+        var current = checkout.Branch;
+        var groups = new[]
+        {
+            new BranchGroup(L.Tr("dialog.branchPicker.basisGroup"), L.Tr("dialog.branchPicker.bpmHint"),
+                branches.Select(b => new BranchChoice(b, b, null, true, b == current)).ToList()),
+        };
+        var picked = await BasisPM.App.Services.Dialogs.PickBranchAsync(L.Tr("installs.dialog.pickBranchTitle", row.Name),
+            L.Tr("dialog.branchPicker.subBpm", current ?? L.Tr("installs.row.bpmPinned"), row.Commit), groups);
+        if (picked is null) return;
+        await MoveBpmPinAsync(row, checkoutName, picked.Name);
+    }
+
+    private async Task MoveBpmPinAsync(InstallRow row, string checkoutName, string branch)
+    {
+        if (UnityProjectService.IsOpenInUnity(row.UnityProjectPath))
+        {
+            _shell.SetStatus(L.Tr("installs.status.unityOpenSwitch", row.Name), StatusKind.Error, row.Name);
+            return;
+        }
+        await _shell.PackagesVM.ShowProjectFilesAsync(row.Install, files => files.PinCheckoutAsync(checkoutName, branch));
+        ApplyBpmPin(row);
+        if (row.BpmBranch == branch)
+        {
+            _shell.SetStatus(L.Tr("installs.status.bpmMoved", row.Name, branch, row.Commit), StatusKind.Success, row.Name, key: "branch|" + row.RepoRoot);
+        }
+    }
+
     private async Task ChangeBranchAsync(InstallRow? row)
     {
         if (row is null) return;
+        if (row.Install.TakesBasisFromBpm && !row.Install.IsGitRepo) { await ChangeBpmBranchAsync(row); return; }
         if (!row.Install.IsGitRepo) { _shell.SetStatus(L.Tr("installs.status.notGitRepo", row.Name), StatusKind.Error); return; }
         if (!_git.IsAvailable) { _shell.SetStatus(L.Tr("installs.status.gitNotFound"), StatusKind.Error); return; }
         if (row.BasisUpdateInProgress) { _shell.SetStatus(L.Tr("installs.status.updateInProgressNoBranch", row.Name), StatusKind.Error); return; }
@@ -340,7 +575,12 @@ public sealed partial class InstallsViewModel : ObservableObject
         var picked = await BasisPM.App.Services.Dialogs.PickBranchAsync(L.Tr("installs.dialog.pickBranchTitle", row.Name),
             L.Tr("dialog.branchPicker.subProject", current, basisBranch), groups);
         if (picked is null || (picked.IsCurrent && !picked.IsBasis)) return;
-        if (picked.IsBasis) await UpdateBasisAsync(row, picked.Name);
+        if (picked.IsBasis && row.Install.TakesBasisFromBpm)
+        {
+            if (row.BpmCheckout is { } checkoutName) await MoveBpmPinAsync(row, checkoutName, picked.Name);
+            else _shell.SetStatus(L.Tr("installs.status.bpmNoCheckout", row.Name), StatusKind.Error, row.Name);
+        }
+        else if (picked.IsBasis) await UpdateBasisAsync(row, picked.Name);
         else await SwitchProjectBranchAsync(row, new ProjectBranch(picked.Name, picked.Remote, false));
     }
 
@@ -477,6 +717,10 @@ public sealed partial class InstallsViewModel : ObservableObject
 
     private async Task RefreshBasisStateAsync(InstallRow row, bool allowFetch)
     {
+        if (row.Install.TakesBasisFromBpm)
+        {
+            return;
+        }
         row.IsCheckingBasis = true;
         try
         {
@@ -510,6 +754,11 @@ public sealed partial class InstallsViewModel : ObservableObject
     private async Task UpdateBasisAsync(InstallRow? row, string? basisBranch)
     {
         if (row is null) return;
+        if (row.Install.TakesBasisFromBpm)
+        {
+            _shell.SetStatus(L.Tr("installs.status.updateThroughPin", row.Name), StatusKind.Info);
+            return;
+        }
         if (!_git.IsAvailable) { _shell.SetStatus(L.Tr("installs.status.gitNotFound"), StatusKind.Error); return; }
 
         var pulledTeam = false;
@@ -586,6 +835,10 @@ public sealed partial class InstallsViewModel : ObservableObject
                 if (cancel.IsCancellationRequested)
                 {
                     break;
+                }
+                if (row.Install.TakesBasisFromBpm)
+                {
+                    continue;
                 }
                 if (row.IsBusy || _shell.Work.IsBusy(row.RepoRoot)) { waiting.Add((row, L.Tr("installs.updateAll.reason.busy"))); continue; }
                 row.IsBusy = true;
@@ -1114,7 +1367,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         }
 
         var install = await _installService.LoadAsync(picked);
-        if (!install.IsBasisCheckout)
+        if (!install.IsBasisProject)
         {
             _shell.SetStatus(L.Tr("installs.status.notBasisCheckout"), StatusKind.Error);
             return;
@@ -1148,7 +1401,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             if (Installs.Any(r => Platform.PathsEqual(r.RepoRoot, project.RepoRoot) || Platform.PathsEqual(r.Install.UnityProjectPath, project.UnityProjectPath))) continue;
             var alias = string.Equals(project.Name, Path.GetFileName(project.RepoRoot), StringComparison.Ordinal) ? null : project.Name;
             var install = await _installService.LoadAsync(project.RepoRoot, alias);
-            if (install.IsBasisCheckout) added.Add(AddRow(install, activate: _activeRow is null));
+            if (install.IsBasisProject) added.Add(AddRow(install, activate: _activeRow is null));
         }
         if (added.Count == 0) return 0;
         await PersistAsync();
@@ -1190,15 +1443,92 @@ public sealed partial class InstallsViewModel : ObservableObject
             _shell.SetStatus(L.Tr("installs.status.cloneFolderNotEmpty"), StatusKind.Error);
             return;
         }
-        var leaveOut = await ChooseClonePartsAsync(picked);
-        if (leaveOut is null) return;
-        await CloneNewProjectAsync(picked, leaveOut);
+        var choice = await ChooseNewProjectAsync(picked);
+        if (choice is null)
+        {
+            return;
+        }
+        if (choice.UsesBpm)
+        {
+            await SetUpBpmProjectAsync(picked, choice);
+            return;
+        }
+        await CloneNewProjectAsync(picked, choice.LeaveOut, choice.Url, choice.At);
     }
 
-    private async Task CloneNewProjectAsync(string picked, IReadOnlyList<BasisPart> leaveOut)
+    private async Task SetUpBpmProjectAsync(string picked, NewProjectChoice choice)
+    {
+        var key = "setup|" + picked;
+        Task Retry() => SetUpBpmProjectAsync(picked, choice);
+        if (Directory.Exists(picked) && Directory.EnumerateFileSystemEntries(picked).Any())
+        {
+            _shell.SetStatus(L.Tr("installs.status.cloneFolderNotEmpty"), StatusKind.Error);
+            return;
+        }
+        var label = L.Tr("installs.status.settingUpProject");
+        _shell.SetStatus(label, StatusKind.Info, Path.GetFileName(picked));
+        var (activity, cancel) = _shell.BeginCancellableActivity(label, Path.GetFileName(picked));
+        var bpm = new BpmService(_git);
+        BpmResult result;
+        try
+        {
+            void Progress(string line) => ReportActivity(activity, line);
+            result = await Task.Run(() => bpm.InitAsync(picked, choice.Content, BpmService.BasisUrl, choice.At, choice.Packages.Count == 0 ? null : choice.Packages, copyTemplate: !choice.Content, Progress, cancel));
+            if (result.Ok && choice.Edits.Count > 0)
+            {
+                var tree = await Task.Run(() => bpm.AddWorkingTreeAsync(picked, choice.TreeName, choice.Url, choice.Branch, choice.Edits, null, Progress, cancel));
+                result = new BpmResult(tree.Ok, result.Issues.Concat(tree.Issues).ToList(), result.Done.Concat(tree.Done).ToList());
+            }
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            _shell.SetStatus(L.Tr("installs.status.setupCancelled", picked), StatusKind.Info, Path.GetFileName(picked));
+            return;
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Setting up a project from bpm-manifest.json", ex);
+            _shell.SetStatus(L.Tr("installs.status.setupFailed", ex.Message), StatusKind.Error, Path.GetFileName(picked), Retry, key);
+            return;
+        }
+        finally
+        {
+            _shell.EndActivity(activity);
+        }
+        if (!result.Ok)
+        {
+            var first = result.Issues.FirstOrDefault(i => i.Level == BpmIssueLevel.Error)?.Message ?? result.Summary;
+            _shell.SetStatus(L.Tr("installs.status.setupFailed", first), StatusKind.Error, Path.GetFileName(picked), BpmStore.Exists(picked) ? null : Retry, key);
+            if (!BpmStore.Exists(picked))
+            {
+                return;
+            }
+        }
+        else
+        {
+            _shell.ClearFailure(key);
+        }
+        var install = await _installService.LoadAsync(picked);
+        if (!install.IsBasisProject)
+        {
+            _shell.SetStatus(L.Tr("installs.status.cloneMissingProject"), StatusKind.Error, Path.GetFileName(picked));
+            return;
+        }
+        var alias = await BasisPM.App.Services.Dialogs.PromptAliasAsync(L.Tr("installs.dialog.nameThisInstall"), picked, install.Name);
+        install.Alias = string.IsNullOrWhiteSpace(alias) ? null : alias;
+        AddRow(install, activate: true);
+        await PersistAsync();
+        if (result.Ok)
+        {
+            _shell.SetStatus(L.Tr("installs.status.projectSetUp", install.DisplayName), StatusKind.Success);
+        }
+        _shell.NavigateTo("packages");
+    }
+
+    private async Task CloneNewProjectAsync(string picked, IReadOnlyList<BasisPart> leaveOut, string? url = null, string? branch = null)
     {
         var key = "clone|" + picked;
-        Task Retry() => CloneNewProjectAsync(picked, leaveOut);
+        Task Retry() => CloneNewProjectAsync(picked, leaveOut, url, branch);
         try
         {
             if (Directory.Exists(picked) && Directory.EnumerateFileSystemEntries(picked).Any())
@@ -1213,9 +1543,9 @@ public sealed partial class InstallsViewModel : ObservableObject
             try
             {
                 result = await _git.CloneAsync(
-                    BasisInstallService.BasisRepoUrl,
+                    url ?? BasisInstallService.BasisRepoUrl,
                     picked,
-                    BasisInstallService.DefaultBranch,
+                    branch ?? BasisInstallService.DefaultBranch,
                     line => ReportActivity(activity, line),
                     cancel,
                     sparsePatterns: BasisPartsService.ClonePatterns(leaveOut));
@@ -1274,14 +1604,17 @@ public sealed partial class InstallsViewModel : ObservableObject
         }
     }
 
-    private async Task<IReadOnlyList<BasisPart>?> ChooseClonePartsAsync(string folder)
+    private async Task<NewProjectChoice?> ChooseNewProjectAsync(string folder)
     {
         var settings = await _settingsService.LoadAsync();
-        var leaveOut = await BasisPM.App.Services.Dialogs.ChooseClonePartsAsync(new CloneBasisViewModel(folder, settings.CloneLeaveOut));
-        if (leaveOut is null) return null;
-        try { await _settingsService.UpdateAsync(s => s.CloneLeaveOut = leaveOut.Select(p => p.Id).ToList()); }
+        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(folder, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync));
+        if (choice is null || choice.UsesBpm)
+        {
+            return choice;
+        }
+        try { await _settingsService.UpdateAsync(s => s.CloneLeaveOut = choice.LeaveOut.Select(p => p.Id).ToList()); }
         catch (Exception ex) { DiagnosticLog.Write("Remembering the parts to leave out of new clones", ex); }
-        return leaveOut;
+        return choice;
     }
 
     private async Task EditPartsAsync(InstallRow? row)
@@ -1427,12 +1760,27 @@ public sealed partial class InstallsViewModel : ObservableObject
 
     private async Task PersistAsync()
     {
-        var settings = await _settingsService.LoadAsync();
-        settings.Installs = Installs.Select(r => r.RepoRoot).ToList();
-        settings.InstallAliases = Installs
+        var installs = Installs.Select(r => r.RepoRoot).ToList();
+        var aliases = Installs
             .Where(r => !string.IsNullOrWhiteSpace(r.Install.Alias))
             .ToDictionary(r => r.RepoRoot, r => r.Install.Alias!, StringComparer.OrdinalIgnoreCase);
-        await _settingsService.SaveAsync(settings);
+        var added = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+        var opened = new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in Installs)
+        {
+            added[row.RepoRoot] = row.Added;
+            if (row.LastOpened is { } at)
+            {
+                opened[row.RepoRoot] = at;
+            }
+        }
+        await _settingsService.UpdateAsync(settings =>
+        {
+            settings.Installs = installs;
+            settings.InstallAliases = aliases;
+            settings.InstallAdded = added;
+            settings.InstallOpened = opened;
+        });
     }
 
     private static string Tail(string text)
@@ -1466,6 +1814,9 @@ public sealed class InstallRow : ObservableObject
 
     public InstallRow(BasisInstall install) => Install = install;
 
+    public DateTimeOffset Added { get; init; }
+    public DateTimeOffset? LastOpened { get; set; }
+
     public string Name => Install.DisplayName;
     public string FolderName => Install.Name;
     public string RepoRoot => Install.RepoRoot;
@@ -1473,12 +1824,31 @@ public sealed class InstallRow : ObservableObject
     public string UnityVersion => Install.UnityVersion;
     public bool HasUnityProject => Install.HasUnityProject;
     public bool IsGitRepo => Install.IsGitRepo;
+    public bool CanChangeBranch => Install.IsGitRepo || Install.TakesBasisFromBpm;
+    private bool ShowsBpmPin => Install.TakesBasisFromBpm && !Install.IsGitRepo;
+    public string? BpmCheckout { get; private set; }
+    public string? BpmBranch { get; private set; }
+    public string ChangeBranchTooltip => L.Tr(ShowsBpmPin ? "installs.tooltip.changeBpmBranch" : "installs.tooltip.changeBranch");
+
+    public void SetBpmPin(string? checkout, string? branch, string commit)
+    {
+        BpmCheckout = checkout;
+        BpmBranch = branch;
+        if (ShowsBpmPin)
+        {
+            Branch = branch ?? L.Tr("installs.row.bpmPinned");
+            Commit = commit;
+            RaiseBranch();
+        }
+    }
     public string UnityVersionLabel => Install.HasUnityProject ? L.Tr("installs.row.unityVersion", Install.UnityVersion) : L.Tr("installs.row.noUnityProject");
 
     public string Branch { get => _branch; set { if (SetField(ref _branch, value)) RaiseBranch(); } }
     public string Commit { get => _commit; set { if (SetField(ref _commit, value)) RaiseBranch(); } }
     public string BranchCommit => string.IsNullOrEmpty(_commit) ? _branch : $"{_branch} · {_commit}";
-    public string BranchTooltip => IsGitRepo ? L.Tr("installs.tooltip.branch", BranchCommit) : L.Tr("installs.tooltip.branchNoGit");
+    public string BranchLabel => ShowsBpmPin ? L.Tr("installs.row.bpmLabel", _branch, _commit)
+        : string.IsNullOrEmpty(_commit) ? L.Tr("installs.row.branchLabelNoCommit", _branch) : L.Tr("installs.row.branchLabel", _branch, _commit);
+    public string BranchTooltip => ShowsBpmPin ? L.Tr("installs.tooltip.bpmBranch", BranchCommit) : IsGitRepo ? L.Tr("installs.tooltip.branch", BranchCommit) : L.Tr("installs.tooltip.branchNoGit");
     public string GitSummary { get => _gitSummary; set => SetField(ref _gitSummary, value); }
     public int ChangeCount { get => _changeCount; set { if (SetField(ref _changeCount, value)) OnPropertyChanged(nameof(HasLocalChanges)); } }
     public bool HasLocalChanges => _changeCount > 0;
@@ -1589,6 +1959,7 @@ public sealed class InstallRow : ObservableObject
     private void RaiseBranch()
     {
         OnPropertyChanged(nameof(BranchCommit));
+        OnPropertyChanged(nameof(BranchLabel));
         OnPropertyChanged(nameof(BranchTooltip));
     }
 
@@ -1600,6 +1971,8 @@ public sealed class InstallRow : ObservableObject
         OnPropertyChanged(nameof(UnityVersionLabel));
         OnPropertyChanged(nameof(HasUnityProject));
         OnPropertyChanged(nameof(IsGitRepo));
-        OnPropertyChanged(nameof(BranchTooltip));
+        OnPropertyChanged(nameof(CanChangeBranch));
+        OnPropertyChanged(nameof(ChangeBranchTooltip));
+        RaiseBranch();
     }
 }

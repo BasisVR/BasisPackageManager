@@ -100,19 +100,32 @@ public sealed class UnityProjectService
     public static async Task SaveManifestAsync(string unityProjectPath, PackageManifest manifest, CancellationToken ct = default)
     {
         var manifestPath = Path.Combine(unityProjectPath, "Packages", "manifest.json");
+        var ending = Array.Empty<byte>();
         if (File.Exists(manifestPath))
         {
             try
             {
-                await using var existing = File.OpenRead(manifestPath);
-                await JsonSerializer.DeserializeAsync<PackageManifest>(existing, JsonOpts, ct).ConfigureAwait(false);
+                var bytes = await File.ReadAllBytesAsync(manifestPath, ct).ConfigureAwait(false);
+                JsonSerializer.Deserialize<PackageManifest>(bytes, JsonOpts);
+                if (bytes.Length >= 2 && bytes[^2] == '\r' && bytes[^1] == '\n')
+                {
+                    ending = "\r\n"u8.ToArray();
+                }
+                else if (bytes.Length >= 1 && bytes[^1] == '\n')
+                {
+                    ending = "\n"u8.ToArray();
+                }
             }
             catch (JsonException ex)
             {
                 throw new InvalidDataException($"{manifestPath} isn't valid JSON, so it was left unchanged. Fix or restore it, then try again.", ex);
             }
         }
-        await AtomicFile.WriteAsync(manifestPath, stream => JsonSerializer.SerializeAsync(stream, manifest, JsonOpts, ct), ct).ConfigureAwait(false);
+        await AtomicFile.WriteAsync(manifestPath, async stream =>
+        {
+            await JsonSerializer.SerializeAsync(stream, manifest, JsonOpts, ct).ConfigureAwait(false);
+            await stream.WriteAsync(ending, ct).ConfigureAwait(false);
+        }, ct).ConfigureAwait(false);
     }
     private static readonly JsonSerializerOptions ReadOpts = new() { PropertyNameCaseInsensitive = true };
     /// <summary>Enumerates the embedded packages (each <c>Packages/&lt;folder&gt;/package.json</c>) of a Unity project.</summary>

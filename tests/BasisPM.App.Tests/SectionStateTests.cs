@@ -25,7 +25,7 @@ public sealed class SectionStateTests
 
             var view = Show(shell);
             Assert.False(Section(view, "server.runtime").IsExpanded);
-            Assert.True(Section(view, "server.packages").IsExpanded);
+            Assert.True(Section(view, "server.content").IsExpanded);
 
             Section(view, "server.runtime").IsExpanded = true;
             Section(view, "server.steam").IsExpanded = false;

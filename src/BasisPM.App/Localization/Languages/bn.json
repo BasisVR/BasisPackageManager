@@ -363,6 +363,14 @@
       "value": "ব্রাঞ্চ পরিবর্তন করুন"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "শাখা: {0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "শাখা: {0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "এই প্রকল্পটিকে এর নিজস্ব অন্য কোনো git ব্রাঞ্চে বদলান, অথবা অন্য একটি Basis ব্রাঞ্চে সরিয়ে নিন। আপনার কমিট না করা সম্পাদনাগুলো সাথে যায়, এবং আপনি আগে ব্যাকআপ নিতে পারেন। বদলানোর আগে Unity বন্ধ করুন।"
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "জনপ্রিয়"
+      "value": "জনপ্রিয়তা"
     },
     {
       "key": "packages.sort.stars",
-      "value": "সর্বাধিক স্টার"
+      "value": "স্টার"
     },
     {
       "key": "packages.sort.forks",
-      "value": "সর্বাধিক ফর্ক"
+      "value": "ফর্ক"
     },
     {
       "key": "packages.sort.updated",
-      "value": "সম্প্রতি আপডেট করা"
+      "value": "আপডেটের তারিখ"
     },
     {
       "key": "packages.sort.name",
-      "value": "নাম (A–Z)"
+      "value": "নাম"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "ঊর্ধ্বক্রম"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "অধঃক্রম"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "ঊর্ধ্বক্রম ও অধঃক্রমের মধ্যে পরিবর্তন করুন"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "যোগ করার তারিখ"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "শেষবার খোলা"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "নাম"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "প্রজেক্টগুলো কীভাবে সাজানো হবে তা বেছে নিন"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "আপনার টিক তুলে দেওয়া অংশগুলো বাদ রেখে github.com/BasisVR/Basis (developer ব্রাঞ্চ) থেকে Basis এই ফোল্ডারে ডাউনলোড করুন। এর জন্য ইন্টারনেট সংযোগ প্রয়োজন এবং কিছুটা সময় লাগতে পারে।"
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "নতুন প্রকল্প"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "{1}টির মধ্যে ধাপ {0}"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "আপনি কী তৈরি করছেন?"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "সেট আপ করুন"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "যাচাই করে তৈরি করুন"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "যেটি আপনার সঙ্গে সবচেয়ে বেশি মেলে সেটি বেছে নিন। এটিই ঠিক করে Basis কোথা থেকে আসবে, কোন ফাইলগুলো আপনার এবং BPM কী হালনাগাদ রাখবে। প্যাকেজ ও ব্রাঞ্চ পরে ‘প্রকল্পের ফাইল’-এ বদলাতে পারবেন।"
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "যাঁরা Basis SDK দিয়ে অবতার, ওয়ার্ল্ড বা প্রপ তৈরি করেন সেই ক্রিয়েটরদের জন্য।"
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "যাঁরা কিছু Basis প্যাকেজের ওপর নিজের গেম বা অ্যাপ তৈরি করেন সেই ডেভেলপারদের জন্য।"
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "যাঁরা Basis নিজেই নিয়ে কাজ করেন এবং পুল রিকোয়েস্ট পাঠান তাঁদের জন্য।"
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "যে দলগুলো Basis-এ নিজেদের পরিবর্তন দীর্ঘদিন রাখে এবং সেগুলো নতুন Basis সংস্করণের ওপর রিবেস করে তাদের জন্য।"
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "কোন Basis সংস্করণ থেকে শুরু করবেন বেছে নিন। প্রতিটি Basis প্যাকেজ ব্যবহার হয়, এবং পরে নতুন সংস্করণে গেলে BPM দেখায় কী বদলাচ্ছে এবং আগে জিজ্ঞেস করে।"
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "আপনার গেমের প্রয়োজনীয় Basis প্যাকেজগুলোর তালিকা দিন। সেগুলো যা কিছুর ওপর নির্ভর করে তা-ও সঙ্গে আসে। Basis-এর Assets ও ProjectSettings শুরুর বিন্দু হিসেবে একবার কপি করা হয়।"
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "এটি একটি পূর্ণ git ক্লোন তৈরি করে। যে অংশগুলো দরকার নেই সেগুলো বাদ দিন, এবং ফর্ক থেকে পুল রিকোয়েস্ট পুশ করলে আপনার ফর্কের URL দিন।"
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "আপনার ফর্ক, যে ব্রাঞ্চে আপনার পরিবর্তন আছে এবং সেই পরিবর্তনগুলো যে Basis প্যাকেজে লাগে সেগুলো দিন। বাকি সব আসে আপনার বেছে নেওয়া Basis সংস্করণ থেকে।"
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "যেখান থেকে ক্লোন করবেন (github.com/BasisVR/Basis-এর জন্য খালি রাখুন)"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "ক্লোন করার ব্রাঞ্চ"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "এটি এমন git URL মনে হচ্ছে না যা BPM ফেচ করবে। একটি https বা ssh ঠিকানা ব্যবহার করুন।"
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "একটি ব্রাঞ্চ, ট্যাগ বা কমিটে এমন অক্ষর আছে যা git অনুমতি দেয় না।"
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "অন্তত একটি Basis প্যাকেজের নাম দিন।"
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "{0} ({1}) কে {2}-এ ক্লোন করে।"
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "{0} বাদ দেয়। প্রকল্পের ‘অংশ’ দিয়ে এগুলো আবার যোগ করতে পারবেন।"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "কমিট ও পুল রিকোয়েস্ট ক্লোনে সাধারণ git-ই। অ্যাপটি এটিকে Basis-এর সঙ্গে হালনাগাদ রাখে।"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "অতিরিক্ত প্যাকেজ ঐচ্ছিক: পরে ‘প্রকল্পের ফাইল’-এ সেট আপ করুন, আর Basis প্যাকেজগুলো যেমন আছে তেমনই এমবেড থাকে।"
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "Basis-কে {0}-এ পিন করে। bpm-manifest.json কমিট হ্যাশ রেকর্ড করে, তাই আপনি না সরালে Basis সরে না।"
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "Basis-কে {0}\\.basisdev-এ ডাউনলোড করে, শুধু প্রকল্পে যা ব্যবহার হয় তা রাখে, এবং প্রতিটি Basis প্যাকেজ মাউন্ট করে।"
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "Basis থেকে Assets ও ProjectSettings কপি করে। পিন সরালে BPM দেখায় এগুলোতে কী বদলাচ্ছে এবং কিছু লেখার আগে জিজ্ঞেস করে।"
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": ".basisdev থেকে {0} এবং সেগুলোর প্রয়োজনীয় প্যাকেজ মাউন্ট করে।"
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "Basis-এর Assets ও ProjectSettings শুরুর বিন্দু হিসেবে একবার কপি করে। এরপর সেগুলো আপনার, এবং BPM কখনো সেগুলোতে লেখে না।"
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "একটি অস্থায়ী অ্যাপ id দিয়ে basis.config.json লেখে। প্রকাশের আগে এটিকে নিজের একটি id দিন।"
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "{2}-এর {1} থেকে {0} নেয়, .basisdev\\{3}-এ একটি ওয়ার্কিং ট্রি হিসেবে। পিন সরালে সেই ব্রাঞ্চটি এর ওপর রিবেস করুন।"
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "bpm-lock.json কমিট করার আগে ব্রাঞ্চটি পুশ করুন, যাতে সতীর্থরা এটি পুনরুদ্ধার করতে পারেন।"
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "bpm-manifest.json, bpm-lock.json ও Packages/manifest.json কমিট করুন। .basisdev উপেক্ষা করা হয় এবং কখনো কমিট হয় না।"
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "অন্য কম্পিউটারে, Unity প্রকল্পটি খোলার আগে ‘প্রকল্পের ফাইল’-এর ‘পুনরুদ্ধার’ .basisdev আবার তৈরি করে।"
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "‘তৈরি করুন’ ক্লিক করলে যা ঘটে:"
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "Basis ডাউনলোড করতে ইন্টারনেট সংযোগ লাগে এবং কিছু সময় লাগতে পারে। স্ট্যাটাস বারে এটি অনুসরণ করতে এবং সেখান থেকে বাতিল করতে পারবেন।"
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "পিছনে"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "পরবর্তী"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "তৈরি করুন"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "কিছু তৈরি না করে বন্ধ করুন। ফোল্ডারটি খালি থাকে।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "এক ধাপ পিছনে যান। আপনি যা লিখেছেন তার কিছুই হারায় না।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "পরবর্তী ধাপে যান।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "তালিকা অনুযায়ী প্রকল্পটি তৈরি করুন, আপনার প্রকল্পগুলোতে যোগ করুন এবং এর প্যাকেজগুলো খুলুন।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "https://github.com/you/Basis.git-এর মতো একটি git URL।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "Basis-এর ফর্ক এবং Basis অবদানকারী দেখান বা লুকান, যাঁরা Basis নিজেই বদলান তাঁদের জন্য। আপনার পছন্দ মনে রাখা হয়।"
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0} (মূল)"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "{0} bpm-manifest.json থেকে Basis নেয়। এটি হালনাগাদ করতে ‘প্রকল্পের ফাইল’-এ পিন সরান।"
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "প্রকল্প সেট আপ করা হচ্ছে…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "{0} সেট আপ করা বাতিল হয়েছে। আবার চেষ্টা করার আগে সেখানে যা লেখা হয়েছে তা মুছে ফেলুন।"
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "প্রকল্পটি সেট আপ করা যায়নি: {0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "{0} সেট আপ হয়েছে। bpm-manifest.json, bpm-lock.json ও Packages/manifest.json কমিট করুন।"
+    },
+    {
       "key": "dialog.parts.title",
       "value": "অংশ"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "গেম"
+      "value": "অ্যাপ্লিকেশন ডেভেলপার"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "পিন করার জন্য Basis ব্রাঞ্চ, ট্যাগ বা কমিট"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "পিন করার Basis শাখা"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "ম্যানিফেস্ট সবসময় কমিট হ্যাশ সংরক্ষণ করে, তাই আপনি না সরালে পিন সরে না।"
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "bpm-manifest.json ও bpm-lock.json লিখুন, Basis .basisdev-এ ডাউনলোড করুন এবং প্যাকেজগুলো মাউন্ট করুন। প্রকল্পটি git, Plastic বা Perforce ব্যবহার করলে .basisdev আপনার উপেক্ষা তালিকায় যোগ হয়।"
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "Basis-এর ফর্ক"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "আপনার ফর্কে কিছু Basis প্যাকেজের পরিবর্তন আছে। সেগুলো আসে আপনার ফর্কের একটি ব্রাঞ্চ থেকে, যেটি আপনি পিনের ওপর রিবেস করেন; বাকি সব আসে পিন থেকে।"
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "যে প্রকল্প দীর্ঘ সময় ধরে Basis-এ প্যাচ রাখে তার জন্য। BPM ফেচ করে, প্রতিটি ফর্ক ব্রাঞ্চ পিনের তুলনায় কোথায় আছে দেখায় এবং পিছিয়ে পড়লে জানায়। রিবেস ও কনফ্লিক্ট আপনার নিজের git টুলেই থাকে।"
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "Basis অবদানকারী"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "এই প্রকল্পটি Basis-এর একটি ক্লোনের ভেতরে আছে। Basis প্যাকেজগুলো যেমন আছে তেমনই এমবেড থাকে, এবং শুধু আপনার যোগ করা প্যাকেজগুলো BPM-এর মাধ্যমে যায়।"
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "এমন একটি bpm-manifest.json লেখে যাতে কোনো প্যাকেজ নেই, তাই একটি নতুন ক্লোন BPM ছাড়াই Unity-তে খোলে। কমিট ও পুল রিকোয়েস্ট ক্লোনে সাধারণ git-ই থাকে।"
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets ও ProjectSettings Basis অনুসরণ করে"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "অ্যাভাটার, ওয়ার্ল্ড ও প্রপ প্রকল্পে চালু: Assets ও ProjectSettings Basis থেকে কপি হয় এবং পিন সরলে আপডেট হয়। যে গেম এগুলোর মালিক তার জন্য বন্ধ।"
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "আপনার ফর্কের git URL"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "ফর্কটি .basisdev-এ Basis রিপোজিটরির দ্বিতীয় রিমোট হয়ে যায়, যাতে এর ব্রাঞ্চগুলো পিনের ওপর রিবেস করা যায়।"
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "আপনার ফর্কের ব্রাঞ্চ"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "যে ব্রাঞ্চ এখনো রিমোটে নেই সেটি পিন থেকে শুরু হয়। bpm-lock.json কমিট করার আগে এটি পুশ করুন, যাতে সতীর্থরা এটি পুনরুদ্ধার করতে পারেন। দুটি ওয়ার্কিং ট্রির প্রতিটির জন্য আলাদা ব্রাঞ্চ লাগে।"
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "এটি যে Basis প্যাকেজগুলো বদলায়, কমা দিয়ে আলাদা করা"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "এই প্যাকেজগুলো পিনের বদলে ওয়ার্কিং ট্রি থেকে মাউন্ট হয়। প্রতিটি প্যাকেজের শুধু একটি কপি মাউন্ট হয়।"
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "একটি ফর্কের জন্য তার git URL, একটি ব্রাঞ্চ এবং অন্তত একটি প্যাকেজ লাগে যা এটি বদলায়।"
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "ব্যবহার বন্ধ করুন"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "এই চেকআউটটি bpm-manifest.json থেকে সরিয়ে এর প্যাকেজগুলো আবার ডিফল্ট চেকআউট থেকে মাউন্ট করুন। ফোল্ডারটি ডিস্কে থেকে যায়, কারণ এতে এমন কমিট থাকতে পারে যা কখনো পুশ করা হয়নি।"
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "আপনার সম্পাদিত ব্রাঞ্চ থেকে প্যাকেজ নিন"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "একটি ওয়ার্কিং ট্রি যোগ করুন: একটি ফর্ক ব্রাঞ্চ, পুল রিকোয়েস্টের জন্য একটি টপিক ব্রাঞ্চ, বা অন্য কোথাও রাখা একটি চেকআউট।"
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "আপনার উল্লেখ করা প্যাকেজগুলো আর পিন থেকে না এসে এই ব্রাঞ্চ থেকে আসবে। আপনার নিজের git টুল দিয়ে এতে সম্পাদনা ও কমিট করুন।"
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "নাম"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "bpm-manifest.json-এ চেকআউটের নাম। অক্ষর, অঙ্ক, ড্যাশ, ডট ও আন্ডারস্কোর।"
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "ব্রাঞ্চ"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "git URL (ডিফল্ট চেকআউটেরটি ব্যবহার করতে খালি রাখুন)"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "ব্রাঞ্চটি কোথায় আছে, যেমন আপনার ফর্ক। এটি ডিফল্ট চেকআউটের রিপোজিটরির রিমোট হিসেবে যোগ হয়।"
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "ওয়ার্কিং ট্রি যোগ করুন"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "ওই ব্রাঞ্চে .basisdev-এ শুধু ওই প্যাকেজগুলো নিয়ে ওয়ার্কিং ট্রি তৈরি করুন, তারপর লক, পুনরুদ্ধার ও মাউন্ট করুন।"
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "এর বদলে একটি ফোল্ডার ব্যবহার করুন"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "অন্য কোথাও আগে থেকে রাখা একটি চেকআউট, যেমন আপনার নিজের ক্লোন, থেকে প্যাকেজগুলো মাউন্ট করুন। BPM এটি শুধু পড়ে এবং সেখানে কখনো কিছু সরায় বা মোছে না।"
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "একটি স্থানীয় প্যাকেজ যোগ করুন"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "আপনি যে প্যাকেজটি তৈরি করছেন, যেমন একটি টুলিং অ্যাড-অন, এই কম্পিউটারের একটি ফোল্ডার থেকে লোড করুন। এটি একটি স্থানীয় ওভাররাইড: এই মেশিনের Packages/manifest.json-এর লাইনটি ছাড়া কমিট করা কিছুই বদলায় না।"
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "প্যাকেজের package.json থাকা ফোল্ডারটি বেছে নিন"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "যে চেকআউট থেকে প্যাকেজ নেওয়া হবে সেটি বেছে নিন"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "{0} যোগ করা হচ্ছে…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "{0} সরানো হচ্ছে…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "শুধু এই কম্পিউটারে থাকা স্থানীয় প্যাকেজ"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "প্রজেক্ট সেটআপ: অ্যাপের নাম, আইডেন্টিফায়ার, Basis ফিচার, সেটিংয়ের ডিফল্ট মান, এবং অংশ, ব্যাকআপ ও স্টোরেজ টুল।"
+      "value": "অ্যাপ সেটিংস: অ্যাপের নাম, আইডেন্টিফায়ার, Basis ফিচার, সেটিংয়ের ডিফল্ট মান, এবং অংশ, ব্যাকআপ ও স্টোরেজ টুল।"
     },
     {
       "key": "dialog.setup.title",
-      "value": "সেটআপ: {0}"
+      "value": "অ্যাপ সেটিংস: {0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "{0}-এর অ্যাপ সেটআপ"
+      "value": "{0}-এর অ্যাপ সেটিংস"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "প্রকল্পের সেটিংস"
+      "value": "অ্যাপ সেটিংস"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "প্রকল্প"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "ব্রাঞ্চ {0} কোনো রিমোট ব্রাঞ্চ ট্র্যাক করে না, তাই তুলনার জন্য কোনো আপস্ট্রিম নেই।"
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "পিন করা"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis: {0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "এই প্রকল্পটি bpm-manifest.json থেকে Basis নেয়, যা {0}-এ পিন করা। পিনটি Basis-এর অন্য ব্রাঞ্চে সরাতে ব্রাঞ্চ বদলান ব্যবহার করুন।"
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "এই প্রকল্পের Basis পিনকে Basis-এর অন্য একটি ব্রাঞ্চের সবচেয়ে নতুন কমিটে সরায়। কী বদলেছে দেখাতে প্রকল্পের ফাইল খোলে। আগে Unity বন্ধ করুন।"
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "bpm-manifest.json-এর Basis পিনকে সেই ব্রাঞ্চের সবচেয়ে নতুন কমিটে সরায়, তারপর Basis প্যাকেজগুলো পুনরুদ্ধার করে।"
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis আছে {0}-এ, {1}-এ।"
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "{0}-এর bpm-manifest.json-এ সরানোর মতো কোনো Basis চেকআউট নেই।"
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{0}-এর {1} একটি ওয়ার্কিং ট্রি, তাই সেই ফোল্ডারে git দিয়ে এর ব্রাঞ্চ বদলান।"
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "{0} এখন {1} থেকে {2}-এ Basis নেয়।"
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} bpm-manifest.json-এ পিন করা চেকআউট নয়।"
     }
   ]
 }

@@ -115,22 +115,56 @@
                         <TextBlock Text="{loc:Tr bpm.setup.heading}" FontWeight="SemiBold"/>
                         <TextBlock Text="{loc:Tr bpm.setup.intro}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
                         <RadioButton GroupName="bpmKind" IsChecked="{Binding SetupGame}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupGame}">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:Tr bpm.setup.game}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr bpm.setup.gameText}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
-                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <PathIcon Width="18" Height="18" Margin="0,1,12,0" VerticalAlignment="Top" Data="{StaticResource IconPlay}" Foreground="{StaticResource BasisAccentBrush}"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{loc:Tr bpm.setup.game}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{loc:Tr bpm.setup.gameText}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
                         </RadioButton>
                         <RadioButton GroupName="bpmKind" IsChecked="{Binding SetupContent}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupContent}">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{loc:Tr bpm.setup.content}" FontWeight="SemiBold"/>
-                                <TextBlock Text="{loc:Tr bpm.setup.contentText}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
-                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*">
+                                <PathIcon Width="18" Height="18" Margin="0,1,12,0" VerticalAlignment="Top" Data="{StaticResource IconPerson}" Foreground="{StaticResource BasisAccentBrush}"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{loc:Tr bpm.setup.content}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{loc:Tr bpm.setup.contentText}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
                         </RadioButton>
-                        <TextBlock Text="{loc:Tr bpm.setup.packages}" FontSize="12" IsVisible="{Binding SetupGame}"/>
-                        <TextBox Text="{Binding SetupPackages}" Watermark="com.basis.framework, com.basis.sdk" IsVisible="{Binding SetupGame}"
+                        <RadioButton GroupName="bpmKind" IsChecked="{Binding SetupFork}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFork}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <PathIcon Width="18" Height="18" Margin="0,1,12,0" VerticalAlignment="Top" Data="{StaticResource IconBranch}" Foreground="{StaticResource BasisAccentBrush}"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{loc:Tr bpm.setup.fork}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{loc:Tr bpm.setup.forkText}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </RadioButton>
+                        <RadioButton GroupName="bpmKind" IsVisible="{Binding CanContribute}" IsChecked="{Binding SetupContributor}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupContributor}">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <PathIcon Width="18" Height="18" Margin="0,1,12,0" VerticalAlignment="Top" Data="{StaticResource IconGitHub}" Foreground="{StaticResource BasisAccentBrush}"/>
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="{loc:Tr bpm.setup.contributor}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{loc:Tr bpm.setup.contributorText}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </RadioButton>
+                        <CheckBox IsChecked="{Binding SetupFollowsBasis}" IsVisible="{Binding SetupFork}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFollowsBasis}">
+                            <TextBlock Text="{loc:Tr bpm.setup.followsBasis}" TextWrapping="Wrap"/>
+                        </CheckBox>
+                        <TextBlock Text="{loc:Tr bpm.setup.packages}" FontSize="12" IsVisible="{Binding ShowSetupPackages}"/>
+                        <TextBox Text="{Binding SetupPackages}" Watermark="com.basis.framework, com.basis.sdk" IsVisible="{Binding ShowSetupPackages}"
                                  ToolTip.Tip="{loc:Tr bpm.tooltip.setupPackages}"/>
-                        <TextBlock Text="{loc:Tr bpm.setup.at}" FontSize="12"/>
-                        <TextBox Text="{Binding SetupAt}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupAt}"/>
+                        <TextBlock Text="{Binding SetupForkLabel}" FontSize="12" IsVisible="{Binding ShowSetupTree}"/>
+                        <TextBox Text="{Binding SetupForkUrl}" Watermark="https://github.com/you/Basis.git" IsVisible="{Binding ShowSetupTree}"
+                                 ToolTip.Tip="{loc:Tr bpm.tooltip.setupForkUrl}"/>
+                        <TextBlock Text="{Binding SetupBranchLabel}" FontSize="12" IsVisible="{Binding ShowSetupTree}"/>
+                        <TextBox Text="{Binding SetupBranch}" IsVisible="{Binding ShowSetupTree}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupBranch}"/>
+                        <TextBlock Text="{Binding SetupEditLabel}" FontSize="12" IsVisible="{Binding ShowSetupTree}"/>
+                        <TextBox Text="{Binding SetupEdit}" Watermark="com.basis.framework" IsVisible="{Binding ShowSetupTree}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupEdit}"/>
+                        <TextBlock Text="{loc:Tr bpm.setup.at}" FontSize="12" IsVisible="{Binding !SetupContributor}"/>
+                        <TextBox Text="{Binding SetupAt}" IsVisible="{Binding !SetupContributor}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupAt}"/>
                         <Button Classes="primary" HorizontalAlignment="Left" Command="{Binding SetupCommand}" ToolTip.Tip="{loc:Tr bpm.tooltip.setup}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Classes="leadingIcon" Data="{StaticResource IconAdd}" VerticalAlignment="Center"/>
@@ -164,9 +198,14 @@
                                                 <TextBlock Text="{Binding ChangesText}" Foreground="{StaticResource BasisWarningBrush}" FontSize="12" IsVisible="{Binding HasChanges}"/>
                                                 <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
                                             </StackPanel>
-                                            <Button Grid.Column="1" Classes="iconBtn" VerticalAlignment="Top" Command="{Binding OpenFolderCommand}" ToolTip.Tip="{loc:Tr bpm.tooltip.openCheckout}">
-                                                <PathIcon Width="16" Height="16" Data="{StaticResource IconFolderOpen}"/>
-                                            </Button>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                                                <Button Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" ToolTip.Tip="{loc:Tr bpm.tooltip.removeTree}">
+                                                    <TextBlock Text="{loc:Tr bpm.button.removeTree}"/>
+                                                </Button>
+                                                <Button Classes="iconBtn" Command="{Binding OpenFolderCommand}" ToolTip.Tip="{loc:Tr bpm.tooltip.openCheckout}">
+                                                    <PathIcon Width="16" Height="16" Data="{StaticResource IconFolderOpen}"/>
+                                                </Button>
+                                            </StackPanel>
                                         </Grid>
                                         <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsPinned}">
                                             <TextBox Text="{Binding PinTarget}" Watermark="{loc:Tr bpm.pin.watermark}" ToolTip.Tip="{loc:Tr bpm.tooltip.pinTarget}"/>
@@ -183,7 +222,43 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="{loc:Tr bpm.section.packages}" FontWeight="SemiBold" FontSize="14" Margin="0,8,0,0"/>
+                    <Expander Header="{loc:Tr bpm.tree.heading}" ToolTip.Tip="{loc:Tr bpm.tooltip.treeHeading}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{loc:Tr bpm.tree.intro}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                            <TextBlock Text="{loc:Tr bpm.tree.name}" FontSize="12"/>
+                            <TextBox Text="{Binding TreeName}" ToolTip.Tip="{loc:Tr bpm.tooltip.treeName}"/>
+                            <TextBlock Text="{loc:Tr bpm.setup.edit}" FontSize="12"/>
+                            <TextBox Text="{Binding TreePackages}" Watermark="com.basis.framework" ToolTip.Tip="{loc:Tr bpm.tooltip.setupEdit}"/>
+                            <TextBlock Text="{loc:Tr bpm.tree.branch}" FontSize="12"/>
+                            <TextBox Text="{Binding TreeBranch}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupBranch}"/>
+                            <TextBlock Text="{loc:Tr bpm.tree.url}" FontSize="12"/>
+                            <TextBox Text="{Binding TreeUrl}" Watermark="https://github.com/you/Basis.git" ToolTip.Tip="{loc:Tr bpm.tooltip.treeUrl}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Classes="primary" Command="{Binding AddTreeCommand}" ToolTip.Tip="{loc:Tr bpm.tooltip.addTree}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconAdd}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{loc:Tr bpm.button.addTree}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="OnAddTreeFolder" IsEnabled="{Binding CanAddTreeFolder}" ToolTip.Tip="{loc:Tr bpm.tooltip.addTreeFolder}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconFolderOpen}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{loc:Tr bpm.button.addTreeFolder}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+                        <TextBlock Text="{loc:Tr bpm.section.packages}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Click="OnAddLocal" IsEnabled="{Binding CanAct}" ToolTip.Tip="{loc:Tr bpm.tooltip.addLocal}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconAdd}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{loc:Tr bpm.button.addLocal}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                     <TextBlock Text="{loc:Tr bpm.packages.none}" Classes="muted" FontSize="12" IsVisible="{Binding !HasPackages}"/>
                     <ItemsControl ItemsSource="{Binding Packages}">
                         <ItemsControl.ItemTemplate>

@@ -363,6 +363,14 @@
       "value": "更改分支"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "分支：{0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "分支：{0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "将此项目切换到它自己的另一个 git 分支，或将其迁移到其他 Basis 分支。你未提交的编辑会随之保留，并且你可以先进行备份。切换前请关闭 Unity。"
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "热门"
+      "value": "热度"
     },
     {
       "key": "packages.sort.stars",
-      "value": "星标最多"
+      "value": "星标数"
     },
     {
       "key": "packages.sort.forks",
-      "value": "复刻最多"
+      "value": "复刻数"
     },
     {
       "key": "packages.sort.updated",
-      "value": "最近更新"
+      "value": "更新日期"
     },
     {
       "key": "packages.sort.name",
-      "value": "名称（A–Z）"
+      "value": "名称"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "升序"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "降序"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "在升序和降序之间切换"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "添加日期"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "上次打开"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "名称"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "选择项目的排序方式"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "从 github.com/BasisVR/Basis（developer 分支）将 Basis 下载到此文件夹，并排除你取消勾选的组件。需要互联网连接，可能需要一些时间。"
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "新建项目"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "第 {0} 步，共 {1} 步"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "你要做什么？"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "进行设置"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "检查并创建"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "选择最符合你情况的一项。它决定 Basis 从哪里来、哪些文件归你所有，以及 BPM 会保持更新哪些内容。之后你可以在“项目文件”中更改软件包和分支。"
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "适合使用 Basis SDK 制作虚拟形象、世界或道具的创作者。"
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "适合基于部分 Basis 软件包开发自己的游戏或应用的开发者。"
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "适合参与 Basis 本身开发并提交拉取请求的人。"
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "适合长期维护自己对 Basis 的更改，并将其变基到新 Basis 版本上的团队。"
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "选择从哪个 Basis 版本开始。会使用所有 Basis 软件包，之后你升级到更新的版本时，BPM 会显示有哪些变化并先征求你的同意。"
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "列出你的游戏需要的 Basis 软件包。它们依赖的所有内容都会一并加入。Basis 的 Assets 和 ProjectSettings 会复制一次作为起点。"
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "这会创建一个完整的 git 克隆。排除你不需要的组件；如果你从复刻提交拉取请求，请填写你的复刻的 URL。"
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "填写你的复刻、存放你的更改的分支，以及这些更改涉及的 Basis 软件包。其余内容都来自你选择的 Basis 版本。"
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "克隆来源（留空则使用 github.com/BasisVR/Basis）"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "要克隆的分支"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "这看起来不像 BPM 能获取的 git URL。请使用 https 或 ssh 地址。"
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "分支、标签或提交中含有 git 不允许的字符。"
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "请至少填写一个 Basis 软件包。"
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "将 {0}（{1}）克隆到 {2}。"
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "排除 {0}。之后可以在该项目上使用“组件”将它们加回。"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "提交和拉取请求直接在克隆上用 git 进行。应用会让它与 Basis 保持同步。"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "额外的软件包是可选的：之后可在“项目文件”中设置，Basis 软件包会保持原样嵌入。"
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "将 Basis 固定到 {0}。bpm-manifest.json 会记录提交哈希，因此只有你移动它时 Basis 才会变动。"
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "将 Basis 下载到 {0}\\.basisdev，只保留项目用到的内容，并挂载所有 Basis 软件包。"
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "从 Basis 复制 Assets 和 ProjectSettings。移动固定版本时，BPM 会显示其中有哪些变化，并在写入任何内容前征求你的同意。"
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": "从 .basisdev 挂载 {0} 及其所需的软件包。"
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "复制一次 Basis 的 Assets 和 ProjectSettings 作为起点。之后它们归你所有，BPM 不会再写入它们。"
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "写入带有占位应用 ID 的 basis.config.json。发布前请为它设置你自己的 ID。"
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "从 {2} 的 {1} 获取 {0}，作为 .basisdev\\{3} 中的工作区。移动固定版本时，请将该分支变基到新的固定版本上。"
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "提交 bpm-lock.json 前请先推送该分支，以便队友可以还原它。"
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "提交 bpm-manifest.json、bpm-lock.json 和 Packages/manifest.json。.basisdev 会被忽略，永远不会提交。"
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "在另一台电脑上，Unity 打开项目前，在“项目文件”中使用“还原”重建 .basisdev。"
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "点击“创建”后会执行以下操作："
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "下载 Basis 需要互联网连接，可能需要一段时间。你可以在状态栏中查看进度并在那里取消。"
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "上一步"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "下一步"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "创建"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "关闭且不创建任何内容。文件夹保持为空。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "返回上一步。你输入的内容都不会丢失。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "继续下一步。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "按所列内容创建项目，将其添加到你的项目中并打开它的软件包。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "git URL，例如 https://github.com/you/Basis.git。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "显示或隐藏“Basis 的复刻”和“Basis 贡献者”，供修改 Basis 本身的人使用。你的选择会被记住。"
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0}（主分支）"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "{0} 从 bpm-manifest.json 获取 Basis。请在“项目文件”中移动固定版本来更新它。"
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "正在设置项目…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "已取消设置 {0}。重试前请删除已写入其中的内容。"
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "无法设置项目：{0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "{0} 已设置完成。请提交 bpm-manifest.json、bpm-lock.json 和 Packages/manifest.json。"
+    },
+    {
       "key": "dialog.parts.title",
       "value": "组件"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "游戏"
+      "value": "应用开发者"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "要固定的 Basis 分支、标签或提交"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "要固定的 Basis 分支"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "清单始终记录提交哈希，因此只有你移动固定版本时它才会改变。"
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "写入 bpm-manifest.json 和 bpm-lock.json，将 Basis 下载到 .basisdev 并挂载软件包。如果项目使用 git、Plastic 或 Perforce，.basisdev 会被添加到忽略列表。"
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "Basis 的复刻"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "你的复刻对部分 Basis 包做了更改。这些包来自你复刻中的一个分支，你需要将该分支变基到固定版本上；其余内容都来自固定版本。"
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "适用于长期保留 Basis 补丁的项目。BPM 会获取更新，显示每个复刻分支相对固定版本所处的位置，并在其落后时提醒你。变基和冲突处理仍在你自己的 git 工具中完成。"
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "Basis 贡献者"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "此项目位于 Basis 的克隆中。Basis 包保持原样嵌入，只有你添加的包才通过 BPM 管理。"
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "写入一个不列出任何包的 bpm-manifest.json，这样全新克隆即使没有 BPM 也能在 Unity 中打开。提交和拉取请求仍是在克隆上进行的普通 git 操作。"
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets 和 ProjectSettings 跟随 Basis"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "虚拟形象、世界和道具项目请打开：Assets 和 ProjectSettings 从 Basis 复制，并在固定版本移动时更新。如果是自行管理它们的游戏，请关闭。"
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "你的复刻的 git URL"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "该复刻会成为 .basisdev 中 Basis 仓库的第二个远程仓库，以便将其分支变基到固定版本上。"
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "你的复刻的分支"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "尚未存在于远程仓库的分支会从固定版本开始。请在提交 bpm-lock.json 之前推送它，以便队友可以还原。两个工作区各需要一个分支。"
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "它更改的 Basis 包，用逗号分隔"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "这些包从工作区挂载，而不是从固定版本挂载。每个包只挂载一份。"
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "复刻需要其 git URL、一个分支，以及至少一个它更改的包。"
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "停止使用"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "将此检出从 bpm-manifest.json 中移除，并重新从默认检出挂载其中的包。文件夹会保留在磁盘上，因为其中可能有从未推送的提交。"
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "从你编辑的分支获取包"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "添加一个工作区：复刻分支、用于拉取请求的主题分支，或你存放在其他位置的检出。"
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "你指定的包将不再来自固定版本，而是来自此分支。请用你自己的 git 工具在其中编辑和提交。"
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "名称"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "此检出在 bpm-manifest.json 中的名称。可使用字母、数字、短横线、点和下划线。"
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "分支"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "git URL（留空则使用默认检出的 URL）"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "分支所在的位置，例如你的复刻。它会被添加为默认检出所在仓库的远程仓库。"
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "添加工作区"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "在 .basisdev 中基于该分支创建工作区，只包含这些包，然后锁定、还原并挂载。"
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "改用文件夹"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "从你已存放在其他位置的检出挂载这些包，例如你自己的克隆。BPM 只读取它，从不移动或删除其中的任何内容。"
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "添加本地包"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "从这台电脑上的文件夹加载你正在开发的包，例如某个工具附加组件。这是本地覆盖：除了本机 Packages/manifest.json 中的那一行外，已提交的内容都不会改变。"
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "选择包含该包 package.json 的文件夹"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "选择要从中获取包的检出"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "正在添加 {0}…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "正在移除 {0}…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "仅存在于这台电脑上的本地包"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "项目配置：应用名称、标识符、Basis 功能、设置默认值，以及组件、备份和存储空间工具。"
+      "value": "应用设置：应用名称、标识符、Basis 功能、设置默认值，以及组件、备份和存储空间工具。"
     },
     {
       "key": "dialog.setup.title",
-      "value": "配置：{0}"
+      "value": "应用设置：{0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "{0} 的应用配置"
+      "value": "{0} 的应用设置"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "项目设置"
+      "value": "应用设置"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "项目"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "分支 {0} 没有跟踪远程分支，因此没有可比较的上游。"
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "已固定"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis：{0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "此项目从 bpm-manifest.json 获取 Basis，固定在 {0}。使用“切换分支”可将固定点移到另一个 Basis 分支。"
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "将此项目的 Basis 固定点移到另一个 Basis 分支的最新提交。会打开“项目文件”以显示更改内容。请先关闭 Unity。"
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "将 bpm-manifest.json 中的 Basis 固定点移到该分支的最新提交，然后还原 Basis 包。"
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis 位于 {0} 的 {1}。"
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "{0} 的 bpm-manifest.json 中没有可移动的 Basis 检出。"
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{0} 中的 {1} 是工作树，请在该文件夹中用 git 切换其分支。"
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "{0} 现在从 {1} 的 {2} 获取 Basis。"
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} 不是 bpm-manifest.json 中的固定检出。"
     }
   ]
 }

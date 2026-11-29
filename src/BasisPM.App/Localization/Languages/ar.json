@@ -363,6 +363,14 @@
       "value": "تغيير الفرع"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "الفرع: {0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "الفرع: {0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "يبدّل هذا المشروع إلى فرع git آخر من فروعه، أو ينقله إلى فرع Basis مختلف. تنتقل تعديلاتك غير المودَعة معه، ويمكنك إنشاء نسخة احتياطية أولًا. أغلق Unity قبل التبديل."
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "الأكثر شيوعًا"
+      "value": "الشعبية"
     },
     {
       "key": "packages.sort.stars",
-      "value": "الأكثر نجومًا"
+      "value": "النجوم"
     },
     {
       "key": "packages.sort.forks",
-      "value": "الأكثر تفريعًا"
+      "value": "التفرعات"
     },
     {
       "key": "packages.sort.updated",
-      "value": "المحدّثة مؤخرًا"
+      "value": "تاريخ التحديث"
     },
     {
       "key": "packages.sort.name",
-      "value": "الاسم (A–Z)"
+      "value": "الاسم"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "تصاعدي"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "تنازلي"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "التبديل بين الترتيب التصاعدي والتنازلي"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "تاريخ الإضافة"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "آخر فتح"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "الاسم"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "اختر طريقة ترتيب المشاريع"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "ينزّل Basis من github.com/BasisVR/Basis (فرع developer) إلى هذا المجلّد، مع استبعاد الأجزاء التي ألغيت تحديدها. يتطلّب ذلك اتصالًا بالإنترنت وقد يستغرق بعض الوقت."
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "مشروع جديد"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "الخطوة {0} من {1}"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "ماذا تصنع؟"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "الإعداد"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "المراجعة والإنشاء"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "اختر الخيار الأقرب إليك. فهو يحدد مصدر Basis، وأي الملفات ملكك، وما الذي يبقيه BPM محدّثًا. يمكنك تغيير الحزم والفروع لاحقًا في “ملفات المشروع”."
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "للمبدعين الذين يصنعون صورًا رمزية أو عوالم أو عناصر باستخدام Basis SDK."
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "للمطورين الذين يبنون لعبتهم أو تطبيقهم الخاص فوق بعض حزم Basis."
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "لمن يعملون على Basis نفسه ويرسلون طلبات سحب."
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "للفرق التي تحتفظ بتغييراتها الخاصة على Basis لمدة طويلة وتعيد تأسيسها (rebase) على إصدارات Basis الجديدة."
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "اختر إصدار Basis الذي تبدأ منه. تُستخدم كل حزم Basis، وعندما تنتقل لاحقًا إلى إصدار أحدث، يعرض BPM ما يتغير ويسألك أولًا."
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "اذكر حزم Basis التي تحتاجها لعبتك. كل ما تعتمد عليه يأتي معها. تُنسخ Assets وProjectSettings الخاصة بـ Basis مرة واحدة كنقطة بداية."
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "ينشئ هذا نسخة git مستنسخة كاملة. استبعد الأجزاء التي لا تحتاجها، وأدخل عنوان URL لتفرّعك إن كنت تدفع طلبات السحب من تفرّع."
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "أدخل تفرّعك، والفرع الذي يحمل تغييراتك، وحزم Basis التي تمسّها هذه التغييرات. كل ما عدا ذلك يأتي من إصدار Basis الذي تختاره."
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "الاستنساخ من (اتركه فارغًا لـ github.com/BasisVR/Basis)"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "الفرع المراد استنساخه"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "لا يبدو هذا عنوان URL لـ git يمكن لـ BPM جلبه. استخدم عنوان https أو ssh."
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "يحتوي فرع أو وسم أو التزام على أحرف لا يسمح بها git."
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "اذكر حزمة Basis واحدة على الأقل."
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "يستنسخ {0} ({1}) إلى {2}."
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "يستبعد {0}. يمكنك إعادة إضافتها عبر “الأجزاء” في المشروع."
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "الالتزامات وطلبات السحب git عادي على النسخة المستنسخة. ويبقيها التطبيق محدّثة مع Basis."
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "الحزم الإضافية اختيارية: أعدّها لاحقًا في “ملفات المشروع”، وتبقى حزم Basis مضمّنة كما هي."
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "يثبّت Basis على {0}. يسجّل bpm-manifest.json تجزئة الالتزام، فلا يتحرك Basis إلا عندما تحرّكه أنت."
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "ينزّل Basis إلى {0}\\.basisdev، مع الاحتفاظ بما يستخدمه المشروع فقط، ويركّب كل حزم Basis."
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "ينسخ Assets وProjectSettings من Basis. عندما تنقل التثبيت، يعرض BPM ما يتغير فيها ويسألك قبل كتابة أي شيء."
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": "يركّب {0} والحزم التي تحتاجها من .basisdev."
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "ينسخ Assets وProjectSettings الخاصة بـ Basis مرة واحدة كنقطة بداية. بعد ذلك تصبح ملكك، ولا يكتب BPM فيها أبدًا."
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "يكتب basis.config.json بمعرّف تطبيق مؤقت. امنحه معرّفًا خاصًا بك قبل النشر."
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "يأخذ {0} من {1} في {2}، كشجرة عمل في .basisdev\\{3}. عندما تنقل التثبيت، أعد تأسيس (rebase) ذلك الفرع عليه."
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "ادفع الفرع قبل أن تودِع bpm-lock.json، ليتمكن زملاؤك من استعادته."
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "أودِع bpm-manifest.json وbpm-lock.json وPackages/manifest.json. يُتجاهل .basisdev ولا يُودَع أبدًا."
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "على كمبيوتر آخر، يعيد “استعادة” في “ملفات المشروع” بناء .basisdev قبل أن يفتح Unity المشروع."
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "هذا ما يحدث عند النقر على “إنشاء”:"
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "يحتاج تنزيل Basis إلى اتصال بالإنترنت وقد يستغرق بعض الوقت. يمكنك متابعته في شريط الحالة وإلغاؤه من هناك."
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "رجوع"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "التالي"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "إنشاء"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "إغلاق دون إنشاء أي شيء. يبقى المجلد فارغًا."
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "الرجوع خطوة. لن يضيع شيء مما كتبته."
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "الانتقال إلى الخطوة التالية."
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "إنشاء المشروع كما هو مذكور، وإضافته إلى مشاريعك، وفتح حزمه."
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "عنوان URL لـ git مثل https://github.com/you/Basis.git."
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "إظهار أو إخفاء تفرّع (fork) من Basis و«مساهم في Basis»، لمن يعدّلون Basis نفسه. يُحفظ اختيارك."
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0} (الرئيسي)"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "يأخذ {0} Basis من bpm-manifest.json. انقل التثبيت في “ملفات المشروع” لتحديثه."
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "جارٍ إعداد المشروع…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "أُلغي إعداد {0}. احذف ما كُتب هناك قبل أن تحاول مرة أخرى."
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "تعذّر إعداد المشروع: {0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "اكتمل إعداد {0}. أودِع bpm-manifest.json وbpm-lock.json وPackages/manifest.json."
+    },
+    {
       "key": "dialog.parts.title",
       "value": "الأجزاء"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "لعبة"
+      "value": "مطوّر تطبيقات"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "فرع Basis أو وسمه أو التزامه المراد التثبيت عليه"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "فرع Basis للتثبيت"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "يسجّل البيان دائمًا تجزئة الالتزام، لذا لا يتحرك التثبيت إلا عندما تحرّكه أنت."
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "اكتب bpm-manifest.json وbpm-lock.json، ونزّل Basis إلى .basisdev، وركّب الحزم. يُضاف .basisdev إلى قائمة التجاهل عندما يستخدم المشروع git أو Plastic أو Perforce."
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "تفرّع (fork) من Basis"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "يحمل تفرّعك تغييرات على بعض حزم Basis. تأتي هذه من فرع في تفرّعك تعيد تأسيسه (rebase) على التثبيت، وكل ما عدا ذلك يأتي من التثبيت."
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "لمشروع يحتفظ بتعديلات على Basis لفترة طويلة. يجلب BPM التحديثات، ويعرض موقع كل فرع من فروع التفرّع مقارنةً بالتثبيت، وينبّهك عندما يتأخر. تبقى إعادة التأسيس والتعارضات في أدوات git الخاصة بك."
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "مساهم في Basis"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "هذا المشروع موجود في نسخة مستنسخة من Basis. تبقى حزم Basis مضمّنة كما هي، ولا يمرّ عبر BPM إلا الحزم التي تضيفها."
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "يكتب ملف bpm-manifest.json لا يذكر أي حزم، فتظل النسخة المستنسخة الجديدة تُفتح في Unity دون BPM. تبقى الالتزامات وطلبات السحب git عاديًا على النسخة المستنسخة."
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets وProjectSettings تتبع Basis"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "مفعّل لمشاريع الأفاتار والعوالم والعناصر: تُنسخ Assets وProjectSettings من Basis وتُحدَّث عندما يتحرك التثبيت. معطّل للعبة تملكها."
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "عنوان URL لتفرّعك في git"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "يصبح التفرّع مستودعًا بعيدًا ثانيًا لمستودع Basis في .basisdev، لتمكن إعادة تأسيس فروعه على التثبيت."
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "فرع تفرّعك"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "الفرع غير الموجود على المستودع البعيد بعد يبدأ عند التثبيت. ادفعه قبل أن تودِع bpm-lock.json، ليتمكن زملاؤك من استعادته. تحتاج كل شجرة عمل إلى فرع خاص بها."
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "حزم Basis التي يغيّرها، مفصولة بفواصل"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "تُركَّب هذه الحزم من شجرة العمل بدلًا من التثبيت. تُركَّب نسخة واحدة فقط من كل حزمة."
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "يحتاج التفرّع إلى عنوان URL الخاص به في git، وفرع، وحزمة واحدة على الأقل يغيّرها."
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "إيقاف الاستخدام"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "أخرج هذه النسخة المستنسخة من bpm-manifest.json وركّب حزمها من النسخة الافتراضية مرة أخرى. يبقى المجلّد على القرص، لأنه قد يحتوي على التزامات لم تُدفع قط."
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "خذ الحزم من فرع تحرّره"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "أضف شجرة عمل: فرعًا من تفرّع، أو فرع موضوع لطلب سحب، أو نسخة مستنسخة تحتفظ بها في مكان آخر."
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "الحزم التي تسمّيها تتوقف عن المجيء من التثبيت وتأتي من هذا الفرع بدلًا منه. حرّر والتزم فيه باستخدام أدوات git الخاصة بك."
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "الاسم"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "اسم النسخة المستنسخة في bpm-manifest.json. حروف وأرقام وشرطات ونقاط وشرطات سفلية."
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "الفرع"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "عنوان URL في git (اتركه فارغًا لاستخدام عنوان النسخة الافتراضية)"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "مكان وجود الفرع، مثل تفرّعك. يُضاف كمستودع بعيد لمستودع النسخة الافتراضية."
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "إضافة شجرة عمل"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "أنشئ شجرة العمل في .basisdev على ذلك الفرع، بحيث تحتوي على تلك الحزم فقط، ثم اقفل واستعد وركّب."
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "استخدام مجلّد بدلًا من ذلك"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "ركّب الحزم من نسخة مستنسخة تحتفظ بها بالفعل في مكان آخر، مثل نسختك الخاصة. يقرؤها BPM فقط ولا ينقل أو يحذف أي شيء فيها أبدًا."
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "إضافة حزمة محلية"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "حمّل حزمة تطوّرها، مثل إضافة أدوات، من مجلّد على هذا الكمبيوتر. إنه تجاوز محلي: لا يتغير أي شيء مُلتزَم به، باستثناء السطر في Packages/manifest.json على هذا الجهاز."
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "اختر المجلّد الذي يحتوي على package.json الخاص بالحزمة"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "اختر النسخة المستنسخة التي تؤخذ منها الحزم"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "جارٍ إضافة {0}…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "جارٍ إزالة {0}…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "حزمة محلية على هذا الكمبيوتر فقط"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "إعداد المشروع: اسم التطبيق والمعرّف وميزات Basis والقيم الافتراضية للإعدادات، وأدوات الأجزاء والنسخ الاحتياطي والتخزين."
+      "value": "إعدادات التطبيق: اسم التطبيق والمعرّف وميزات Basis والقيم الافتراضية للإعدادات، وأدوات الأجزاء والنسخ الاحتياطي والتخزين."
     },
     {
       "key": "dialog.setup.title",
-      "value": "الإعداد: {0}"
+      "value": "إعدادات التطبيق: {0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "إعداد التطبيق لـ {0}"
+      "value": "إعدادات التطبيق لـ {0}"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "إعدادات المشروع"
+      "value": "إعدادات التطبيق"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "المشروع"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "الفرع {0} لا يتتبع فرعًا بعيدًا، لذا لا يوجد مستودع أعلى للمقارنة معه."
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "مثبّت"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis: {0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "يأخذ هذا المشروع Basis من bpm-manifest.json، مثبّتًا عند {0}. استخدم تغيير الفرع لنقل التثبيت إلى فرع آخر من Basis."
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "ينقل تثبيت Basis لهذا المشروع إلى أحدث إيداع في فرع آخر من Basis. تُفتح ملفات المشروع لتعرض ما تغيّر. أغلق Unity أولًا."
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "ينقل تثبيت Basis في bpm-manifest.json إلى أحدث إيداع في ذلك الفرع، ثم يستعيد حزم Basis."
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis على {0} عند {1}."
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "لا يحتوي bpm-manifest.json في {0} على نسخة Basis يمكن نقلها."
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{1} في {0} شجرة عمل، لذا غيّر فرعها باستخدام git في ذلك المجلد."
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "يأخذ {0} الآن Basis من {1} عند {2}."
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} ليست نسخة مثبّتة في bpm-manifest.json."
     }
   ]
 }

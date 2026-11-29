@@ -164,14 +164,16 @@ git URL. Unity's own `dependencies` are left to Unity.
 
 | Command | What it does |
 |---|---|
-| `init-project <folder> --game` | Pin Basis, use the Basis packages you list with `--packages`, and leave `Assets` and `ProjectSettings` to you. In an existing project it says which layers and tags Basis expects. |
+| `init-project <folder> --game` (or `--app`) | For application developers. Pin Basis, use the Basis packages you list with `--packages`, and leave `Assets` and `ProjectSettings` to you. In an existing project it says which layers and tags Basis expects. |
 | `init-project <folder> --content` | Avatar, world and prop projects. Every Basis package is mounted, and `Assets` and `ProjectSettings` are copied from Basis and keep following it. The Android and desktop app ids in `ProjectSettings.asset` become `org.` ids, so a build doesn't replace Basis Labs on a headset. |
-| `init-project <folder> --contributor` | A full clone of Basis (or your fork with `--basis`) to work on Basis itself, the same as `clone-basis`. |
+| `init-project <folder> --fork <git-url> --branch <b> --edit <ids>` | A fork of Basis. The packages named with `--edit` come from a working tree of your fork on that branch, which you rebase onto the pin; the rest come from the pin. Add `--content` when `Assets` and `ProjectSettings` follow Basis. |
+| `init-project <folder> --contributor` | A full clone of Basis (or your fork with `--basis`) to work on Basis itself, the same as `clone-basis`. In a clone you already have, it writes a manifest for additional packages and leaves the Basis packages embedded. |
+| `add-working-tree <name> --branch <b> --packages <ids>` | Take some packages from a branch you edit, as a second worktree of the Basis repository in `.basisdev` (`--url` for a fork), or from a checkout elsewhere with `--path`. A branch that isn't on the remote yet starts at the pin. `remove-working-tree` mounts them from the pin again and leaves the folder on disk. |
 | `lock` | Write `bpm-lock.json` from `bpm-manifest.json`. Locked commits only move with `--refresh` or `pin`. |
 | `restore` | Rebuild whatever is missing in `.basisdev` from the lock, then mount. Safe to run twice, needs no git in the project, and is what CI runs before Unity starts. |
 | `mount` | Rewrite the mount lines from the lock. |
 | `pin [checkout] <rev>` | Move a pinned checkout (the default one when you leave the name out), list the packages that changed, and for a content project show the `Assets`/`ProjectSettings` changes and ask before applying them. Files you changed are left for you. |
-| `override <id> <folder>` | Mount a package from a folder on this machine only, the Unity side of `server-link`. |
+| `override <id> <folder>` | Mount a package from a folder on this machine only, the Unity side of `server-link`. `override <folder>` mounts a package the project doesn't list, such as an add-on you're developing. |
 | `enable-package`, `disable-package` | Set `enabled` to `yes` or `no` and mount again. |
 | `embed-package <id>` | Copy a locked package into `Packages/` to patch it in a game project. `bpm-manifest.json` points at the copy and records the commit it came from in `copiedFrom`, so it can be diffed against upstream and sent back. |
 | `app-config` | Show or change `basis.config.json`, the app name, company, identifier, version, Basis features and setting defaults for the project. `app-config apply` writes them into `ProjectSettings` with Unity closed. |

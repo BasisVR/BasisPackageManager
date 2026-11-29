@@ -139,7 +139,7 @@
                 </Border>
 
                 <Border Classes="reveal"
-                        IsVisible="{Binding BasisBannerVisible}"
+                        IsVisible="{Binding BasisBannerShown}"
                         Background="{StaticResource BasisSurfaceBrush}"
                         BorderBrush="{StaticResource BasisPurpleBrush}" BorderThickness="1"
                         CornerRadius="12"

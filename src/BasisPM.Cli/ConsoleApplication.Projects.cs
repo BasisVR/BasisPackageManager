@@ -130,6 +130,7 @@ internal sealed partial class ConsoleApplication
                 foreach (var p in fresh.Where(p => !IsSaved(s, p.RepoRoot)))
                 {
                     s.Installs.Add(p.RepoRoot);
+                    s.InstallAdded[p.RepoRoot] = DateTimeOffset.UtcNow;
                     if (!string.Equals(p.Name, Path.GetFileName(p.RepoRoot), StringComparison.Ordinal)) SetAlias(s, p.RepoRoot, p.Name);
                 }
             });
@@ -191,7 +192,11 @@ internal sealed partial class ConsoleApplication
         var existed = IsSaved(settings, root);
         await _settings.UpdateAsync(s =>
         {
-            if (!IsSaved(s, root)) s.Installs.Add(root);
+            if (!IsSaved(s, root))
+            {
+                s.Installs.Add(root);
+                s.InstallAdded[root] = DateTimeOffset.UtcNow;
+            }
             if (alias is not null) SetAlias(s, root, alias);
         });
         var display = alias ?? AliasOf(settings, root) ?? install.Name;
@@ -208,6 +213,14 @@ internal sealed partial class ConsoleApplication
         {
             s.Installs.RemoveAll(r => Platform.PathsEqual(r, root));
             foreach (var key in s.InstallAliases.Keys.Where(k => Platform.PathsEqual(k, root)).ToList()) s.InstallAliases.Remove(key);
+            foreach (var key in s.InstallAdded.Keys.Where(k => Platform.PathsEqual(k, root)).ToList())
+            {
+                s.InstallAdded.Remove(key);
+            }
+            foreach (var key in s.InstallOpened.Keys.Where(k => Platform.PathsEqual(k, root)).ToList())
+            {
+                s.InstallOpened.Remove(key);
+            }
         });
         if (Platform.PathsEqual(_sessionProject, root)) _sessionProject = null;
         if (Platform.PathsEqual(LoadState().DefaultProject, root)) SaveState(new ConsoleState());
@@ -287,7 +300,11 @@ internal sealed partial class ConsoleApplication
         var alias = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
         await _settings.UpdateAsync(s =>
         {
-            if (!IsSaved(s, destination)) s.Installs.Add(destination);
+            if (!IsSaved(s, destination))
+            {
+                s.Installs.Add(destination);
+                s.InstallAdded[destination] = DateTimeOffset.UtcNow;
+            }
             if (alias is not null) SetAlias(s, destination, alias);
         });
         if (_interactive) _sessionProject = destination;

@@ -44,6 +44,27 @@ public sealed class BasisUpdateUiTests
     });
 
     [AvaloniaFact]
+    public void A_project_that_takes_basis_from_bpm_offers_a_branch_change_and_shows_its_pin()
+    {
+        Localizer.Instance.SetLanguage("en");
+        var folder = Path.Combine(Path.GetTempPath(), "Testing");
+        var row = new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Testing", HasUnityProject = true, TakesBasisFromBpm = true });
+        Assert.True(row.CanChangeBranch);
+        Assert.False(row.IsGitRepo);
+
+        row.SetBpmPin("Basis", null, "3f801ae");
+        Assert.Equal("Basis: pinned - 3f801ae", row.BranchLabel);
+        Assert.Contains("Basis pin", row.ChangeBranchTooltip);
+
+        row.SetBpmPin("Basis", "developer", "9c1d2e3");
+        Assert.Equal("developer", row.BpmBranch);
+        Assert.Equal("Basis: developer - 9c1d2e3", row.BranchLabel);
+
+        var plain = new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Plain", HasUnityProject = true });
+        Assert.False(plain.CanChangeBranch);
+    }
+
+    [AvaloniaFact]
     public void Project_card_reflects_each_basis_check_state()
     {
         Localizer.Instance.SetLanguage("en");
@@ -363,5 +384,17 @@ public sealed class BasisUpdateUiTests
         shell.RefreshBasisUpdateNotice();
         Assert.Equal(2, shell.BasisUpdateCount);
         Assert.Contains("2", shell.BasisBannerText);
+
+        shell.NavigateTo("community");
+        Assert.True(shell.BasisBannerShown);
+        shell.NavigateTo("installs");
+        Assert.True(shell.BasisBannerShown);
+        foreach (var page in new[] { "unity", "settings", "support", "announcements", "documentation", "project" })
+        {
+            shell.NavigateTo(page);
+            Assert.False(shell.BasisBannerShown);
+        }
+        shell.CloseProject();
+        Assert.True(shell.BasisBannerShown);
     }
 }

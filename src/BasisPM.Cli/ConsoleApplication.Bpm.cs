@@ -15,28 +15,58 @@ internal sealed partial class ConsoleApplication
         {
             Name = "init-project", Group = BpmGroup, Aliases = new[] { "init", "create-project" },
             Summary = "Start a project that takes Basis from .basisdev",
-            Usage = new[] { "init-project <folder> [--content|--game] [--at <commit|branch>] [--packages <id>[,<id>]] [--copy-template] [--basis <git-url>]", "init-project <folder> --contributor [--at <branch>] [--basis <git-url>]" },
+            Usage = new[] { "init-project <folder> [--content|--game] [--at <commit|branch>] [--packages <id>[,<id>]] [--copy-template] [--basis <git-url>]", "init-project <folder> --fork <git-url> --branch <branch> --edit <id>[,<id>] [--content|--game] [--at <rev>]", "init-project <folder> --contributor [--at <branch>] [--basis <git-url>]" },
             Details = "Writes bpm-manifest.json with Basis pinned to a commit hash, clones Basis into .basisdev as a bare repository with a sparse worktree, locks the packages and mounts them "
                 + "with file: lines in Packages/manifest.json. --content (avatars, worlds, props) copies the Basis Assets and ProjectSettings and keeps them following Basis; every Basis package is listed. "
-                + "--game leaves Assets and ProjectSettings to you: list the Basis packages you want with --packages and their dependencies come along. In an existing project it says which layers and tags "
-                + "Basis expects instead of touching ProjectSettings. --copy-template copies the template once for a new game. --contributor makes a full clone of Basis (or your fork) instead, the project you send PRs from. "
+                + "--game (or --app, for application developers) leaves Assets and ProjectSettings to you: list the Basis packages you want with --packages and their dependencies come along. In an existing project it says which layers and tags "
+                + "Basis expects instead of touching ProjectSettings. --copy-template copies the template once for a new game. --fork carries a fork of Basis: the packages named with --edit come from a working tree of your fork on --branch, rebased onto the pin, and the rest from the pin. "
+                + "--contributor makes a full clone of Basis (or your fork) instead, the project you send PRs from; "
+                + "in an existing clone it writes a manifest for additional packages and leaves the Basis packages embedded. "
                 + "Commit bpm-manifest.json, bpm-lock.json and Packages/manifest.json. .basisdev is added to .gitignore, Plastic's ignore.conf or .p4ignore when the project uses one.",
             Options = new[]
             {
-                new CliOption("--content", "Assets, ProjectSettings and the Unity version follow Basis"), new CliOption("--game", "The project owns Assets and ProjectSettings (the default)"),
+                new CliOption("--content", "Assets, ProjectSettings and the Unity version follow Basis"), new CliOption("--game", "Application developer: the project owns Assets and ProjectSettings (the default)"), new CliOption("--app", "The same as --game"),
                 new CliOption("--at", "Basis commit or branch to pin (developer by default)", "<rev>"), new CliOption("--packages", "Basis packages to use", "<ids>"),
                 new CliOption("--copy-template", "Copy the Basis Assets and ProjectSettings once"), new CliOption("--basis", "Basis repository to use", "<git-url>"),
                 new CliOption("--contributor", "Clone all of Basis to work on Basis itself"),
+                new CliOption("--fork", "Your fork of Basis, held as a working tree", "<git-url>"),
+                new CliOption("--branch", "Branch of the working tree", "<branch>"), new CliOption("--edit", "Basis packages to take from the working tree", "<ids>"),
             },
             Args = new[] { ArgKind.Path },
             Examples = new[]
             {
                 new CliExample("init-project D:\\Avatars\\Mine --content", "An avatar project that follows Basis"),
                 new CliExample("init-project D:\\Game --game --packages com.basis.framework,com.basis.sdk", "Use two Basis packages in your own game"),
+                new CliExample("init-project D:\\Game --game --fork https://github.com/me/Basis.git --branch my-game --edit com.basis.framework", "A game on a fork of Basis"),
                 new CliExample("init-project D:\\Basis --contributor", "Clone Basis to work on it"),
             },
-            SeeAlso = new[] { "lock", "restore", "pin" },
+            SeeAlso = new[] { "lock", "restore", "pin", "add-working-tree" },
             Run = InitProjectAsync,
+        },
+        new()
+        {
+            Name = "add-working-tree", Group = BpmGroup, Aliases = new[] { "fork-packages" }, Summary = "Take some packages from a branch you edit",
+            Usage = new[] { "add-working-tree <name> --branch <branch> --packages <id>[,<id>] [--url <git-url>]", "add-working-tree <name> --path <folder> --packages <id>[,<id>]" },
+            Details = "Adds a checkout held as a working tree to bpm-manifest.json and points the named packages at it, so they replace the upstream copies of the same name. "
+                + "Without --path it's a second worktree of the default checkout's repository in .basisdev, holding only those packages, on --branch of --url (the default checkout's url when left out). "
+                + "A branch that isn't on the remote yet starts at the pin; push it before you commit the lock. With --path it mounts a checkout you keep elsewhere, which BPM only reads. "
+                + "Two working trees of one repository need a branch each.",
+            Options = new[]
+            {
+                new CliOption("--branch", "Branch to check out", "<branch>"), new CliOption("--packages", "Packages to take from it", "<ids>"),
+                new CliOption("--url", "Repository of the branch", "<git-url>"), new CliOption("--path", "A checkout outside .basisdev", "<folder>"),
+            },
+            Examples = new[] { new CliExample("add-working-tree Edits --branch fix-ik --packages com.basis.eerie", "Edit com.basis.eerie on a topic branch") },
+            SeeAlso = new[] { "remove-working-tree", "manifest", "contribute" },
+            Run = AddWorkingTreeAsync,
+        },
+        new()
+        {
+            Name = "remove-working-tree", Group = BpmGroup, Summary = "Stop taking packages from a working tree",
+            Usage = new[] { "remove-working-tree <name>" },
+            Details = "Takes the checkout out of bpm-manifest.json, points its packages back at the default checkout, locks and mounts again. The folder stays on disk, since it can hold commits that were never pushed; delete it yourself.",
+            SeeAlso = new[] { "add-working-tree" },
+            Run = RemoveWorkingTreeAsync,
         },
         new()
         {
@@ -73,9 +103,9 @@ internal sealed partial class ConsoleApplication
         new()
         {
             Name = "override", Group = BpmGroup, Json = true, Summary = "Load a package from a local folder on this machine",
-            Usage = new[] { "override", "override <package-id> <folder>", "override <package-id> --clear" },
+            Usage = new[] { "override", "override <folder>", "override <package-id> <folder>", "override <package-id> --clear" },
             Details = "A local override mounts a package from a folder on this computer, such as your own clone of an add-on, instead of what bpm-lock.json says. It's kept in .basisdev/bpm-local.json "
-                + "and never committed, the Unity side of server-link. Packages/manifest.json does change on this machine, so don't commit those lines. Before a release, install the add-on into a clean project from its git URL.",
+                + "and never committed, the Unity side of server-link. With only a folder, the package is named by its package.json and mounted even when the project doesn't list it, which is how an add-on you're developing is loaded. Packages/manifest.json does change on this machine, so don't commit those lines. Before a release, install the add-on into a clean project from its git URL.",
             Options = new[] { new CliOption("--clear", "Remove the override") },
             Args = new[] { ArgKind.Package, ArgKind.Path },
             SeeAlso = new[] { "mount", "server-link" },
@@ -193,16 +223,32 @@ internal sealed partial class ConsoleApplication
     {
         var options = values.ToList();
         var content = TakeFlag(options, "--content");
-        var game = TakeFlag(options, "--game");
+        var game = TakeFlag(options, "--game") | TakeFlag(options, "--app");
         var copy = TakeFlag(options, "--copy-template");
         var at = TakeValue(options, "--at");
         var url = TakeValue(options, "--basis") ?? BpmService.BasisUrl;
         var packages = TakeValue(options, "--packages")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var contributor = TakeFlag(options, "--contributor") | TakeFlag(options, "--framework-developer");
+        var fork = TakeValue(options, "--fork");
+        var branch = TakeValue(options, "--branch");
+        var edit = TakeValue(options, "--edit")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         Expect(options, 1, 1, "the project folder");
         if (contributor)
         {
-            if (content || game || copy || packages is not null) throw new UsageException("--contributor clones all of Basis, so it takes only --at and --basis.");
+            if (content || game || copy || packages is not null || fork is not null || branch is not null || edit is not null) throw new UsageException("--contributor clones all of Basis, so it takes only --at and --basis.");
+            var existing = FullPath(options[0]);
+            if (Directory.Exists(Path.Combine(existing, "Basis", "Packages")) && !Directory.Exists(Path.Combine(existing, "Packages")))
+            {
+                existing = Path.Combine(existing, "Basis");
+            }
+            if (BpmService.BasisCloneRoot(existing) is not null)
+            {
+                var written = BpmService.InitContributor(existing);
+                Report(written);
+                ThrowIfFailed(written);
+                Out.Hint($"Commit {BpmStore.ManifestFileName}. Packages you add go in it, and {BasisDevStore.FolderName} stays ignored.");
+                return;
+            }
             var clone = new List<string> { options[0] };
             if (at is not null) clone.Add(at);
             if (url != BpmService.BasisUrl) clone.AddRange(new[] { "--basis", url });
@@ -211,11 +257,23 @@ internal sealed partial class ConsoleApplication
         }
         if (content && game) throw new UsageException("Pick --content or --game, not both.");
         if (content && copy) throw new UsageException("--content already copies the template.");
+        if (fork is not null && (branch is null || edit is null)) throw new UsageException("--fork needs --branch and --edit: which branch of the fork, and which packages it changes.");
+        if (edit is not null && branch is null) throw new UsageException("--edit needs --branch, the branch the edits go on.");
+        if (fork is null && (branch is not null || edit is not null)) throw new UsageException("--branch and --edit go with --fork.");
+        var project = FullPath(options[0]);
         BpmResult result = null!;
-        await RunOperationAsync(async ct => result = await Bpm.InitAsync(FullPath(options[0]), content, url, at, packages, copy, Out.Progress, ct), "Setting up the project" + Out.Ellipsis);
+        await RunOperationAsync(async ct => result = await Bpm.InitAsync(project, content, url, at, packages, copy, Out.Progress, ct), "Setting up the project" + Out.Ellipsis);
         Report(result);
         ThrowIfFailed(result);
-        Out.Hint($"Commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName}, {BasisConfigService.FileName} and Packages/manifest.json. Never commit {BasisDevStore.FolderName}.");
+        if (edit is { Length: > 0 })
+        {
+            const string name = "Fork";
+            BpmResult tree = null!;
+            await RunOperationAsync(async ct => tree = await Bpm.AddWorkingTreeAsync(project, name, fork, branch, edit, null, Out.Progress, ct), $"Creating working tree {name}" + Out.Ellipsis);
+            Report(tree);
+            ThrowIfFailed(tree);
+        }
+        Out.Hint($"Commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName}{(BasisConfigService.Exists(project) ? ", " + BasisConfigService.FileName : "")} and Packages/manifest.json. Never commit {BasisDevStore.FolderName}.");
     }
 
     private async Task LockAsync(List<string> values)
@@ -345,6 +403,16 @@ internal sealed partial class ConsoleApplication
             Out.Table(overrides.Select(o => new[] { new Span(o.Key, Tone.Bold), new Span(o.Value) }).ToList());
             return;
         }
+        if (!clear && options.Count == 1 && File.Exists(Path.Combine(FullPath(options[0]), "package.json")))
+        {
+            var added = Bpm.AddLocalPackage(project, FullPath(options[0]));
+            Out.Success($"{added} loads from {FullPath(options[0])} on this machine.");
+            BpmResult mountedLocal = null!;
+            await RunOperationAsync(async ct => mountedLocal = await Bpm.MountAsync(project, ct));
+            Report(mountedLocal);
+            ThrowIfFailed(mountedLocal);
+            return;
+        }
         Expect(options, clear ? 1 : 2, clear ? 1 : 2, clear ? "a package id" : "a package id and a folder");
         Bpm.SetOverride(project, options[0], clear ? null : FullPath(options[1]));
         Out.Success(clear ? $"{options[0]} is mounted from the lock again." : $"{options[0]} loads from {FullPath(options[1])} on this machine.");
@@ -352,6 +420,35 @@ internal sealed partial class ConsoleApplication
         await RunOperationAsync(async ct => mounted = await Bpm.MountAsync(project, ct));
         Report(mounted);
         ThrowIfFailed(mounted);
+    }
+
+    private async Task AddWorkingTreeAsync(List<string> values)
+    {
+        var options = values.ToList();
+        var branch = TakeValue(options, "--branch");
+        var url = TakeValue(options, "--url");
+        var path = TakeValue(options, "--path");
+        var packages = TakeValue(options, "--packages")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? throw new UsageException("Name the packages with --packages.");
+        Expect(options, 1, 1, "a checkout name");
+        if (path is not null && url is not null)
+        {
+            throw new UsageException("--path mounts a checkout you already have, so it takes no --url.");
+        }
+        var project = await BpmProjectAsync();
+        BpmResult result = null!;
+        await RunOperationAsync(async ct => result = await Bpm.AddWorkingTreeAsync(project, options[0], url, branch, packages, path is null ? null : FullPath(path), Out.Progress, ct), $"Adding {options[0]}" + Out.Ellipsis);
+        Report(result);
+        ThrowIfFailed(result);
+    }
+
+    private async Task RemoveWorkingTreeAsync(List<string> values)
+    {
+        Expect(values, 1, 1, "a checkout name");
+        var project = await BpmProjectAsync();
+        BpmResult result = null!;
+        await RunOperationAsync(async ct => result = await Bpm.RemoveWorkingTreeAsync(project, values[0], Out.Progress, ct), $"Removing {values[0]}" + Out.Ellipsis);
+        Report(result);
+        ThrowIfFailed(result);
     }
 
     private async Task SetEnabledAsync(List<string> values, bool enabled)

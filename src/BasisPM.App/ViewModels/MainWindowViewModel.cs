@@ -172,7 +172,17 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
-    public object? CurrentView { get => _currentView; private set => SetField(ref _currentView, value); }
+    public object? CurrentView
+    {
+        get => _currentView;
+        private set
+        {
+            if (SetField(ref _currentView, value))
+            {
+                OnPropertyChanged(nameof(BasisBannerShown));
+            }
+        }
+    }
 
     public bool IsInstalls => CurrentPage == NavPage.Installs;
     public bool IsUnity => CurrentPage == NavPage.Unity;
@@ -210,7 +220,18 @@ public sealed class MainWindowViewModel : ObservableObject
         private set { if (SetField(ref _basisUpdateCount, value)) OnPropertyChanged(nameof(HasBasisUpdates)); }
     }
     public bool HasBasisUpdates => _basisUpdateCount > 0;
-    public bool BasisBannerVisible { get => _basisBannerVisible; private set => SetField(ref _basisBannerVisible, value); }
+    public bool BasisBannerVisible
+    {
+        get => _basisBannerVisible;
+        private set
+        {
+            if (SetField(ref _basisBannerVisible, value))
+            {
+                OnPropertyChanged(nameof(BasisBannerShown));
+            }
+        }
+    }
+    public bool BasisBannerShown => _basisBannerVisible && (ReferenceEquals(_currentView, InstallsVM) || ReferenceEquals(_currentView, CommunityVM));
     public string BasisBannerText { get => _basisBannerText; private set => SetField(ref _basisBannerText, value); }
     public string BasisBannerAction { get => _basisBannerAction; private set => SetField(ref _basisBannerAction, value); }
 
@@ -548,6 +569,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _dismissedBasisUpdates.UnionWith(settings.DismissedBasisUpdates);
         SettingsVM.Apply(settings);
         PackagesVM.SetInitialValidation(settings.ValidateAfterInstall, settings.HeadlessValidation);
+        PackagesVM.SetInitialSort(settings.PackageSort, settings.PackageSortDescending);
         await InstallsVM.LoadAsync(settings);
         await PackagesVM.LoadCatalogAsync(settings.CatalogUrl, settings.ExtraCatalogUrls);
     }
@@ -817,6 +839,7 @@ public sealed class MainWindowViewModel : ObservableObject
             if (await _hubService.OpenProjectAsync(install.UnityProjectPath, install.UnityVersion, settings.UnityHubPath, manualEditors))
             {
                 SetStatus(L.Tr("shell.status.openedInUnity", install.DisplayName, install.UnityVersion), StatusKind.Success);
+                await InstallsVM.MarkOpenedAsync(install);
                 return;
             }
             if (_hubService.OpenHub(settings.UnityHubPath))

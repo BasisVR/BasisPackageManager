@@ -17,9 +17,18 @@ public sealed class ProjectFilesViewModel : ObservableObject
     private bool _hasManifest;
     private string _progress = "";
     private string _basisDevRoot = "";
-    private bool _setupContent;
+    private BpmSetupKind _setupKind;
+    private bool _setupFollowsBasis = true;
+    private bool _canContribute;
     private string _setupPackages = "";
     private string _setupAt = BasisInstallService.DefaultBranch;
+    private string _setupForkUrl = "";
+    private string _setupBranch = "";
+    private string _setupEdit = "";
+    private string _treeName = "Edits";
+    private string _treeBranch = "";
+    private string _treePackages = "";
+    private string _treeUrl = "";
     private PendingPin? _pending;
 
     public ProjectFilesViewModel(string projectPath, string projectName, GitService git, Func<Catalog?> catalog, Func<Action<string>, Task<string?>> restoreClones, Func<Task> changed)
@@ -38,6 +47,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
         ApplyPlanCommand = new RelayCommand(() => RunAsync(L.Tr("bpm.status.pinning"), ApplyPendingAsync), () => !_isBusy && _pending is not null);
         CancelPlanCommand = new RelayCommand(CancelPending, () => !_isBusy && _pending is not null);
         OpenBasisDevCommand = new RelayCommand(() => ExternalLink.OpenFolder(_basisDevRoot), () => Directory.Exists(_basisDevRoot));
+        AddTreeCommand = new RelayCommand(() => AddTreeAsync(null), () => CanAct && _treeBranch.Trim().Length > 0 && CanAddTreeFolder);
     }
 
     public string ProjectPath { get; }
@@ -58,6 +68,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
     public RelayCommand ApplyPlanCommand { get; }
     public RelayCommand CancelPlanCommand { get; }
     public RelayCommand OpenBasisDevCommand { get; }
+    public RelayCommand AddTreeCommand { get; }
 
     public bool IsBusy { get => _isBusy; private set { if (SetField(ref _isBusy, value)) RaiseState(); } }
     public string Progress { get => _progress; private set => SetField(ref _progress, value); }
@@ -71,10 +82,50 @@ public sealed class ProjectFilesViewModel : ObservableObject
     public bool HasPlan => _pending is not null;
     public string PlanHeading => _pending is null ? "" : L.Tr("bpm.plan.heading", _pending.Checkout, BpmService.Short(_pending.To));
 
-    public bool SetupContent { get => _setupContent; set { if (SetField(ref _setupContent, value)) OnPropertyChanged(nameof(SetupGame)); } }
-    public bool SetupGame { get => !_setupContent; set => SetupContent = !value; }
+    public bool SetupGame { get => _setupKind == BpmSetupKind.Game; set => PickSetup(BpmSetupKind.Game, value); }
+    public bool SetupContent { get => _setupKind == BpmSetupKind.Content; set => PickSetup(BpmSetupKind.Content, value); }
+    public bool SetupFork { get => _setupKind == BpmSetupKind.Fork; set => PickSetup(BpmSetupKind.Fork, value); }
+    public bool SetupContributor { get => _setupKind == BpmSetupKind.Contributor; set => PickSetup(BpmSetupKind.Contributor, value); }
+    public bool SetupFollowsBasis { get => _setupFollowsBasis; set { if (SetField(ref _setupFollowsBasis, value)) OnPropertyChanged(nameof(ShowSetupPackages)); } }
+    public bool CanContribute => _canContribute;
+    public bool ShowSetupPackages => SetupGame || SetupFork && !_setupFollowsBasis;
+    public bool ShowSetupTree => SetupFork;
+    public string SetupForkLabel => L.Tr("bpm.setup.forkUrl");
+    public string SetupBranchLabel => L.Tr("bpm.setup.forkBranch");
+    public string SetupEditLabel => L.Tr("bpm.setup.edit");
     public string SetupPackages { get => _setupPackages; set => SetField(ref _setupPackages, value); }
     public string SetupAt { get => _setupAt; set => SetField(ref _setupAt, value); }
+    public string SetupForkUrl { get => _setupForkUrl; set => SetField(ref _setupForkUrl, value); }
+    public string SetupBranch { get => _setupBranch; set => SetField(ref _setupBranch, value); }
+    public string SetupEdit { get => _setupEdit; set => SetField(ref _setupEdit, value); }
+    public string TreeName { get => _treeName; set { if (SetField(ref _treeName, value)) RaiseTree(); } }
+    public string TreeBranch { get => _treeBranch; set { if (SetField(ref _treeBranch, value)) RaiseTree(); } }
+    public string TreePackages { get => _treePackages; set { if (SetField(ref _treePackages, value)) RaiseTree(); } }
+    public string TreeUrl { get => _treeUrl; set => SetField(ref _treeUrl, value); }
+    public bool CanAddTreeFolder => CanAct && BpmService.IsCheckoutName(_treeName.Trim()) && SplitIds(_treePackages).Length > 0;
+
+    private void PickSetup(BpmSetupKind kind, bool picked)
+    {
+        if (!picked || _setupKind == kind)
+        {
+            return;
+        }
+        _setupKind = kind;
+        foreach (var name in new[] { nameof(SetupGame), nameof(SetupContent), nameof(SetupFork), nameof(SetupContributor), nameof(ShowSetupPackages), nameof(ShowSetupTree), nameof(SetupForkLabel), nameof(SetupBranchLabel), nameof(SetupEditLabel) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    private void RaiseTree()
+    {
+        AddTreeCommand.Raise();
+        OnPropertyChanged(nameof(CanAddTreeFolder));
+    }
+
+    private static string[] SplitIds(string text) => text.Split(new[] { ',', ' ', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
     public void ReportProblem(string text)
     {
@@ -98,6 +149,16 @@ public sealed class ProjectFilesViewModel : ObservableObject
     {
         _hasManifest = BpmStore.Exists(ProjectPath);
         BasisDevRoot = BpmService.BasisDevRoot(ProjectPath);
+        var couldContribute = _canContribute;
+        _canContribute = BpmService.BasisCloneRoot(ProjectPath) is not null;
+        if (_canContribute && !couldContribute && !_isLoaded)
+        {
+            PickSetup(BpmSetupKind.Contributor, true);
+        }
+        else if (!_canContribute && SetupContributor)
+        {
+            PickSetup(BpmSetupKind.Game, true);
+        }
         Checkouts.Clear();
         Packages.Clear();
         if (_hasManifest)
@@ -107,9 +168,10 @@ public sealed class ProjectFilesViewModel : ObservableObject
             var locked = BpmStore.ReadLock(ProjectPath);
             var root = BpmService.BasisDevRoot(ProjectPath);
             var overrides = BpmStore.LocalProject(BpmStore.ReadLocal(root), root, ProjectPath).Overrides ?? new Dictionary<string, string>();
-            foreach (var state in report.Checkouts) Checkouts.Add(new BpmCheckoutItem(this, state));
+            var defaultName = BpmService.DefaultCheckout(manifest);
+            foreach (var state in report.Checkouts) Checkouts.Add(new BpmCheckoutItem(this, state, state.Held != BpmHeld.Pinned && state.Name != defaultName));
             var mounts = report.Mounts.ToDictionary(m => m.Id, StringComparer.OrdinalIgnoreCase);
-            var ids = manifest.Packages.Keys.Concat(locked.Packages.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal);
+            var ids = manifest.Packages.Keys.Concat(locked.Packages.Keys).Concat(overrides.Keys).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.Ordinal);
             foreach (var id in ids)
                 Packages.Add(new BpmPackageItem(this, id, manifest.Packages.GetValueOrDefault(id), locked.Packages.GetValueOrDefault(id), mounts.GetValueOrDefault(id), overrides.GetValueOrDefault(id)));
             ReplaceMessages(report.Issues.Select(i => new BpmMessageItem(i.Level, i.Message)), keepRun: true);
@@ -191,12 +253,64 @@ public sealed class ProjectFilesViewModel : ObservableObject
         log(await _bpm.MountAsync(ProjectPath));
     }
 
+    private static BpmResult Problem(string subject, string message) => new(false, new[] { new BpmIssue(BpmIssueLevel.Error, subject, message) }, Array.Empty<string>());
+
     private async Task SetupStepsAsync(Action<BpmResult> log)
     {
-        var packages = _setupPackages.Split(new[] { ',', ' ', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var at = string.IsNullOrWhiteSpace(_setupAt) ? null : _setupAt.Trim();
-        log(await Task.Run(() => _bpm.InitAsync(ProjectPath, _setupContent, BpmService.BasisUrl, at, packages.Length == 0 ? null : packages, copyTemplate: false, ProgressLine)));
+        var kind = _setupKind;
+        if (kind == BpmSetupKind.Contributor)
+        {
+            log(BpmService.InitContributor(ProjectPath));
+            return;
+        }
+        var packages = SplitIds(_setupPackages);
+        var edits = SplitIds(_setupEdit);
+        var at = Blank(_setupAt);
+        var url = Blank(_setupForkUrl);
+        var branch = Blank(_setupBranch);
+        if (kind == BpmSetupKind.Fork && (url is null || branch is null || edits.Length == 0))
+        {
+            log(Problem("fork", L.Tr("bpm.setup.forkNeeds")));
+            return;
+        }
+        var content = kind == BpmSetupKind.Content || kind == BpmSetupKind.Fork && _setupFollowsBasis;
+        var init = await Task.Run(() => _bpm.InitAsync(ProjectPath, content, BpmService.BasisUrl, at, content || packages.Length == 0 ? null : packages, copyTemplate: false, ProgressLine));
+        log(init);
+        if (!init.Ok || edits.Length == 0 || kind != BpmSetupKind.Fork)
+        {
+            return;
+        }
+        log(await Task.Run(() => _bpm.AddWorkingTreeAsync(ProjectPath, "Fork", url, branch, edits, null, ProgressLine)));
     }
+
+    internal Task AddTreeAsync(string? folder) => RunAsync(L.Tr("bpm.status.addingTree", _treeName.Trim()), async log =>
+    {
+        var name = _treeName.Trim();
+        var packages = SplitIds(_treePackages);
+        var url = folder is null ? Blank(_treeUrl) : null;
+        var branch = folder is null ? Blank(_treeBranch) : null;
+        var result = await Task.Run(() => _bpm.AddWorkingTreeAsync(ProjectPath, name, url, branch, packages, folder, ProgressLine));
+        log(result);
+        if (result.Ok)
+        {
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                TreeBranch = "";
+                TreePackages = "";
+                TreeUrl = "";
+            });
+        }
+    });
+
+    internal Task RemoveTreeAsync(BpmCheckoutItem item) => RunAsync(L.Tr("bpm.status.removingTree", item.Name), async log =>
+        log(await Task.Run(() => _bpm.RemoveWorkingTreeAsync(ProjectPath, item.Name, ProgressLine))));
+
+    internal Task AddLocalAsync(string folder) => RunAsync(L.Tr("bpm.status.mounting"), async log =>
+    {
+        var id = _bpm.AddLocalPackage(ProjectPath, folder);
+        log(new BpmResult(true, Array.Empty<BpmIssue>(), new[] { L.Tr("bpm.override.set", id, folder) }));
+        log(await _bpm.MountAsync(ProjectPath));
+    });
 
     internal Task SetEnabledAsync(BpmPackageItem item, bool enabled) => RunAsync(L.Tr("bpm.status.locking"), async log =>
     {
@@ -218,11 +332,22 @@ public sealed class ProjectFilesViewModel : ObservableObject
         log(await _bpm.MountAsync(ProjectPath));
     });
 
+    /// <summary>Moves the pin of checkout <paramref name="name"/> to <paramref name="rev"/>, as the Pin button does.</summary>
+    public Task PinCheckoutAsync(string name, string rev)
+    {
+        if (Checkouts.FirstOrDefault(c => c.Name == name && c.IsPinned) is { } item)
+        {
+            return PinAsync(item, rev);
+        }
+        ReportProblem(L.Tr("bpm.pin.notPinned", name));
+        return Task.CompletedTask;
+    }
+
     internal Task PinAsync(BpmCheckoutItem item, string rev) => RunAsync(L.Tr("bpm.status.pinning"), async log =>
     {
         rev = rev.Trim();
         if (!GitUrlPolicy.IsSafeRef(rev)) { log(new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, rev, L.Tr("bpm.pin.badRef", rev)) }, Array.Empty<string>())); return; }
-        var before = BpmStore.ReadManifest(ProjectPath).Checkouts?.GetValueOrDefault(item.Name)?.Commit;
+        var beforeCheckout = BpmStore.ReadManifest(ProjectPath).Checkouts?.GetValueOrDefault(item.Name);
         var moved = await Task.Run(() => _bpm.MovePinAsync(ProjectPath, item.Name, rev, ProgressLine));
         log(moved);
         if (!moved.Ok) return;
@@ -232,7 +357,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
         {
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
-                _pending = new PendingPin(item.Name, before, after, plan);
+                _pending = new PendingPin(item.Name, beforeCheckout?.Commit, beforeCheckout?.Branch, after, plan);
                 PlanChanges.Clear();
                 foreach (var change in plan.Changes) PlanChanges.Add(change);
                 RaiseState();
@@ -263,7 +388,11 @@ public sealed class ProjectFilesViewModel : ObservableObject
         if (_pending is not { } pending) return;
         try
         {
-            BpmStore.Update(ProjectPath, (manifest, _) => manifest.Checkouts![pending.Checkout].Commit = pending.Before);
+            BpmStore.Update(ProjectPath, (manifest, _) =>
+            {
+                manifest.Checkouts![pending.Checkout].Commit = pending.Before;
+                manifest.Checkouts[pending.Checkout].Branch = pending.BeforeBranch;
+            });
             Messages.Add(new BpmMessageItem(BpmIssueLevel.Info, L.Tr("bpm.plan.cancelled", pending.Checkout, BpmService.Short(pending.Before)), true));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { Messages.Add(new BpmMessageItem(BpmIssueLevel.Error, ex.Message, true)); }
@@ -280,25 +409,29 @@ public sealed class ProjectFilesViewModel : ObservableObject
 
     private void RaiseState()
     {
-        foreach (var name in new[] { nameof(HasManifest), nameof(ShowSetup), nameof(ShowProject), nameof(CanAct), nameof(HasCheckouts), nameof(HasPackages), nameof(HasMessages), nameof(HasPlan), nameof(PlanHeading), nameof(BasisDevText) })
+        foreach (var name in new[] { nameof(HasManifest), nameof(ShowSetup), nameof(ShowProject), nameof(CanAct), nameof(HasCheckouts), nameof(HasPackages), nameof(HasMessages), nameof(HasPlan), nameof(PlanHeading), nameof(BasisDevText), nameof(CanContribute), nameof(CanAddTreeFolder) })
             OnPropertyChanged(name);
-        foreach (var command in new[] { RefreshCommand, LockCommand, RestoreCommand, MountCommand, SetupCommand, ApplyPlanCommand, CancelPlanCommand, OpenBasisDevCommand }) command.Raise();
+        foreach (var command in new[] { RefreshCommand, LockCommand, RestoreCommand, MountCommand, SetupCommand, ApplyPlanCommand, CancelPlanCommand, OpenBasisDevCommand, AddTreeCommand }) command.Raise();
         foreach (var checkout in Checkouts) checkout.Raise();
         foreach (var package in Packages) package.Raise();
     }
 
-    private sealed record PendingPin(string Checkout, string? Before, string To, BpmTemplatePlan Plan);
+    private sealed record PendingPin(string Checkout, string? Before, string? BeforeBranch, string To, BpmTemplatePlan Plan);
 }
+
+public enum BpmSetupKind { Game, Content, Fork, Contributor }
 
 public sealed class BpmCheckoutItem : ObservableObject
 {
     private readonly ProjectFilesViewModel _owner;
     private string _pinTarget = "";
 
-    public BpmCheckoutItem(ProjectFilesViewModel owner, BpmCheckoutState state)
+    public BpmCheckoutItem(ProjectFilesViewModel owner, BpmCheckoutState state, bool canRemove)
     {
         _owner = owner;
         State = state;
+        CanRemove = canRemove;
+        RemoveCommand = new RelayCommand(() => _owner.RemoveTreeAsync(this), () => _owner.CanAct && CanRemove);
         PinCommand = new RelayCommand(() => _owner.PinAsync(this, _pinTarget), () => _owner.CanAct && IsPinned && _pinTarget.Trim().Length > 0);
         OpenFolderCommand = new RelayCommand(() => ExternalLink.OpenFolder(State.Folder), () => State.Exists);
     }
@@ -316,9 +449,12 @@ public sealed class BpmCheckoutItem : ObservableObject
     public string PinTarget { get => _pinTarget; set { if (SetField(ref _pinTarget, value)) PinCommand.Raise(); } }
     public RelayCommand PinCommand { get; }
     public RelayCommand OpenFolderCommand { get; }
+    public RelayCommand RemoveCommand { get; }
+    public bool CanRemove { get; }
 
     public void Raise()
     {
+        RemoveCommand.Raise();
         PinCommand.Raise();
         OpenFolderCommand.Raise();
     }
@@ -350,8 +486,9 @@ public sealed class BpmPackageItem : ObservableObject
     public bool IsListed => _listed is not null;
     public bool IsEnabled => _listed?.IsEnabled ?? true;
     public string ToggleText => L.Tr(IsEnabled ? "bpm.package.turnOff" : "bpm.package.turnOn");
-    public string Requested => _listed?.Version ?? L.Tr("bpm.package.dependency", _locked?.Depth ?? 1);
-    public string LockedText => _locked is null ? L.Tr(IsEnabled ? "bpm.package.notLocked" : "bpm.package.off") : _locked.PackageVersion is { } v ? L.Tr("bpm.package.lockedVersion", v) : "";
+    public bool IsLocalOnly => _listed is null && _locked is null && HasOverride;
+    public string Requested => _listed?.Version ?? (IsLocalOnly ? L.Tr("bpm.package.localOnly") : L.Tr("bpm.package.dependency", _locked?.Depth ?? 1));
+    public string LockedText => IsLocalOnly ? "" : _locked is null ? L.Tr(IsEnabled ? "bpm.package.notLocked" : "bpm.package.off") : _locked.PackageVersion is { } v ? L.Tr("bpm.package.lockedVersion", v) : "";
     public string MountText => HasOverride ? L.Tr("bpm.package.override", OverridePath!) : _mount is null ? "" : _mount.Line ?? L.Tr("bpm.package.embedded");
     public bool HasCopiedFrom => !string.IsNullOrWhiteSpace(_listed?.CopiedFrom);
     public string CopiedFromText => L.Tr("bpm.package.copiedFrom", _listed?.CopiedFrom ?? "");

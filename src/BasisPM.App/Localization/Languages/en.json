@@ -363,6 +363,14 @@
       "value": "Change branch"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "Branch: {0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "Branch: {0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "Switch this project to another of its own git branches, or move it onto a different Basis branch. Your uncommitted edits come along, and you can back up first. Close Unity before switching."
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "Popular"
+      "value": "Popularity"
     },
     {
       "key": "packages.sort.stars",
-      "value": "Most stars"
+      "value": "Stars"
     },
     {
       "key": "packages.sort.forks",
-      "value": "Most forks"
+      "value": "Forks"
     },
     {
       "key": "packages.sort.updated",
-      "value": "Recently updated"
+      "value": "Date updated"
     },
     {
       "key": "packages.sort.name",
-      "value": "Name (A–Z)"
+      "value": "Name"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "Ascending"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "Descending"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "Switch between ascending and descending order"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "Date added"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "Last opened"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "Name"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "Choose how projects are ordered"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "Download Basis from github.com/BasisVR/Basis (the developer branch) into this folder, leaving out the parts you unticked. It needs an internet connection and can take a while."
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "New project"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "Step {0} of {1}"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "What are you making?"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "Set it up"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "Check and create"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "Pick the one that sounds most like you. It decides where Basis comes from, which files are yours and what BPM keeps up to date. You can change packages and branches later in Project files."
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "For creators making avatars, worlds or props with the Basis SDK."
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "For developers building their own game or app on top of some Basis packages."
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "For people working on Basis itself and sending pull requests."
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "For teams that keep their own changes to Basis for a long time and rebase them onto new Basis versions."
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "Choose which Basis version to start from. Every Basis package is used, and when you move to a newer version later, BPM shows what changes and asks first."
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "List the Basis packages your game needs. Anything they depend on comes along. The Basis Assets and ProjectSettings are copied once as a starting point."
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "This makes a full git clone. Leave out the parts you don't need, and give your fork's URL if you push pull requests from a fork."
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "Give your fork, the branch that carries your changes and the Basis packages those changes touch. Everything else comes from the Basis version you pick."
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "Clone from (leave empty for github.com/BasisVR/Basis)"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "Branch to clone"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "That doesn't look like a git URL BPM will fetch. Use an https or ssh address."
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "A branch, tag or commit has characters git doesn't allow."
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "Name at least one Basis package."
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "Clones {0} ({1}) into {2}."
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "Leaves out {0}. You can add them back with Parts on the project."
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "Commits and pull requests are plain git on the clone. The app keeps it up to date with Basis."
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "Extra packages are optional: set them up later in Project files, and the Basis packages stay embedded as they are."
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "Pins Basis at {0}. bpm-manifest.json records the commit hash, so Basis only moves when you move it."
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "Downloads Basis into {0}\\.basisdev, keeping only what the project uses, and mounts every Basis package."
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "Copies Assets and ProjectSettings from Basis. When you move the pin, BPM shows what changes in them and asks before writing anything."
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": "Mounts {0} and the packages they need from .basisdev."
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "Copies the Basis Assets and ProjectSettings once as a starting point. After that they're yours, and BPM never writes to them."
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "Writes basis.config.json with a placeholder app id. Give it an id of your own before you ship."
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "Takes {0} from {1} of {2}, as a working tree in .basisdev\\{3}. When you move the pin, rebase that branch onto it."
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "Push the branch before you commit bpm-lock.json, so teammates can restore it."
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "Commit bpm-manifest.json, bpm-lock.json and Packages/manifest.json. .basisdev is ignored and never committed."
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "On another computer, Restore in Project files rebuilds .basisdev before Unity opens the project."
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "This is what happens when you click Create:"
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "Downloading Basis needs an internet connection and can take a while. You can follow it in the status bar and cancel it there."
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "Back"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "Next"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "Create"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "Close without creating anything. The folder stays empty."
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "Go back a step. Nothing you typed is lost."
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "Go on to the next step."
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "Create the project as listed, add it to your projects and open its packages."
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "A git URL such as https://github.com/you/Basis.git."
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "Show or hide Fork of Basis and Basis contributor, for people who change Basis itself. Your choice is remembered."
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0} (Main)"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "{0} takes Basis from bpm-manifest.json. Move the pin in Project files to update it."
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "Setting up the project…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "Setting up {0} was cancelled. Delete what was written there before you try again."
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "The project couldn't be set up: {0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "{0} is set up. Commit bpm-manifest.json, bpm-lock.json and Packages/manifest.json."
+    },
+    {
       "key": "dialog.parts.title",
       "value": "Parts"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "Game"
+      "value": "Application developer"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "Basis branch, tag or commit to pin"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "Basis branch to pin"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "The manifest always records the commit hash, so the pin only moves when you move it."
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "Write bpm-manifest.json and bpm-lock.json, download Basis into .basisdev and mount the packages. .basisdev is added to your ignore list when the project uses git, Plastic or Perforce."
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "Fork of Basis"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "Your fork carries changes to some Basis packages. Those come from a branch of your fork that you rebase onto the pin; everything else comes from the pin."
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "For a project that keeps patches to Basis for a long time. BPM fetches, shows where each fork branch stands against the pin and says when it falls behind. Rebasing and conflicts stay in your own git tools."
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "Basis contributor"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "This project is in a clone of Basis. The Basis packages stay embedded as they are, and only packages you add go through BPM."
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "Writes a bpm-manifest.json that lists no packages, so a fresh clone still opens in Unity without BPM. Commits and pull requests stay plain git on the clone."
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets and ProjectSettings follow Basis"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "On for avatar, world and prop projects: Assets and ProjectSettings are copied from Basis and updated when the pin moves. Off for a game that owns them."
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "Your fork's git URL"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "The fork becomes a second remote of the Basis repository in .basisdev, so its branches can be rebased onto the pin."
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "Branch of your fork"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "A branch that isn't on the remote yet starts at the pin. Push it before you commit bpm-lock.json, so teammates can restore it. Two working trees need a branch each."
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "Basis packages it changes, separated by commas"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "These packages are mounted from the working tree instead of the pin. Only one copy of each package is mounted."
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "A fork needs its git URL, a branch and at least one package it changes."
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "Stop using"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "Take this checkout out of bpm-manifest.json and mount its packages from the default checkout again. The folder stays on disk, since it can hold commits that were never pushed."
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "Take packages from a branch you edit"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "Add a working tree: a fork branch, a topic branch for a pull request, or a checkout you keep somewhere else."
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "The packages you name stop coming from the pin and come from this branch instead. Edit and commit in it with your own git tools."
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "Name"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "The checkout's name in bpm-manifest.json. Letters, digits, dashes, dots and underscores."
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "Branch"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "Git URL (leave empty for the default checkout's)"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "Where the branch lives, such as your fork. It's added as a remote of the default checkout's repository."
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "Add working tree"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "Create the working tree in .basisdev on that branch, holding only those packages, then lock, restore and mount."
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "Use a folder instead"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "Mount the packages from a checkout you already keep somewhere else, such as your own clone. BPM only reads it and never moves or deletes anything there."
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "Add a local package"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "Load a package you're developing, such as a tooling add-on, from a folder on this computer. It's a local override: nothing committed changes, apart from the line in Packages/manifest.json on this machine."
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "Pick the folder with the package's package.json"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "Pick the checkout to take the packages from"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "Adding {0}…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "Removing {0}…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "Local package on this computer only"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "Project setup: app name, identifier, Basis features, setting defaults, and the Parts, Backup and Storage tools."
+      "value": "App settings: app name, identifier, Basis features, setting defaults, and the Parts, Backup and Storage tools."
     },
     {
       "key": "dialog.setup.title",
-      "value": "Setup: {0}"
+      "value": "App settings: {0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "App setup for {0}"
+      "value": "App settings for {0}"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "Project settings"
+      "value": "App settings"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "Project"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "The branch {0} doesn't track a remote branch, so there's no upstream to compare with."
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "pinned"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis: {0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "This project takes Basis from bpm-manifest.json, pinned at {0}. Use Change branch to move the pin to another Basis branch."
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "Move this project's Basis pin to the newest commit of another Basis branch. Project files opens to show what changed. Close Unity first."
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "Moves the Basis pin in bpm-manifest.json to the newest commit on that branch, then restores the Basis packages."
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis is on {0} at {1}."
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "{0} has no Basis checkout in bpm-manifest.json to move."
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{1} in {0} is a working tree, so change its branch with git in that folder."
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "{0} now takes Basis from {1} at {2}."
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} isn't a pinned checkout in bpm-manifest.json."
     }
   ]
 }

@@ -375,8 +375,11 @@ public sealed class BpmService
             var setRemote = await _git.SetRemoteAsync(bare, remote, url, ct).ConfigureAwait(false);
             if (!setRemote.Ok) return (new(BpmIssueLevel.Error, name, setRemote.Output), null);
             var fetch = await _git.FetchBranchAsync(bare, url, wantedBranch, $"refs/remotes/{remote}/{wantedBranch}", progress, ct).ConfigureAwait(false);
-            if (!fetch.Ok) return (new(BpmIssueLevel.Error, name, $"Couldn't fetch {wantedBranch} from {url}: {fetch.Output}"), null);
             var exists = await _git.ResolveCommitAsync(bare, "refs/heads/" + wantedBranch, ct).ConfigureAwait(false) is not null;
+            if (!fetch.Ok && !exists)
+            {
+                return (new(BpmIssueLevel.Error, name, $"Couldn't fetch {wantedBranch} from {url}: {fetch.Output}"), null);
+            }
             await _git.PruneWorktreesAsync(bare, ct).ConfigureAwait(false);
             var add = exists
                 ? await _git.AddWorktreeAsync(bare, folder, null, wantedBranch, null, ct).ConfigureAwait(false)
@@ -500,7 +503,24 @@ public sealed class BpmService
                     break;
             }
         }
+        foreach (var (id, overridePath) in overrides.Where(o => !locked.Packages.ContainsKey(o.Key)).OrderBy(o => o.Key, StringComparer.Ordinal))
+        {
+            var full = Path.GetFullPath(Path.Combine(projectPath, overridePath));
+            if (!File.Exists(Path.Combine(full, "package.json")))
+            {
+                issues?.Add(new(BpmIssueLevel.Error, id, $"The local override for {id} points at {full}, which has no package.json."));
+            }
+            result.Add(new(id, BasisDevStore.ManifestLine(projectPath, full), "override " + overridePath, true));
+        }
         return result;
+    }
+
+    public string AddLocalPackage(string projectPath, string folder)
+    {
+        var full = Path.GetFullPath(folder);
+        var info = ReadPackage(Path.Combine(full, "package.json"), null, "") ?? throw new ArgumentException($"{full} has no package.json with a name.");
+        SetOverride(projectPath, info.Id, full);
+        return info.Id;
     }
 
     public void SetOverride(string projectPath, string id, string? path)
@@ -893,14 +913,269 @@ public sealed class BpmService
         var mounted = await MountAsync(projectPath, ct).ConfigureAwait(false);
         done.AddRange(mounted.Done);
         issues.AddRange(mounted.Issues);
+        EnsureIgnored(root, done, issues);
+        return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
+    }
+
+    private static void EnsureIgnored(string root, List<string> done, List<BpmIssue> issues)
+    {
         try
         {
             var ignoreFiles = BpmIgnore.Files(root);
-            foreach (var written in BpmIgnore.Ensure(root)) done.Add($"Added {BasisDevStore.FolderName} to {written}.");
-            if (ignoreFiles.Count == 0) issues.Add(new(BpmIssueLevel.Info, BasisDevStore.FolderName, $"No version control was found here. If you add one, ignore {BasisDevStore.FolderName} and commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName} and Packages/manifest.json."));
+            foreach (var written in BpmIgnore.Ensure(root))
+            {
+                done.Add($"Added {BasisDevStore.FolderName} to {written}.");
+            }
+            if (ignoreFiles.Count == 0)
+            {
+                issues.Add(new(BpmIssueLevel.Info, BasisDevStore.FolderName, $"No version control was found here. If you add one, ignore {BasisDevStore.FolderName} and commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName} and Packages/manifest.json."));
+            }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { issues.Add(new(BpmIssueLevel.Warning, BasisDevStore.FolderName, $"Couldn't add {BasisDevStore.FolderName} to the ignore list: {ex.Message}")); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            issues.Add(new(BpmIssueLevel.Warning, BasisDevStore.FolderName, $"Couldn't add {BasisDevStore.FolderName} to the ignore list: {ex.Message}"));
+        }
+    }
+
+    public static string? BasisCloneRoot(string projectPath)
+    {
+        var project = Path.GetFullPath(projectPath);
+        if (!IndexFromDisk(project, "Packages").Keys.Any(k => k.StartsWith("com.basis.", StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+        var dir = new DirectoryInfo(project);
+        for (var i = 0; i < 4 && dir is not null; i++, dir = dir.Parent)
+        {
+            if (Directory.Exists(Path.Combine(dir.FullName, ".git")) || File.Exists(Path.Combine(dir.FullName, ".git")))
+            {
+                return dir.FullName;
+            }
+        }
+        return null;
+    }
+
+    public static BpmResult InitContributor(string projectPath)
+    {
+        var issues = new List<BpmIssue>();
+        var done = new List<string>();
+        if (BpmStore.Exists(projectPath))
+        {
+            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, BpmStore.ManifestFileName, $"{projectPath} already has a package manifest.") }, done);
+        }
+        if (BasisCloneRoot(projectPath) is not { } clone)
+        {
+            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, DefaultCheckoutName, $"{projectPath} isn't a Unity project inside a clone of Basis. Clone Basis first (clone-basis), then set it up.") }, done);
+        }
+        var project = Path.GetFullPath(projectPath);
+        var checkout = new BpmCheckout
+        {
+            Path = Path.GetRelativePath(project, clone).Replace('\\', '/'),
+            Held = "inline",
+            Packages = Path.GetRelativePath(clone, Path.Combine(project, "Packages")).Replace('\\', '/'),
+        };
+        var manifest = new BpmManifest { Checkouts = new Dictionary<string, BpmCheckout>(StringComparer.Ordinal) { [DefaultCheckoutName] = checkout } };
+        BpmStore.Save(projectPath, manifest, new BpmLock());
+        done.Add($"Wrote {BpmStore.ManifestFileName}. The Basis packages stay embedded in Packages and come from this clone; packages you add to the manifest are fetched into {BasisDevStore.FolderName} and mounted.");
+        var root = BasisDevRoot(projectPath);
+        Directory.CreateDirectory(root);
+        EnsureIgnored(root, done, issues);
         return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
+    }
+
+    public static bool IsCheckoutName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name.Length <= 64 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.') && !name.StartsWith('.') && !name.EndsWith(".git", StringComparison.OrdinalIgnoreCase);
+
+    public async Task<BpmResult> AddWorkingTreeAsync(string projectPath, string name, string? url, string? branch, IReadOnlyCollection<string> packages, string? path = null, Action<string>? progress = null, CancellationToken ct = default)
+    {
+        var done = new List<string>();
+        BpmResult Fail(string subject, string message) => new(false, new[] { new BpmIssue(BpmIssueLevel.Error, subject, message) }, done);
+        if (!BpmStore.Exists(projectPath))
+        {
+            return Fail(BpmStore.ManifestFileName, $"{projectPath} has no {BpmStore.ManifestFileName} yet. Set the project up first.");
+        }
+        name = (name ?? "").Trim();
+        if (!IsCheckoutName(name))
+        {
+            return Fail(name, $"\"{name}\" can't be a checkout name. Use letters, digits, '-', '_' or '.'.");
+        }
+        var manifest = BpmStore.ReadManifest(projectPath);
+        if (manifest.Checkouts?.ContainsKey(name) == true)
+        {
+            return Fail(name, $"{BpmStore.ManifestFileName} already has a checkout called {name}.");
+        }
+        branch = Blank(branch);
+        if (branch is not null && !GitUrlPolicy.IsSafeRef(branch))
+        {
+            return Fail(branch, $"'{branch}' isn't a valid branch name.");
+        }
+        var ids = packages.Select(p => p.Trim()).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0)
+        {
+            return Fail(name, $"Name at least one package to take from {name}.");
+        }
+        if (ids.FirstOrDefault(i => !BasisDevStore.IsValidId(i)) is { } badId)
+        {
+            return Fail(badId, $"\"{badId}\" isn't a valid package name.");
+        }
+        var defaultName = DefaultCheckout(manifest);
+        var upstream = defaultName is null ? null : manifest.Checkouts![defaultName];
+        BpmCheckout checkout;
+        if (path is not null)
+        {
+            var full = Path.GetFullPath(Path.Combine(projectPath, path));
+            if (!Directory.Exists(full))
+            {
+                return Fail(name, $"{full} doesn't exist. BPM only reads and mounts folders outside {BasisDevStore.FolderName}, so put the checkout there first.");
+            }
+            var isGit = _git.IsGitRepo(full);
+            checkout = new BpmCheckout
+            {
+                Path = Path.GetRelativePath(Path.GetFullPath(projectPath), full).Replace('\\', '/'),
+                Held = isGit ? "working-tree" : "inline",
+                Branch = isGit ? await _git.GetCurrentBranchAsync(full, ct).ConfigureAwait(false) : null,
+                Packages = upstream?.Packages,
+            };
+            var index = IndexFromDisk(full, checkout.PackagesFolder);
+            if (ids.Where(i => !index.ContainsKey(i)).ToList() is { Count: > 0 } absent)
+            {
+                return Fail(absent[0], $"{full} has no {string.Join(", ", absent)} under {checkout.PackagesFolder}.");
+            }
+            ids = ids.Select(i => index[i].Id).ToList();
+        }
+        else
+        {
+            if (defaultName is null || upstream is not { Kind: BpmHeld.Pinned } || string.IsNullOrWhiteSpace(upstream.Url))
+            {
+                return Fail(name, $"A working tree in {BasisDevStore.FolderName} shares the repository of the default checkout, and {BpmStore.ManifestFileName} has no pinned default checkout. Give a folder instead.");
+            }
+            if (branch is null)
+            {
+                return Fail(name, $"Working tree {name} needs a branch.");
+            }
+            url = Blank(url) ?? upstream.Url.Trim();
+            if (!_git.CanFetch(url))
+            {
+                return Fail(url, $"{url} isn't a git source BPM will fetch.");
+            }
+            var pin = BpmStore.ReadLock(projectPath).Checkouts?.GetValueOrDefault(defaultName)?.Commit;
+            if (pin is null)
+            {
+                return Fail(defaultName, $"{defaultName} isn't locked yet. Lock first.");
+            }
+            var bare = BareRepository(projectPath, defaultName, upstream);
+            var ensured = await EnsureBareAsync(bare, upstream.Url.Trim(), progress, ct).ConfigureAwait(false);
+            if (!ensured.Ok)
+            {
+                return Fail(defaultName, ensured.Output);
+            }
+            var index = await IndexFromGitAsync(bare, pin, upstream.PackagesFolder, ct).ConfigureAwait(false);
+            if (ids.Where(i => !index.ContainsKey(i)).ToList() is { Count: > 0 } absent)
+            {
+                return Fail(absent[0], $"{defaultName} at {Short(pin)} has no package called {string.Join(", ", absent)}.");
+            }
+            ids = ids.Select(i => index[i].Id).ToList();
+            progress?.Invoke($"Looking for {branch} in {url}…");
+            if (await _git.ResolveRemoteRefAsync(url, branch, ct).ConfigureAwait(false) is null)
+            {
+                if (await _git.ResolveCommitAsync(bare, "refs/heads/" + branch, ct).ConfigureAwait(false) is null)
+                {
+                    var made = await _git.UpdateRefAsync(bare, "refs/heads/" + branch, pin, null, $"basispm: start {branch} at the {defaultName} pin", ct).ConfigureAwait(false);
+                    if (!made.Ok)
+                    {
+                        return Fail(branch, made.Output);
+                    }
+                }
+                done.Add($"{branch} isn't on {url} yet, so it starts at the {defaultName} pin {Short(pin)}. Push it before you commit {BpmStore.LockFileName}, so teammates can restore it.");
+            }
+            checkout = new BpmCheckout
+            {
+                Url = url,
+                Branch = branch,
+                Held = "working-tree",
+                Repository = Blank(upstream.Repository) ?? defaultName,
+                Packages = upstream.Packages,
+                Sparse = ids.Select(i => index[i].Folder).Order(StringComparer.Ordinal).ToList(),
+            };
+        }
+
+        BpmStore.Update(projectPath, (m, _) =>
+        {
+            m.Checkouts ??= new Dictionary<string, BpmCheckout>(StringComparer.Ordinal);
+            m.Checkouts[name] = checkout;
+            foreach (var id in ids)
+            {
+                var key = m.Packages.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase)) ?? id;
+                var entry = m.Packages.GetValueOrDefault(key) ?? new BpmManifestPackage();
+                entry.Version = "checkout:" + name;
+                m.Packages[key] = entry;
+            }
+        });
+        done.Add($"Added {name} to {BpmStore.ManifestFileName}" + (checkout.Branch is { } on ? $" on {on}" : "") + $". It now provides {string.Join(", ", ids)}.");
+        return await RelockAndMountAsync(projectPath, done, true, progress, ct).ConfigureAwait(false);
+    }
+
+    public async Task<BpmResult> RemoveWorkingTreeAsync(string projectPath, string name, Action<string>? progress = null, CancellationToken ct = default)
+    {
+        var done = new List<string>();
+        var manifest = BpmStore.ReadManifest(projectPath);
+        if (manifest.Checkouts?.GetValueOrDefault(name) is not { } checkout || checkout.Kind == BpmHeld.Pinned)
+        {
+            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, name, $"{name} isn't a working tree or inline checkout in {BpmStore.ManifestFileName}.") }, done);
+        }
+        if (string.Equals(name, DefaultCheckout(manifest), StringComparison.Ordinal))
+        {
+            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, name, $"{name} is the default checkout, so the other packages need it.") }, done);
+        }
+        var fallback = DefaultCheckout(manifest);
+        var moved = new List<string>();
+        BpmStore.Update(projectPath, (m, _) =>
+        {
+            m.Checkouts!.Remove(name);
+            foreach (var (id, package) in m.Packages)
+            {
+                if (BpmVersion.Parse(package.Version) is not { Kind: BpmVersionKind.Checkout } from || from.Value != name)
+                {
+                    continue;
+                }
+                package.Version = fallback is null ? package.Version : "checkout:" + fallback;
+                moved.Add(id);
+            }
+        });
+        var folder = CheckoutFolder(projectPath, name, checkout);
+        done.Add($"Removed {name} from {BpmStore.ManifestFileName}" + (moved.Count > 0 && fallback is not null ? $"; {fallback} provides {string.Join(", ", moved)} again" : "") + $". {folder} was left on disk; delete it yourself once anything on its branch is pushed.");
+        return await RelockAndMountAsync(projectPath, done, false, progress, ct).ConfigureAwait(false);
+    }
+
+    private async Task<BpmResult> RelockAndMountAsync(string projectPath, List<string> done, bool restoreFirst, Action<string>? progress, CancellationToken ct)
+    {
+        var issues = new List<BpmIssue>();
+        var steps = new List<Func<Task<BpmResult>>>
+        {
+            () => ResolveAsync(projectPath, null, false, progress, ct),
+            () => RestoreAsync(projectPath, progress, ct),
+        };
+        if (restoreFirst)
+        {
+            steps.Insert(0, () => RestoreAsync(projectPath, progress, ct));
+        }
+        foreach (var step in steps)
+        {
+            var result = await step().ConfigureAwait(false);
+            done.AddRange(result.Done);
+            issues.AddRange(result.Issues);
+            if (!result.Ok)
+            {
+                return new BpmResult(false, issues, done);
+            }
+        }
+        if (File.Exists(Path.Combine(projectPath, "Packages", "manifest.json")))
+        {
+            var mounted = await MountAsync(projectPath, ct).ConfigureAwait(false);
+            done.AddRange(mounted.Done);
+            issues.AddRange(mounted.Issues);
+        }
+        return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues.DistinctBy(i => (i.Level, i.Subject, i.Message)).ToList(), done.Distinct(StringComparer.Ordinal).ToList());
     }
 
     public async Task<BpmResult> MovePinAsync(string projectPath, string checkoutName, string rev, Action<string>? progress = null, CancellationToken ct = default)
@@ -916,8 +1191,13 @@ public sealed class BpmService
         var commit = await FindCommitAsync(bare, rev, progress, ct).ConfigureAwait(false);
         if (commit is null) return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, rev, $"{rev} isn't in {checkout.Url}.") }, Array.Empty<string>());
         var from = BpmStore.ReadLock(projectPath).Checkouts?.GetValueOrDefault(checkoutName)?.Commit;
-        BpmStore.Update(projectPath, (m, _) => m.Checkouts![checkoutName].Commit = commit);
-        var done = new List<string> { $"Moved the {checkoutName} pin from {Short(from)} to {Short(commit)}." };
+        var branch = !BpmVersion.IsCommitHash(rev) && await _git.ResolveCommitAsync(bare, "refs/heads/" + rev, ct).ConfigureAwait(false) == commit ? rev : null;
+        BpmStore.Update(projectPath, (m, _) =>
+        {
+            m.Checkouts![checkoutName].Commit = commit;
+            m.Checkouts[checkoutName].Branch = branch;
+        });
+        var done = new List<string> { $"Moved the {checkoutName} pin from {Short(from)} to {Short(commit)}" + (branch is null ? "." : $", the newest commit on {branch}.") };
         if (from is not null && from != commit)
         {
             var changed = await ChangedPackagesAsync(bare, from, commit, checkout.PackagesFolder, ct).ConfigureAwait(false);

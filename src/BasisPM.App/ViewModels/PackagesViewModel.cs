@@ -112,7 +112,66 @@ public sealed partial class PackagesViewModel : ObservableObject
     public SortOption SelectedSort
     {
         get => _selectedSort;
-        set { if (value is not null && SetField(ref _selectedSort, value)) { _sortKey = value.Key; Refilter(); } }
+        set
+        {
+            if (value is null || !SetField(ref _selectedSort, value))
+            {
+                return;
+            }
+            _sortKey = value.Key;
+            SetSortDescending(DefaultDescending(value.Key));
+            Refilter();
+            _ = PersistSortAsync();
+        }
+    }
+    private bool _sortDescending = true;
+    public bool SortDescending => _sortDescending;
+    public string SortOrderLabel => L.Tr(_sortDescending ? "sort.order.descending" : "sort.order.ascending");
+    private RelayCommand? _toggleSortOrderCommand;
+    public RelayCommand ToggleSortOrderCommand => _toggleSortOrderCommand ??= new RelayCommand(ToggleSortOrder);
+
+    private static bool DefaultDescending(string key) => key != "name";
+
+    private void SetSortDescending(bool descending)
+    {
+        _sortDescending = descending;
+        OnPropertyChanged(nameof(SortDescending));
+        OnPropertyChanged(nameof(SortOrderLabel));
+    }
+
+    private Task ToggleSortOrder()
+    {
+        SetSortDescending(!_sortDescending);
+        Refilter();
+        return PersistSortAsync();
+    }
+
+    /// <summary>Restores the saved sort without saving it again.</summary>
+    public void SetInitialSort(string? key, bool? descending)
+    {
+        _selectedSort = SortOptions.FirstOrDefault(o => o.Key == key) ?? SortOptions[0];
+        _sortKey = _selectedSort.Key;
+        OnPropertyChanged(nameof(SelectedSort));
+        SetSortDescending(descending ?? DefaultDescending(_sortKey));
+        Refilter();
+    }
+
+    private async Task PersistSortAsync()
+    {
+        var key = _sortKey;
+        var descending = _sortDescending;
+        try
+        {
+            await _settingsService.UpdateAsync(s =>
+            {
+                s.PackageSort = key;
+                s.PackageSortDescending = descending;
+            });
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Saving the package sort order", ex);
+        }
     }
 
     public string Filter { get => _filter; set { if (SetField(ref _filter, value)) Refilter(); } }
@@ -267,6 +326,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         OnPropertyChanged(nameof(SortOptions));
         _selectedSort = SortOptions.FirstOrDefault(o => o.Key == sortKey) ?? SortOptions[0];
         OnPropertyChanged(nameof(SelectedSort));
+        OnPropertyChanged(nameof(SortOrderLabel));
         OnPropertyChanged(nameof(ListHeaderLabel));
         OnPropertyChanged(nameof(InstallQueueLabel));
         OnPropertyChanged(nameof(InstallName));
@@ -462,7 +522,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             && (_selectedCategory == "all" || string.Equals(v.Category, _selectedCategory, StringComparison.OrdinalIgnoreCase)));
 
         var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var v in SortEntries(catalog, _sortKey))
+        foreach (var v in SortEntries(catalog, _sortKey, _sortDescending))
         {
             var installedVersion = _install?.Manifest.Dependencies.GetValueOrDefault(v.Name);
             _embeddedPackages.TryGetValue(v.Name, out var embedded);
@@ -651,14 +711,24 @@ public sealed partial class PackagesViewModel : ObservableObject
         : string.Equals(EffectiveSource(id, source), _selectedSource, StringComparison.OrdinalIgnoreCase);
 
     // Sort keys mirror PackageStore.Query: popular (stars, then forks), stars, forks, updated, name.
-    private static IEnumerable<CatalogPackageVersion> SortEntries(IEnumerable<CatalogPackageVersion> q, string sort) => sort switch
+    // Packages without an update date go last in either direction.
+    public static IEnumerable<CatalogPackageVersion> SortEntries(IEnumerable<CatalogPackageVersion> q, string sort, bool descending) => sort switch
     {
-        "stars" => q.OrderByDescending(v => v.Stars),
-        "forks" => q.OrderByDescending(v => v.Forks),
-        "updated" => q.OrderByDescending(v => v.Updated ?? "", StringComparer.Ordinal),
-        "name" => q.OrderBy(v => v.DisplayName, StringComparer.OrdinalIgnoreCase),
-        _ => q.OrderByDescending(v => v.Stars).ThenByDescending(v => v.Forks),
+        "stars" => descending ? q.OrderByDescending(v => v.Stars) : q.OrderBy(v => v.Stars),
+        "forks" => descending ? q.OrderByDescending(v => v.Forks) : q.OrderBy(v => v.Forks),
+        "updated" => descending
+            ? q.OrderBy(v => UpdatedAt(v) is null).ThenByDescending(UpdatedAt)
+            : q.OrderBy(v => UpdatedAt(v) is null).ThenBy(UpdatedAt),
+        "name" => descending
+            ? q.OrderByDescending(v => v.DisplayName, StringComparer.OrdinalIgnoreCase)
+            : q.OrderBy(v => v.DisplayName, StringComparer.OrdinalIgnoreCase),
+        _ => descending
+            ? q.OrderByDescending(v => v.Stars).ThenByDescending(v => v.Forks)
+            : q.OrderBy(v => v.Stars).ThenBy(v => v.Forks),
     };
+
+    private static DateTimeOffset? UpdatedAt(CatalogPackageVersion v) =>
+        DateTimeOffset.TryParse(v.Updated, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var at) ? at : null;
 
     private void RefreshInstalled()
     {

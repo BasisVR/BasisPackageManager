@@ -45,6 +45,7 @@ public sealed class BasisInstallService
             IsGitRepo = _git.IsGitRepo(repoRoot),
             HasUnityProject = hasUnity,
             IsBasisCheckout = hasUnity && HasBasisPackage(unityPath),
+            TakesBasisFromBpm = hasUnity && !HasBasisPackage(unityPath) && BpmStore.Exists(unityPath),
             Manifest = manifest,
         };
     }
@@ -87,7 +88,7 @@ public sealed class BasisInstallService
             progress?.Invoke(++searched);
             if (_projects.IsUnityProject(path))
             {
-                if (HasBasisPackage(path))
+                if (HasBasisPackage(path) || BpmStore.Exists(path))
                 {
                     var repoRoot = RepoRootFor(path, root);
                     yield return new FoundProject(repoRoot, path, UnityProjectService.ReadUnityVersion(path), SuggestedName(repoRoot, root));

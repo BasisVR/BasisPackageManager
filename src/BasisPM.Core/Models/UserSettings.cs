@@ -11,6 +11,25 @@ public sealed class UserSettings
     [JsonPropertyName("installAliases")]
     public Dictionary<string, string> InstallAliases { get; set; } = new();
 
+    // When each project joined the list and when it was last opened in Unity, keyed by repo-root path.
+    [JsonPropertyName("installAdded")]
+    public Dictionary<string, DateTimeOffset> InstallAdded { get; set; } = new();
+
+    [JsonPropertyName("installOpened")]
+    public Dictionary<string, DateTimeOffset> InstallOpened { get; set; } = new();
+
+    [JsonPropertyName("projectSort")]
+    public string? ProjectSort { get; set; }
+
+    [JsonPropertyName("projectSortDescending")]
+    public bool? ProjectSortDescending { get; set; }
+
+    [JsonPropertyName("packageSort")]
+    public string? PackageSort { get; set; }
+
+    [JsonPropertyName("packageSortDescending")]
+    public bool? PackageSortDescending { get; set; }
+
     [JsonPropertyName("catalogUrl")]
     public string CatalogUrl { get; set; } = "";
 

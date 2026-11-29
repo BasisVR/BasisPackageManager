@@ -82,77 +82,14 @@
     <ScrollViewer>
         <StackPanel Margin="28,20,28,28" Spacing="18">
 
-            <StackPanel Spacing="10">
-                <Grid ColumnDefinitions="*,Auto">
-                    <Button Grid.Column="0" HorizontalAlignment="Left" Command="{Binding InstallPackageListFromRegistryCommand}" VerticalAlignment="Center"
-                            IsVisible="{Binding HasRegistryPackageLists}"
-                            ToolTip.Tip="{loc:Tr packages.tooltip.installPackageList}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <PathIcon Classes="leadingIcon" Data="{StaticResource IconPackages}" VerticalAlignment="Center"/>
-                            <TextBlock Text="{loc:Tr packages.button.packageLists}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Button>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <Button Classes="iconBtn" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.refresh}">
-                            <PathIcon Width="16" Height="16" Data="{StaticResource IconRefresh}"/>
-                        </Button>
-                        <CheckBox Name="AdvancedToggle" VerticalAlignment="Center" views:SectionState.Key="packages.advanced" ToolTip.Tip="{loc:Tr packages.tooltip.advanced}" Content="{loc:Tr shell.button.advanced}"/>
-                    </StackPanel>
-                </Grid>
-                    <WrapPanel IsVisible="{Binding #AdvancedToggle.IsChecked}" Margin="0,3">
-                        <WrapPanel.Styles>
-                            <Style Selector="WrapPanel > Button"><Setter Property="Margin" Value="0,3,8,3"/></Style>
-                        </WrapPanel.Styles>
-                        <Button Command="{Binding NewPackageCommand}" VerticalAlignment="Center" IsVisible="{Binding HasInstall}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.newPackage}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconAdd}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.newPackage}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding CreatePackageListCommand}" VerticalAlignment="Center" IsVisible="{Binding HasInstall}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.createPackageList}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconPackages}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.createPackageList}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding InstallPackageListFromFileCommand}" VerticalAlignment="Center"
-                                IsVisible="{Binding HasInstalls}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.installPackageListFile}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconFolderOpen}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.packageListFromFile}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding VerifyProjectCommand}" VerticalAlignment="Center" IsVisible="{Binding HasInstall}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.verifyAll}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconCheck}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.verifyAll}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding ProjectFilesCommand}" VerticalAlignment="Center" IsVisible="{Binding HasInstall}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.projectFiles}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconPin}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.projectFiles}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Command="{Binding LicensesCommand}" VerticalAlignment="Center" IsVisible="{Binding HasInstall}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.licenses}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <PathIcon Classes="leadingIcon" Data="{StaticResource IconLicense}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.licenses}" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <CheckBox Content="{loc:Tr packages.toggle.validateAfterInstall}" IsChecked="{Binding ValidateAfterInstall}"
-                                  VerticalAlignment="Center" Margin="0,3,8,3" ToolTip.Tip="{loc:Tr packages.toggle.validateAfterInstall.tip}"/>
-                        <CheckBox Content="{loc:Tr packages.toggle.headlessValidation}" IsChecked="{Binding HeadlessValidation}" IsEnabled="{Binding ValidateAfterInstall}"
-                                  VerticalAlignment="Center" Margin="0,3,8,3" ToolTip.Tip="{loc:Tr packages.toggle.headlessValidation.tip}"/>
-                    </WrapPanel>
-            </StackPanel>
+            <Button HorizontalAlignment="Left" Command="{Binding InstallPackageListFromRegistryCommand}" VerticalAlignment="Center"
+                    IsVisible="{Binding HasRegistryPackageLists}"
+                    ToolTip.Tip="{loc:Tr packages.tooltip.installPackageList}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <PathIcon Classes="leadingIcon" Data="{StaticResource IconPackages}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{loc:Tr packages.button.packageLists}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
 
             <Border Classes="card" IsVisible="{Binding !HasInstall}">
                 <StackPanel Spacing="10" HorizontalAlignment="Center" Margin="0,50">
@@ -322,7 +259,13 @@
                     <Grid RowDefinitions="Auto,Auto,*">
                         <Border Grid.Row="0" Padding="20,16" BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="0,0,0,1">
                             <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                                <TextBlock Grid.Column="0" Text="{Binding ListHeaderLabel}" Classes="h3" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ListHeaderLabel}" Classes="h3" VerticalAlignment="Center"/>
+                                    <Button Classes="iconBtn sm" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                                            ToolTip.Tip="{loc:Tr packages.tooltip.refresh}">
+                                        <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}"/>
+                                    </Button>
+                                </StackPanel>
                                 <Border Grid.Column="1" Classes="brandBadge" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center"
                                         IsVisible="{Binding !ShowInstalledOnly}" ToolTip.Tip="{loc:Tr packages.tooltip.basisRegistry}">
                                     <TextBlock Text="{loc:Tr packages.badge.basisRegistry}" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
@@ -347,7 +290,7 @@
                                 <!-- Search + filters + sort in one row, mirroring the website's top bar.
                                      Source (All / Built-in / Official / Community / …) and Category are
                                      dropdowns rather than chip rows to keep the toolbar compact. -->
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                                     <TextBox Grid.Column="0" Watermark="{loc:Tr packages.filter.watermark}" Text="{Binding Filter}"
                                              ToolTip.Tip="{loc:Tr packages.tooltip.search}"/>
                                     <ComboBox Grid.Column="1" Margin="10,0,0,0" MinWidth="150" VerticalAlignment="Center" MaxDropDownHeight="360"
@@ -368,6 +311,14 @@
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
+                                    <Button Grid.Column="4" Margin="10,0,0,0" VerticalAlignment="Center" Command="{Binding ToggleSortOrderCommand}"
+                                            ToolTip.Tip="{loc:Tr sort.tooltip.order}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <PathIcon Classes="leadingIcon" Data="{StaticResource IconSortDescending}" IsVisible="{Binding SortDescending}" VerticalAlignment="Center"/>
+                                            <PathIcon Classes="leadingIcon" Data="{StaticResource IconSortAscending}" IsVisible="{Binding !SortDescending}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding SortOrderLabel}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -408,33 +359,6 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,44"
                                    IsVisible="{Binding ShowInstalledEmptyHint}"/>
                     </Grid>
-                </Border>
-
-                <!-- Community from GitHub -->
-                <Border Classes="card" Padding="20,16">
-                    <Border.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="HasInstall"/>
-                            <Binding ElementName="AdvancedToggle" Path="IsChecked"/>
-                        </MultiBinding>
-                    </Border.IsVisible>
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="{loc:Tr packages.header.community}" Classes="h3"/>
-                        <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap"
-                                   Text="{loc:Tr packages.community.description}"/>
-                        <Grid ColumnDefinitions="*,8,Auto">
-                            <TextBox Grid.Column="0" Text="{Binding GitHubInput}"
-                                     Watermark="{loc:Tr packages.community.watermark}"
-                                     ToolTip.Tip="{loc:Tr packages.tooltip.gitUrlInput}"/>
-                            <Button Grid.Column="2" Classes="primary" Command="{Binding AddFromGitHubCommand}"
-                                    ToolTip.Tip="{loc:Tr packages.tooltip.addFromGit}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <PathIcon Classes="leadingIcon" Data="{StaticResource IconAdd}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{loc:Tr packages.button.add}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-                    </StackPanel>
                 </Border>
 
             </StackPanel>
@@ -546,7 +470,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <TextBlock Text="{Binding MoreCheckIssuesText}" Classes="dim" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasMoreCheckIssues}"/>
-                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding #AdvancedToggle.IsChecked}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Content="{loc:Tr packages.button.checkAgain}" FontSize="12" Padding="12,6" IsVisible="{Binding CanRemove}"
                                     Command="{Binding #Root.((vm:PackagesViewModel)DataContext).VerifyPackageCommand}" CommandParameter="{Binding}"
                                     ToolTip.Tip="{loc:Tr packages.tooltip.checkAgain}"/>
@@ -580,7 +504,7 @@
                         </StackPanel>
                     </Border>
 
-                    <StackPanel Spacing="16" IsVisible="{Binding #AdvancedToggle.IsChecked}">
+                    <StackPanel Spacing="16">
                         <StackPanel Spacing="6" IsVisible="{Binding HasGitUrl}">
                             <TextBlock Text="{loc:Tr packages.detail.gitUrl}" Classes="dim" FontSize="11" FontWeight="Bold"/>
                             <Border Classes="glass" Padding="10,8" CornerRadius="8" ToolTip.Tip="{loc:Tr packages.tooltip.gitUrl}">
@@ -678,7 +602,7 @@
                                 <TextBlock Text="{loc:Tr packages.button.chooseVersion}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <StackPanel Spacing="8" IsVisible="{Binding #AdvancedToggle.IsChecked}">
+                        <StackPanel Spacing="8">
                             <!-- Mount to edit: clone this git package into the project and swap the manifest to it. -->
                             <Button HorizontalAlignment="Stretch"
                                     IsVisible="{Binding CanMountToEdit}" IsEnabled="{Binding IsIdle}"

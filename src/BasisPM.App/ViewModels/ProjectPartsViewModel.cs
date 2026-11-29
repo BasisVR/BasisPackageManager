@@ -78,20 +78,6 @@ public sealed class ProjectPartsViewModel : ObservableObject
     }
 }
 
-public sealed class CloneBasisViewModel
-{
-    public CloneBasisViewModel(string folder, IEnumerable<string>? leaveOut)
-    {
-        Folder = folder;
-        var skipped = BasisPartsService.FromIds(leaveOut);
-        Parts = BasisPartsService.All.Select(p => new PartOption(p, !skipped.Contains(p))).ToList();
-    }
-
-    public string Folder { get; }
-    public IReadOnlyList<PartOption> Parts { get; }
-    public IReadOnlyList<BasisPart> LeaveOut => Parts.Where(p => !p.IsIncluded).Select(p => p.Part).ToList();
-}
-
 public sealed class PartOption : ObservableObject
 {
     private readonly bool _locked;

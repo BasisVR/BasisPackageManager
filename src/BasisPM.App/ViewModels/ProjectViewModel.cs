@@ -5,6 +5,7 @@ public sealed class ProjectViewModel : ObservableObject
 {
     public const int PackagesTab = 0;
     public const int ServerTab = 1;
+    public const int AdvancedTab = 2;
 
     private int _selectedTab;
 
@@ -32,9 +33,11 @@ public sealed class ProjectViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(IsPackagesTab));
             OnPropertyChanged(nameof(IsServerTab));
+            OnPropertyChanged(nameof(IsAdvancedTab));
         }
     }
 
     public bool IsPackagesTab => _selectedTab == PackagesTab;
     public bool IsServerTab => _selectedTab == ServerTab;
+    public bool IsAdvancedTab => _selectedTab == AdvancedTab;
 }

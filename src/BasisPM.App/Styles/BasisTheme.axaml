@@ -365,6 +365,7 @@
         <Setter Property="Padding" Value="7"/>
     </Style>
 
+
     <!-- Sizing for a leading icon that sits next to a text label inside a button or nav item.
          Kept small so it reads as an accent, not a second focal point. -->
     <Style Selector="PathIcon.leadingIcon">

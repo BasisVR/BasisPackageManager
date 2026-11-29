@@ -363,6 +363,14 @@
       "value": "Branch wijzigen"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "Branch: {0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "Branch: {0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "Wissel dit project naar een andere eigen git-branch, of zet het over op een andere Basis-branch. Je niet-gecommitte bewerkingen gaan mee, en je kunt eerst een back-up maken. Sluit Unity voordat je wisselt."
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "Populair"
+      "value": "Populariteit"
     },
     {
       "key": "packages.sort.stars",
-      "value": "Meeste sterren"
+      "value": "Sterren"
     },
     {
       "key": "packages.sort.forks",
-      "value": "Meeste forks"
+      "value": "Forks"
     },
     {
       "key": "packages.sort.updated",
-      "value": "Onlangs bijgewerkt"
+      "value": "Bijgewerkt op"
     },
     {
       "key": "packages.sort.name",
-      "value": "Naam (A–Z)"
+      "value": "Naam"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "Oplopend"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "Aflopend"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "Wisselen tussen oplopende en aflopende volgorde"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "Toegevoegd op"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "Laatst geopend"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "Naam"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "Kies hoe projecten worden gesorteerd"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "Download Basis van github.com/BasisVR/Basis (de branch developer) naar deze map, zonder de onderdelen die je hebt uitgevinkt. Vereist een internetverbinding en kan even duren."
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "Nieuw project"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "Stap {0} van {1}"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "Wat ga je maken?"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "Instellen"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "Controleren en aanmaken"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "Kies wat het meest bij je past. Dat bepaalt waar Basis vandaan komt, welke bestanden van jou zijn en wat BPM bijwerkt. Pakketten en branches kun je later wijzigen in Projectbestanden."
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "Voor makers van avatars, werelden of props met de Basis SDK."
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "Voor ontwikkelaars die hun eigen game of app bouwen op een aantal Basis-pakketten."
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "Voor mensen die aan Basis zelf werken en pull requests insturen."
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "Voor teams die hun eigen wijzigingen aan Basis lang bijhouden en ze rebasen op nieuwe Basis-versies."
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "Kies vanaf welke Basis-versie je begint. Elk Basis-pakket wordt gebruikt, en als je later naar een nieuwere versie gaat, laat BPM zien wat er verandert en vraagt het eerst."
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "Noem de Basis-pakketten die je game nodig heeft. Alles waarvan ze afhankelijk zijn komt mee. De Basis-Assets en ProjectSettings worden één keer gekopieerd als startpunt."
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "Hiermee maak je een volledige git-kloon. Laat de onderdelen weg die je niet nodig hebt, en geef de URL van je fork op als je pull requests vanuit een fork instuurt."
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "Geef je fork op, de branch met je wijzigingen en de Basis-pakketten die door die wijzigingen geraakt worden. Al het andere komt uit de Basis-versie die je kiest."
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "Klonen vanaf (leeg laten voor github.com/BasisVR/Basis)"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "Te klonen branch"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "Dat lijkt geen git-URL die BPM kan ophalen. Gebruik een https- of ssh-adres."
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "Een branch, tag of commit bevat tekens die git niet toestaat."
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "Noem minstens één Basis-pakket."
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "Kloont {0} ({1}) naar {2}."
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "Laat {0} weg. Je kunt ze terugzetten met Onderdelen bij het project."
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "Commits en pull requests doe je gewoon met git in de kloon. De app houdt die bij met Basis."
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "Extra pakketten zijn optioneel: stel ze later in bij Projectbestanden, en de Basis-pakketten blijven ingebed zoals ze zijn."
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "Pint Basis op {0}. bpm-manifest.json legt de commit-hash vast, dus Basis verschuift alleen als jij hem verplaatst."
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "Downloadt Basis naar {0}\\.basisdev, houdt alleen wat het project gebruikt en koppelt elk Basis-pakket."
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "Kopieert Assets en ProjectSettings uit Basis. Als je de pin verplaatst, laat BPM zien wat er daarin verandert en vraagt het voordat er iets wordt geschreven."
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": "Koppelt {0} en de pakketten die ze nodig hebben uit .basisdev."
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "Kopieert de Basis-Assets en ProjectSettings één keer als startpunt. Daarna zijn ze van jou en schrijft BPM er nooit meer in."
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "Schrijft basis.config.json met een tijdelijke app-id. Geef het een eigen id voordat je uitbrengt."
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "Neemt {0} uit {1} van {2}, als working tree in .basisdev\\{3}. Als je de pin verplaatst, rebase die branch er dan op."
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "Push de branch voordat je bpm-lock.json commit, zodat teamgenoten hem kunnen herstellen."
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "Commit bpm-manifest.json, bpm-lock.json en Packages/manifest.json. .basisdev wordt genegeerd en nooit gecommit."
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "Op een andere computer bouwt Herstellen in Projectbestanden .basisdev opnieuw op voordat Unity het project opent."
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "Dit gebeurt er als je op Aanmaken klikt:"
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "Basis downloaden vereist een internetverbinding en kan even duren. Je kunt het volgen in de statusbalk en het daar annuleren."
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "Terug"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "Volgende"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "Aanmaken"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "Sluiten zonder iets aan te maken. De map blijft leeg."
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "Ga een stap terug. Niets van wat je hebt ingevuld gaat verloren."
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "Ga verder naar de volgende stap."
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "Maak het project aan zoals vermeld, voeg het toe aan je projecten en open de pakketten ervan."
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "Een git-URL zoals https://github.com/you/Basis.git."
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "Fork van Basis en Basis-bijdrager tonen of verbergen, voor wie Basis zelf aanpast. Je keuze wordt onthouden."
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0} (hoofdbranch)"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "{0} haalt Basis uit bpm-manifest.json. Verplaats de pin in Projectbestanden om het bij te werken."
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "Project instellen…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "Het instellen van {0} is geannuleerd. Verwijder wat daar is geschreven voordat je het opnieuw probeert."
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "Het project kon niet worden ingesteld: {0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "{0} is ingesteld. Commit bpm-manifest.json, bpm-lock.json en Packages/manifest.json."
+    },
+    {
       "key": "dialog.parts.title",
       "value": "Onderdelen"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "Game"
+      "value": "Applicatieontwikkelaar"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "Basis-branch, -tag of -commit om vast te zetten"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "Basis-branch om vast te zetten"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "Het manifest legt altijd de commit-hash vast, dus de pin verschuift alleen als jij hem verplaatst."
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "Schrijf bpm-manifest.json en bpm-lock.json, download Basis naar .basisdev en koppel de pakketten. .basisdev wordt aan je negeerlijst toegevoegd als het project git, Plastic of Perforce gebruikt."
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "Fork van Basis"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "Je fork bevat wijzigingen aan sommige Basis-pakketten. Die komen uit een branch van je fork die je op de pin rebaset; al het andere komt van de pin."
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "Voor een project dat lange tijd patches op Basis bijhoudt. BPM doet een fetch, laat zien waar elke fork-branch staat ten opzichte van de pin en meldt wanneer hij achterloopt. Rebasen en conflicten blijven in je eigen git-tools."
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "Basis-bijdrager"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "Dit project staat in een kloon van Basis. De Basis-pakketten blijven ingebed zoals ze zijn, en alleen pakketten die je toevoegt gaan via BPM."
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "Schrijft een bpm-manifest.json zonder pakketten, zodat een verse kloon ook zonder BPM in Unity opent. Commits en pull requests blijven gewone git op de kloon."
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets en ProjectSettings volgen Basis"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "Aan voor avatar-, wereld- en propprojecten: Assets en ProjectSettings worden uit Basis gekopieerd en bijgewerkt als de pin verschuift. Uit voor een game die ze zelf beheert."
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "Git-URL van je fork"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "De fork wordt een tweede remote van de Basis-repository in .basisdev, zodat de branches ervan op de pin kunnen worden gerebaset."
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "Branch van je fork"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "Een branch die nog niet op de remote staat, begint bij de pin. Push hem voordat je bpm-lock.json commit, zodat teamgenoten hem kunnen herstellen. Twee working trees hebben elk een eigen branch nodig."
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "Basis-pakketten die hij wijzigt, gescheiden door komma's"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "Deze pakketten worden gekoppeld vanuit de working tree in plaats van de pin. Van elk pakket wordt maar één kopie gekoppeld."
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "Een fork heeft een git-URL, een branch en minstens één pakket dat hij wijzigt nodig."
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "Niet meer gebruiken"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "Haal deze checkout uit bpm-manifest.json en koppel de pakketten weer vanuit de standaardcheckout. De map blijft op de schijf staan, omdat hij commits kan bevatten die nooit zijn gepusht."
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "Pakketten uit een branch halen die je bewerkt"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "Voeg een working tree toe: een fork-branch, een topic branch voor een pull request of een checkout die je ergens anders bewaart."
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "De pakketten die je noemt komen niet meer van de pin, maar uit deze branch. Bewerk en commit erin met je eigen git-tools."
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "Naam"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "De naam van de checkout in bpm-manifest.json. Letters, cijfers, streepjes, punten en underscores."
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "Branch"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "Git-URL (leeg laten voor die van de standaardcheckout)"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "Waar de branch staat, bijvoorbeeld je fork. Hij wordt als remote toegevoegd aan de repository van de standaardcheckout."
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "Working tree toevoegen"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "Maak de working tree in .basisdev aan op die branch, met alleen die pakketten, en leg daarna vast, herstel en koppel."
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "In plaats daarvan een map gebruiken"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "Koppel de pakketten vanuit een checkout die je al ergens anders bewaart, zoals je eigen kloon. BPM leest hem alleen en verplaatst of verwijdert daar nooit iets."
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "Lokaal pakket toevoegen"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "Laad een pakket dat je ontwikkelt, zoals een tooling-add-on, vanuit een map op deze computer. Het is een lokale overschrijving: er verandert niets wat gecommit is, behalve de regel in Packages/manifest.json op deze machine."
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "Kies de map met de package.json van het pakket"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "Kies de checkout waaruit de pakketten komen"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "{0} toevoegen…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "{0} verwijderen…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "Lokaal pakket, alleen op deze computer"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "Projectinstellingen: app-naam, identifier, Basis-functies, standaardwaarden van instellingen en de hulpmiddelen Onderdelen, Back-up en Opslag."
+      "value": "App-instellingen: app-naam, identifier, Basis-functies, standaardwaarden van instellingen en de hulpmiddelen Onderdelen, Back-up en Opslag."
     },
     {
       "key": "dialog.setup.title",
-      "value": "Instellen: {0}"
+      "value": "App-instellingen: {0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "App instellen voor {0}"
+      "value": "App-instellingen voor {0}"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "Projectinstellingen"
+      "value": "App-instellingen"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "Project"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "De branch {0} volgt geen remote branch, dus er is geen upstream om mee te vergelijken."
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "vastgezet"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis: {0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "Dit project haalt Basis uit bpm-manifest.json, vastgezet op {0}. Gebruik Branch wisselen om de pin naar een andere Basis-branch te verplaatsen."
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "Verplaatst de Basis-pin van dit project naar de nieuwste commit van een andere Basis-branch. Projectbestanden opent om te tonen wat er veranderde. Sluit Unity eerst."
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "Verplaatst de Basis-pin in bpm-manifest.json naar de nieuwste commit op die branch en herstelt daarna de Basis-pakketten."
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis staat op {0} bij {1}."
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "{0} heeft geen Basis-checkout in bpm-manifest.json om te verplaatsen."
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{1} in {0} is een werkboom, dus wissel de branch met git in die map."
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "{0} haalt Basis nu van {1} bij {2}."
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} is geen vastgezette checkout in bpm-manifest.json."
     }
   ]
 }

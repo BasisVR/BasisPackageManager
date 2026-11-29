@@ -363,6 +363,14 @@
       "value": "ブランチを変更"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "ブランチ: {0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "ブランチ: {0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "このプロジェクトを自身の別の git ブランチに切り替えるか、別の Basis ブランチに移行します。未コミットの編集内容も引き継がれ、事前にバックアップすることもできます。切り替える前に Unity を閉じてください。"
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "人気順"
+      "value": "人気"
     },
     {
       "key": "packages.sort.stars",
-      "value": "スターが多い順"
+      "value": "スター数"
     },
     {
       "key": "packages.sort.forks",
-      "value": "フォークが多い順"
+      "value": "フォーク数"
     },
     {
       "key": "packages.sort.updated",
-      "value": "最近更新された順"
+      "value": "更新日"
     },
     {
       "key": "packages.sort.name",
-      "value": "名前順（A–Z）"
+      "value": "名前"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "昇順"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "降順"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "昇順と降順を切り替えます"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "追加日"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "最後に開いた日"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "名前"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "プロジェクトの並び順を選択します"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "github.com/BasisVR/Basis（developer ブランチ）から Basis をこのフォルダーにダウンロードします。チェックを外したパーツは除外されます。インターネット接続が必要で、時間がかかることがあります。"
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "新規プロジェクト"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "ステップ {0}/{1}"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "何を作りますか？"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "セットアップ"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "確認して作成"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "自分に一番近いものを選んでください。Basis をどこから取得するか、どのファイルがあなたのものか、BPM が何を最新に保つかが決まります。パッケージやブランチは後から「プロジェクトファイル」で変更できます。"
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "Basis SDK でアバター、ワールド、プロップを作るクリエイター向け。"
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "いくつかの Basis パッケージを土台に独自のゲームやアプリを作る開発者向け。"
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "Basis 本体の開発に取り組み、プルリクエストを送る人向け。"
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "Basis への独自の変更を長期間保持し、新しい Basis バージョンにリベースするチーム向け。"
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "開始する Basis のバージョンを選んでください。すべての Basis パッケージが使われ、後で新しいバージョンに移るときは、BPM が変更内容を示して先に確認します。"
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "ゲームに必要な Basis パッケージを挙げてください。それらが依存するものも一緒に入ります。Basis の Assets と ProjectSettings は出発点として一度だけコピーされます。"
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "完全な git クローンを作成します。不要なパーツは外し、フォークからプルリクエストを送る場合はフォークの URL を入力してください。"
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "フォーク、変更を含むブランチ、その変更が関わる Basis パッケージを入力してください。それ以外はすべて選んだ Basis バージョンから取得されます。"
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "クローン元 (空欄なら github.com/BasisVR/Basis)"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "クローンするブランチ"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "BPM が取得できる git URL ではないようです。https または ssh のアドレスを使ってください。"
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "ブランチ、タグ、コミットに git で使えない文字が含まれています。"
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "Basis パッケージを少なくとも 1 つ指定してください。"
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "{0} ({1}) を {2} にクローンします。"
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "{0} を除外します。プロジェクトの「パーツ」で後から戻せます。"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "コミットとプルリクエストはクローン上で通常の git で行います。アプリはクローンを Basis に合わせて最新に保ちます。"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "追加パッケージは任意です。後から「プロジェクトファイル」でセットアップでき、Basis パッケージはそのまま埋め込まれた状態で残ります。"
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "Basis を {0} にピン留めします。bpm-manifest.json にはコミットハッシュが記録されるため、Basis は自分で動かしたときだけ動きます。"
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "Basis を {0}\\.basisdev にダウンロードし、プロジェクトが使うものだけを残して、すべての Basis パッケージをマウントします。"
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "Basis から Assets と ProjectSettings をコピーします。ピンを移動すると、BPM がそれらの変更内容を示し、何かを書き込む前に確認します。"
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": "{0} とそれらが必要とするパッケージを .basisdev からマウントします。"
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "Basis の Assets と ProjectSettings を出発点として一度だけコピーします。以後はあなたのもので、BPM が書き込むことはありません。"
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "仮のアプリ ID で basis.config.json を書き出します。公開する前に独自の ID を設定してください。"
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "{2} の {1} から {0} を取得し、.basisdev\\{3} のワーキングツリーにします。ピンを移動したら、そのブランチをピンにリベースしてください。"
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "チームメイトが復元できるよう、bpm-lock.json をコミットする前にブランチをプッシュしてください。"
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "bpm-manifest.json、bpm-lock.json、Packages/manifest.json をコミットしてください。.basisdev は無視され、コミットされることはありません。"
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "別のコンピューターでは、Unity がプロジェクトを開く前に「プロジェクトファイル」の「復元」で .basisdev を再構築します。"
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "「作成」をクリックすると次のことが行われます:"
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "Basis のダウンロードにはインターネット接続が必要で、時間がかかることがあります。ステータスバーで進行を確認し、そこでキャンセルできます。"
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "戻る"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "次へ"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "作成"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "何も作成せずに閉じます。フォルダーは空のままです。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "1 つ前のステップに戻ります。入力した内容は失われません。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "次のステップに進みます。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "一覧のとおりにプロジェクトを作成し、プロジェクト一覧に追加して、そのパッケージを開きます。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "https://github.com/you/Basis.git のような git URL。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "Basis 自体を変更する人向けの「Basis のフォーク」と「Basis のコントリビューター」を表示または非表示にします。選択は記憶されます。"
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0}（メイン）"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "{0} は Basis を bpm-manifest.json から取得します。更新するには「プロジェクトファイル」でピンを移動してください。"
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "プロジェクトをセットアップ中…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "{0} のセットアップはキャンセルされました。もう一度試す前に、そこに書き込まれたものを削除してください。"
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "プロジェクトをセットアップできませんでした: {0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "{0} のセットアップが完了しました。bpm-manifest.json、bpm-lock.json、Packages/manifest.json をコミットしてください。"
+    },
+    {
       "key": "dialog.parts.title",
       "value": "パーツ"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "ゲーム"
+      "value": "アプリケーション開発者"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "固定する Basis のブランチ、タグ、またはコミット"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "固定する Basis ブランチ"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "マニフェストには常にコミットハッシュが記録されるため、ピンは自分で動かしたときだけ動きます。"
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "bpm-manifest.json と bpm-lock.json を書き出し、Basis を .basisdev にダウンロードしてパッケージをマウントします。プロジェクトが git、Plastic、Perforce を使っている場合、.basisdev は無視リストに追加されます。"
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "Basis のフォーク"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "フォークには一部の Basis パッケージへの変更が入っています。それらはピンにリベースするフォークのブランチから取得され、それ以外はすべてピンから取得されます。"
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "Basis へのパッチを長期間保持するプロジェクト向けです。BPM はフェッチを行い、各フォークブランチがピンに対してどこにあるかを示し、遅れたときに知らせます。リベースとコンフリクトの解決は自分の git ツールで行います。"
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "Basis のコントリビューター"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "このプロジェクトは Basis のクローン内にあります。Basis パッケージはそのまま埋め込まれた状態で残り、追加したパッケージだけが BPM を通ります。"
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "パッケージを一つも含まない bpm-manifest.json を書き出すので、新しいクローンも BPM なしで Unity で開けます。コミットとプルリクエストはクローン上の通常の git のままです。"
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets と ProjectSettings を Basis に追従させる"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "アバター、ワールド、プロップのプロジェクトではオン: Assets と ProjectSettings は Basis からコピーされ、ピンが動くと更新されます。それらを自分で管理するゲームではオフにします。"
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "フォークの git URL"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "フォークは .basisdev 内の Basis リポジトリの 2 つ目のリモートになり、そのブランチをピンにリベースできるようになります。"
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "フォークのブランチ"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "まだリモートにないブランチはピンから始まります。チームメイトが復元できるよう、bpm-lock.json をコミットする前にプッシュしてください。ワーキングツリーが 2 つあれば、それぞれにブランチが必要です。"
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "変更する Basis パッケージ（カンマ区切り）"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "これらのパッケージはピンではなくワーキングツリーからマウントされます。各パッケージがマウントされるのは 1 つだけです。"
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "フォークには git URL、ブランチ、そして変更するパッケージが少なくとも 1 つ必要です。"
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "使用をやめる"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "このチェックアウトを bpm-manifest.json から外し、そのパッケージを既定のチェックアウトからマウントし直します。プッシュされていないコミットが残っている可能性があるため、フォルダーはディスク上に残ります。"
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "編集するブランチからパッケージを取得"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "ワーキングツリーを追加します: フォークのブランチ、プルリクエスト用のトピックブランチ、または別の場所に置いているチェックアウト。"
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "指定したパッケージはピンからではなく、このブランチから取得されるようになります。自分の git ツールでそこで編集とコミットを行ってください。"
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "名前"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "bpm-manifest.json でのチェックアウトの名前です。英字、数字、ハイフン、ドット、アンダースコアが使えます。"
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "ブランチ"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "git URL（既定のチェックアウトと同じなら空欄）"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "ブランチがある場所です（フォークなど）。既定のチェックアウトのリポジトリにリモートとして追加されます。"
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "ワーキングツリーを追加"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "そのブランチで .basisdev にそれらのパッケージだけを含むワーキングツリーを作成し、ロック、復元、マウントを行います。"
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "代わりにフォルダーを使う"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "自分のクローンなど、すでに別の場所に置いているチェックアウトからパッケージをマウントします。BPM は読み取るだけで、そこにあるものを移動したり削除したりすることはありません。"
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "ローカルパッケージを追加"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "ツールのアドオンなど、開発中のパッケージをこのコンピューター上のフォルダーから読み込みます。これはローカル上書きです。このマシンの Packages/manifest.json の行以外、コミット済みのものは何も変わりません。"
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "パッケージの package.json があるフォルダーを選択"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "パッケージの取得元にするチェックアウトを選択"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "{0} を追加中…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "{0} を削除中…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "このコンピューターのみのローカルパッケージ"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "プロジェクト設定: アプリ名、識別子、Basis の機能、設定の既定値、およびパーツ、バックアップ、ストレージのツール。"
+      "value": "アプリ設定: アプリ名、識別子、Basis の機能、設定の既定値、およびパーツ、バックアップ、ストレージのツール。"
     },
     {
       "key": "dialog.setup.title",
-      "value": "セットアップ: {0}"
+      "value": "アプリ設定: {0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "{0} のアプリセットアップ"
+      "value": "{0} のアプリ設定"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "プロジェクト設定"
+      "value": "アプリ設定"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "プロジェクト"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "ブランチ {0} はリモートブランチを追跡していないため、比較するアップストリームがありません。"
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "固定"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis: {0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "このプロジェクトは bpm-manifest.json から Basis を取得し、{0} に固定されています。「ブランチを変更」で固定先を別の Basis ブランチに移せます。"
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "このプロジェクトの Basis の固定先を、別の Basis ブランチの最新コミットに移します。変更内容を示すためにプロジェクト ファイルが開きます。先に Unity を閉じてください。"
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "bpm-manifest.json の Basis の固定先をそのブランチの最新コミットに移し、Basis パッケージを復元します。"
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis は {0} の {1} です。"
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "{0} の bpm-manifest.json には移動できる Basis チェックアウトがありません。"
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{0} の {1} はワーキングツリーなので、そのフォルダーで git を使ってブランチを変更してください。"
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "{0} は {1} の {2} から Basis を取得するようになりました。"
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} は bpm-manifest.json の固定チェックアウトではありません。"
     }
   ]
 }

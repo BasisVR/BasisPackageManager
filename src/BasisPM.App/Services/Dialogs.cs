@@ -166,10 +166,10 @@ public static class Dialogs
         if (owner is not null) await new BasisChangesWindow(model).ShowDialog(owner);
     }
 
-    public static async Task<IReadOnlyList<BasisPart>?> ChooseClonePartsAsync(CloneBasisViewModel model)
+    public static async Task<NewProjectChoice?> ChooseNewProjectAsync(CloneBasisViewModel model)
     {
         var owner = Owner;
-        return owner is null ? null : await new CloneBasisWindow { DataContext = model }.ShowDialog<IReadOnlyList<BasisPart>?>(owner);
+        return owner is null ? null : await new CloneBasisWindow { DataContext = model }.ShowDialog<NewProjectChoice?>(owner);
     }
 
     public static async Task<ProjectPartsChoice?> EditPartsAsync(ProjectPartsViewModel model)

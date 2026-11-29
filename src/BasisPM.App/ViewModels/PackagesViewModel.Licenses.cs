@@ -10,9 +10,11 @@ public sealed partial class PackagesViewModel
     public RelayCommand LicensesCommand => _licensesCommand ??= new RelayCommand(ShowLicensesAsync);
     public RelayCommand ProjectFilesCommand => _projectFilesCommand ??= new RelayCommand(ShowProjectFilesAsync);
 
-    private async Task ShowProjectFilesAsync()
+    private Task ShowProjectFilesAsync() => _install is { HasUnityProject: true } install ? ShowProjectFilesAsync(install) : Task.CompletedTask;
+
+    /// <summary>Shows Project files for <paramref name="install"/>; <paramref name="start"/> runs once the window has loaded the project.</summary>
+    public async Task ShowProjectFilesAsync(BasisPM.Core.Models.BasisInstall install, Func<ProjectFilesViewModel, Task>? start = null)
     {
-        if (_install is not { HasUnityProject: true } install) return;
         var model = new ProjectFilesViewModel(install.UnityProjectPath, install.DisplayName, _gitService, () => _catalog, async progress =>
         {
             if (!install.HasUnityProject) return null;
@@ -22,8 +24,17 @@ public sealed partial class PackagesViewModel
         {
             if (ReferenceEquals(install, _install)) await ReloadInstalledAsync();
         });
-        _ = model.LoadAsync();
+        _ = LoadThenStartAsync();
         await Dialogs.ShowProjectFilesAsync(model);
+
+        async Task LoadThenStartAsync()
+        {
+            await model.LoadAsync();
+            if (start is not null)
+            {
+                await start(model);
+            }
+        }
     }
 
     private async Task ShowLicensesAsync()

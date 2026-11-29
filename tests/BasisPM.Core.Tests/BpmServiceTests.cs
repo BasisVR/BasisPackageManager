@@ -121,6 +121,25 @@ public sealed class BpmServiceTests
     }
 
     [GitFact]
+    public async Task Moving_a_pin_to_a_branch_remembers_the_branch_and_a_commit_forgets_it()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
+        var second = GitSandbox.Commit(w.Upstream, "later", ("Basis/Packages/com.basis.c/later.txt", "later"));
+
+        Assert.True((await w.Bpm.MovePinAsync(w.Project, "Basis", "developer")).Ok);
+        var onBranch = BpmStore.ReadManifest(w.Project).Checkouts!["Basis"];
+        Assert.Equal(second, onBranch.Commit);
+        Assert.Equal("developer", onBranch.Branch);
+        Assert.Equal(BpmHeld.Pinned, onBranch.Kind);
+
+        Assert.True((await w.Bpm.MovePinAsync(w.Project, "Basis", w.First)).Ok);
+        var onCommit = BpmStore.ReadManifest(w.Project).Checkouts!["Basis"];
+        Assert.Equal(w.First, onCommit.Commit);
+        Assert.Null(onCommit.Branch);
+    }
+
+    [GitFact]
     public async Task A_pinned_checkout_with_edits_is_not_moved()
     {
         using var w = new World();
@@ -333,6 +352,97 @@ public sealed class BpmServiceTests
         Assert.Contains(result.Issues, i => i.Message.Contains("\"Grabbable\"", StringComparison.Ordinal));
         Assert.Equal("1.0.0", w.Mounts()["com.mine"]);
         Assert.False(File.Exists(Path.Combine(w.Project, "ProjectSettings", "ProjectVersion.txt")));
+    }
+
+    [GitFact]
+    public async Task A_new_branch_starts_at_the_pin_holds_only_its_packages_and_goes_back_when_removed()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, true, w.Upstream, "developer", null, false)).Ok);
+        var pin = BpmStore.ReadLock(w.Project).Checkouts!["Basis"].Commit;
+
+        var added = await w.Bpm.AddWorkingTreeAsync(w.Project, "Edits", null, "fix-c", new[] { "com.basis.c" });
+
+        Assert.True(added.Ok, added.Summary);
+        var tree = Path.Combine(w.Project, ".basisdev", "Edits");
+        Assert.Equal("file:../.basisdev/Edits/Basis/Packages/com.basis.c", w.Mounts()["com.basis.c"]);
+        Assert.Equal("file:../.basisdev/Basis/Basis/Packages/com.basis.a", w.Mounts()["com.basis.a"]);
+        Assert.True(File.Exists(Path.Combine(tree, "Basis", "Packages", "com.basis.c", "package.json")));
+        Assert.False(Directory.Exists(Path.Combine(tree, "Basis", "Packages", "com.basis.a")));
+        Assert.Equal("fix-c", GitSandbox.Run(tree, "rev-parse", "--abbrev-ref", "HEAD").Trim());
+        Assert.Equal(pin, GitSandbox.Run(tree, "rev-parse", "HEAD").Trim());
+        Assert.Contains(added.Done, d => d.Contains("Push it", StringComparison.Ordinal));
+        Assert.Equal("checkout:Edits", BpmStore.ReadManifest(w.Project).Packages["com.basis.c"].Version);
+
+        var removed = await w.Bpm.RemoveWorkingTreeAsync(w.Project, "Edits");
+
+        Assert.True(removed.Ok, removed.Summary);
+        Assert.Equal("file:../.basisdev/Basis/Basis/Packages/com.basis.c", w.Mounts()["com.basis.c"]);
+        Assert.False(BpmStore.ReadManifest(w.Project).Checkouts!.ContainsKey("Edits"));
+        Assert.True(Directory.Exists(tree));
+    }
+
+    [GitFact]
+    public async Task A_working_tree_of_a_folder_outside_basisdev_is_read_and_mounted_where_it_is()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.a", "com.basis.c" }, false)).Ok);
+        var mine = w.Combine("my-basis");
+        GitSandbox.Run(w.Combine(), "clone", "-q", w.Upstream, mine);
+
+        var added = await w.Bpm.AddWorkingTreeAsync(w.Project, "Mine", null, null, new[] { "com.basis.c" }, mine);
+
+        Assert.True(added.Ok, added.Summary);
+        Assert.Equal("file:../../my-basis/Basis/Packages/com.basis.c", w.Mounts()["com.basis.c"]);
+        Assert.Equal("../my-basis", BpmStore.ReadManifest(w.Project).Checkouts!["Mine"].Path);
+        Assert.False(Directory.Exists(Path.Combine(w.Project, ".basisdev", "Mine")));
+    }
+
+    [GitFact]
+    public async Task A_local_add_on_is_mounted_without_being_listed()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
+        var addOn = w.CreateDir("addon");
+        File.WriteAllText(Path.Combine(addOn, "package.json"), """{ "name": "com.me.tool", "version": "0.1.0" }""");
+
+        Assert.Equal("com.me.tool", w.Bpm.AddLocalPackage(w.Project, addOn));
+        await w.Bpm.MountAsync(w.Project);
+
+        Assert.Equal("file:../../addon", w.Mounts()["com.me.tool"]);
+        Assert.False(BpmStore.ReadManifest(w.Project).Packages.ContainsKey("com.me.tool"));
+        w.Bpm.SetOverride(w.Project, "com.me.tool", null);
+        await w.Bpm.MountAsync(w.Project);
+        Assert.False(w.Mounts().ContainsKey("com.me.tool"));
+    }
+
+    [Fact]
+    public async Task A_contributor_clone_keeps_its_packages_embedded_and_resolves_needs_from_the_clone()
+    {
+        using var t = new TempDir("bpm");
+        var clone = t.CreateDir("clone");
+        t.CreateDir("clone/.git");
+        t.CreateDir("clone/Basis Server");
+        var unity = t.CreateDir("clone/Basis");
+        t.WriteFile("clone/Basis/Packages/manifest.json", """{ "dependencies": {} }""");
+        t.WriteFile("clone/Basis/Packages/com.basis.sdk/package.json", """{ "name": "com.basis.sdk", "version": "0.0.1" }""");
+        t.WriteFile("clone/.gitignore", "Library/\n");
+        t.WriteFile("local/com.x/package.json", """{ "name": "com.x", "version": "1.0.0", "bpmDependencies": { "com.basis.sdk": "0.0.1" } }""");
+        var bpm = new BpmService(new GitService(allowLocalRemotes: true));
+
+        var written = BpmService.InitContributor(unity);
+
+        Assert.True(written.Ok, written.Summary);
+        var checkout = BpmStore.ReadManifest(unity).Checkouts!["Basis"];
+        Assert.Equal(("..", "Basis/Packages", BpmHeld.Inline), (checkout.Path, checkout.PackagesFolder, checkout.Kind));
+        Assert.Contains(".basisdev/", File.ReadAllText(Path.Combine(clone, ".gitignore")));
+        BpmStore.Update(unity, (m, _) => m.Packages["com.x"] = new BpmManifestPackage { Version = "file:../../local/com.x" });
+        var resolved = await bpm.ResolveAsync(unity);
+        Assert.True(resolved.Ok, resolved.Summary);
+        Assert.Equal(new[] { "com.x" }, BpmStore.ReadLock(unity).Packages.Keys);
+        Assert.True((await bpm.MountAsync(unity)).Ok);
+        Assert.False(BpmService.InitContributor(unity).Ok);
+        Assert.Null(BpmService.BasisCloneRoot(t.CreateDir("elsewhere")));
     }
 
     [Fact]

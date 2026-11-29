@@ -2,50 +2,169 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:BasisPM.App.ViewModels"
         xmlns:loc="using:BasisPM.App.Localization"
+        xmlns:views="using:BasisPM.App.Views"
         x:Class="BasisPM.App.Views.CloneBasisWindow"
         x:DataType="vm:CloneBasisViewModel"
-        Title="{loc:Tr dialog.cloneBasis.title}"
-        Width="540" SizeToContent="Height"
-        CanResize="False"
+        Title="{loc:Tr dialog.newProject.title}"
+        Width="680" Height="720" MinWidth="560" MinHeight="480"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BasisBackgroundBrush}">
-    <StackPanel Margin="26,24" Spacing="16">
-        <StackPanel Spacing="4">
-            <TextBlock Text="{loc:Tr dialog.cloneBasis.heading}" Classes="h3"/>
+    <Window.Resources>
+                            <DataTemplate x:Key="KindTemplate" x:DataType="vm:NewProjectKindOption">
+                                <Border Classes="glass" Padding="14,12" Margin="0,0,0,8">
+                                    <RadioButton GroupName="newProjectKind" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding ForWho}">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                        <Panel Width="22" Height="22" Margin="2,2,14,0" VerticalAlignment="Top">
+                                            <PathIcon Width="22" Height="22" Data="{StaticResource IconPerson}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsContent}"/>
+                                            <PathIcon Width="22" Height="22" Data="{StaticResource IconPlay}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsGame}"/>
+                                            <PathIcon Width="22" Height="22" Data="{StaticResource IconGitHub}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsContributor}"/>
+                                            <PathIcon Width="22" Height="22" Data="{StaticResource IconBranch}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsFork}"/>
+                                        </Panel>
+                                        <StackPanel Grid.Column="1" Spacing="3">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding ForWho}" FontSize="12" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Text}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        </Grid>
+                                    </RadioButton>
+                                </Border>
+                            </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="26,24">
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
+            <TextBlock Text="{Binding StepText}" Classes="dim" FontSize="11"/>
+            <TextBlock Text="{Binding StepHeading}" Classes="h3" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Folder}"/>
         </StackPanel>
-        <TextBlock Text="{loc:Tr dialog.cloneBasis.intro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
-        <Border Classes="card" Padding="0" ClipToBounds="True">
-            <ItemsControl ItemsSource="{Binding Parts}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:PartOption">
-                        <Border Padding="14,10" BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="0,0,0,1">
-                            <CheckBox IsChecked="{Binding IsIncluded}" ToolTip.Tip="{loc:Tr dialog.cloneBasis.tooltip.part}">
-                                <StackPanel Spacing="2">
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Location}" Classes="dim" FontSize="11" IsVisible="{Binding ShowsLocation}"/>
-                                    <TextBlock Text="{Binding Description}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </CheckBox>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Border>
-        <TextBlock Text="{loc:Tr dialog.cloneBasis.remembered}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
-        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-            <Button Click="OnCancel" ToolTip.Tip="{loc:Tr dialog.cloneBasis.tooltip.cancel}">
+
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
+            <Button Click="OnCancel" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.cancel}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <PathIcon Classes="leadingIcon" Data="{StaticResource IconClose}" VerticalAlignment="Center"/>
                     <TextBlock Text="{loc:Tr dialog.cloneBasis.cancel}" VerticalAlignment="Center"/>
                 </StackPanel>
             </Button>
-            <Button Classes="primary" Click="OnClone" ToolTip.Tip="{loc:Tr dialog.cloneBasis.tooltip.clone}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <PathIcon Classes="leadingIcon" Data="{StaticResource IconDownload}" VerticalAlignment="Center"/>
-                    <TextBlock Text="{loc:Tr dialog.cloneBasis.clone}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10">
+                <Button Command="{Binding BackCommand}" IsVisible="{Binding !OnChoose}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.back}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconBack}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Tr dialog.newProject.back}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="primary" Command="{Binding NextCommand}" IsVisible="{Binding !OnReview}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.next}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{loc:Tr dialog.newProject.next}" VerticalAlignment="Center"/>
+                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconBack}" VerticalAlignment="Center" RenderTransform="rotate(180deg)"/>
+                    </StackPanel>
+                </Button>
+                <Button Classes="primary" Click="OnCreate" IsVisible="{Binding OnReview}" IsEnabled="{Binding CanCreate}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.create}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconDownload}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Tr dialog.newProject.create}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Panel>
+                <StackPanel Spacing="10" IsVisible="{Binding OnChoose}">
+                    <TextBlock Text="{loc:Tr dialog.newProject.chooseIntro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding BasicKinds}" ItemTemplate="{StaticResource KindTemplate}"/>
+                    <CheckBox Name="AdvancedToggle" views:SectionState.Key="newProject.advanced" IsCheckedChanged="OnAdvancedChanged" Content="{loc:Tr shell.button.advanced}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.advanced}"/>
+                    <ItemsControl ItemsSource="{Binding AdvancedKinds}" ItemTemplate="{StaticResource KindTemplate}" IsVisible="{Binding #AdvancedToggle.IsChecked}"/>
                 </StackPanel>
-            </Button>
-        </StackPanel>
-    </StackPanel>
+
+                <StackPanel Spacing="10" IsVisible="{Binding OnDetails}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Panel Width="18" Height="18" VerticalAlignment="Center">
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconPerson}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsContent}"/>
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconPlay}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsGame}"/>
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconGitHub}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsContributor}"/>
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconBranch}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsFork}"/>
+                                        </Panel>
+                        <TextBlock Text="{Binding KindName}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding DetailsIntro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding IsContributor}">
+                        <TextBlock Text="{loc:Tr dialog.cloneBasis.intro}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                        <Border Classes="card" Padding="0" ClipToBounds="True">
+                            <ItemsControl ItemsSource="{Binding Parts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PartOption">
+                                        <Border Padding="14,10" BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="0,0,0,1">
+                                            <CheckBox IsChecked="{Binding IsIncluded}" ToolTip.Tip="{loc:Tr dialog.cloneBasis.tooltip.part}">
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Location}" Classes="dim" FontSize="11" IsVisible="{Binding ShowsLocation}"/>
+                                                    <TextBlock Text="{Binding Description}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <TextBlock Text="{loc:Tr dialog.cloneBasis.remembered}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <CheckBox IsChecked="{Binding FollowsBasis}" IsVisible="{Binding IsFork}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFollowsBasis}">
+                        <TextBlock Text="{loc:Tr bpm.setup.followsBasis}" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <StackPanel Spacing="4" IsVisible="{Binding ShowPackages}">
+                        <TextBlock Text="{loc:Tr bpm.setup.packages}" FontSize="12"/>
+                        <TextBox Text="{Binding PackagesText}" Watermark="com.basis.framework, com.basis.sdk" ToolTip.Tip="{loc:Tr bpm.tooltip.setupPackages}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding ShowUrl}">
+                        <TextBlock Text="{Binding UrlLabel}" FontSize="12"/>
+                        <TextBox Text="{Binding Url}" Watermark="https://github.com/you/Basis.git" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.url}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding ShowTree}">
+                        <TextBlock Text="{Binding BranchLabel}" FontSize="12"/>
+                        <TextBox Text="{Binding Branch}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupBranch}"/>
+                        <TextBlock Text="{Binding EditLabel}" FontSize="12" Margin="0,4,0,0"/>
+                        <TextBox Text="{Binding Edits}" Watermark="com.basis.framework" ToolTip.Tip="{loc:Tr bpm.tooltip.setupEdit}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding AtLabel}" FontSize="12"/>
+                        <ComboBox ItemsSource="{Binding AtChoices}" SelectedItem="{Binding SelectedAtChoice}" HorizontalAlignment="Stretch" ToolTip.Tip="{loc:Tr bpm.tooltip.setupAt}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BranchOptionItem">
+                                    <TextBlock Text="{Binding Label}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Problem}" Foreground="{StaticResource BasisWarningBrush}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasProblem}"/>
+                </StackPanel>
+
+                <StackPanel Spacing="10" IsVisible="{Binding OnReview}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Panel Width="18" Height="18" VerticalAlignment="Center">
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconPerson}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsContent}"/>
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconPlay}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsGame}"/>
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconGitHub}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsContributor}"/>
+                                            <PathIcon Width="18" Height="18" Data="{StaticResource IconBranch}" Foreground="{StaticResource BasisAccentBrush}" IsVisible="{Binding IsFork}"/>
+                                        </Panel>
+                        <TextBlock Text="{Binding KindName}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Tr dialog.newProject.reviewIntro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
+                    <Border Classes="card" Padding="16,12">
+                        <ItemsControl ItemsSource="{Binding Plan}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid ColumnDefinitions="Auto,*" Margin="0,3">
+                                        <PathIcon Width="14" Height="14" Margin="0,1,10,0" VerticalAlignment="Top" Data="{StaticResource IconCheck}" Foreground="{StaticResource BasisSuccessBrush}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding}" FontSize="12" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <TextBlock Text="{loc:Tr dialog.newProject.reviewLater}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Panel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

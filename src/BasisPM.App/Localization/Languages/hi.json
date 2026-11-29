@@ -363,6 +363,14 @@
       "value": "ब्रांच बदलें"
     },
     {
+      "key": "installs.row.branchLabel",
+      "value": "ब्रांच: {0} - {1}"
+    },
+    {
+      "key": "installs.row.branchLabelNoCommit",
+      "value": "ब्रांच: {0}"
+    },
+    {
       "key": "installs.tooltip.changeBranch",
       "value": "इस प्रोजेक्ट को उसकी अपनी किसी दूसरी git ब्रांच पर स्विच करें, या उसे किसी अलग Basis ब्रांच पर ले जाएँ। आपके कमिट न किए गए संपादन साथ आते हैं, और आप पहले बैकअप ले सकते हैं। स्विच करने से पहले Unity बंद करें।"
     },
@@ -1688,23 +1696,51 @@
     },
     {
       "key": "packages.sort.popular",
-      "value": "लोकप्रिय"
+      "value": "लोकप्रियता"
     },
     {
       "key": "packages.sort.stars",
-      "value": "सबसे अधिक स्टार"
+      "value": "स्टार"
     },
     {
       "key": "packages.sort.forks",
-      "value": "सबसे अधिक फ़ोर्क"
+      "value": "फ़ोर्क"
     },
     {
       "key": "packages.sort.updated",
-      "value": "हाल ही में अपडेट किए गए"
+      "value": "अपडेट की तारीख"
     },
     {
       "key": "packages.sort.name",
-      "value": "नाम (A–Z)"
+      "value": "नाम"
+    },
+    {
+      "key": "sort.order.ascending",
+      "value": "आरोही"
+    },
+    {
+      "key": "sort.order.descending",
+      "value": "अवरोही"
+    },
+    {
+      "key": "sort.tooltip.order",
+      "value": "आरोही और अवरोही क्रम के बीच बदलें"
+    },
+    {
+      "key": "installs.sort.added",
+      "value": "जोड़ने की तारीख"
+    },
+    {
+      "key": "installs.sort.opened",
+      "value": "पिछली बार खोला गया"
+    },
+    {
+      "key": "installs.sort.name",
+      "value": "नाम"
+    },
+    {
+      "key": "installs.tooltip.sort",
+      "value": "चुनें कि प्रोजेक्ट किस क्रम में दिखें"
     },
     {
       "key": "packages.header.available",
@@ -6007,6 +6043,206 @@
       "value": "github.com/BasisVR/Basis (developer ब्रांच) से Basis को इस फ़ोल्डर में डाउनलोड करें, और जिन भागों का टिक आपने हटाया है उन्हें छोड़ दें। इसके लिए इंटरनेट कनेक्शन आवश्यक है और इसमें कुछ समय लग सकता है।"
     },
     {
+      "key": "dialog.newProject.title",
+      "value": "नया प्रोजेक्ट"
+    },
+    {
+      "key": "dialog.newProject.step",
+      "value": "चरण {0} / {1}"
+    },
+    {
+      "key": "dialog.newProject.chooseHeading",
+      "value": "आप क्या बना रहे हैं?"
+    },
+    {
+      "key": "dialog.newProject.detailsHeading",
+      "value": "इसे सेट अप करें"
+    },
+    {
+      "key": "dialog.newProject.reviewHeading",
+      "value": "जाँचें और बनाएँ"
+    },
+    {
+      "key": "dialog.newProject.chooseIntro",
+      "value": "वह विकल्प चुनें जो आपसे सबसे ज़्यादा मेल खाता है। इससे तय होता है कि Basis कहाँ से आता है, कौन सी फ़ाइलें आपकी हैं और BPM किसे अप टू डेट रखता है। पैकेज और ब्रांच आप बाद में प्रोजेक्ट फ़ाइलें में बदल सकते हैं।"
+    },
+    {
+      "key": "dialog.newProject.for.content",
+      "value": "Basis SDK से अवतार, वर्ल्ड या प्रॉप बनाने वाले क्रिएटर के लिए।"
+    },
+    {
+      "key": "dialog.newProject.for.game",
+      "value": "कुछ Basis पैकेज के ऊपर अपना गेम या ऐप बनाने वाले डेवलपर के लिए।"
+    },
+    {
+      "key": "dialog.newProject.for.contributor",
+      "value": "खुद Basis पर काम करने और पुल रिक्वेस्ट भेजने वाले लोगों के लिए।"
+    },
+    {
+      "key": "dialog.newProject.for.fork",
+      "value": "उन टीमों के लिए जो Basis में अपने बदलाव लंबे समय तक रखती हैं और उन्हें Basis के नए वर्ज़न पर रीबेस करती हैं।"
+    },
+    {
+      "key": "dialog.newProject.details.content",
+      "value": "चुनें कि किस Basis वर्ज़न से शुरू करना है। हर Basis पैकेज इस्तेमाल होता है, और जब आप बाद में किसी नए वर्ज़न पर जाते हैं, तो BPM दिखाता है कि क्या बदलेगा और पहले पूछता है।"
+    },
+    {
+      "key": "dialog.newProject.details.game",
+      "value": "अपने गेम के लिए ज़रूरी Basis पैकेज की सूची दें। जिन पर वे निर्भर हैं, वे साथ में आ जाते हैं। Basis के Assets और ProjectSettings शुरुआती बिंदु के रूप में एक बार कॉपी किए जाते हैं।"
+    },
+    {
+      "key": "dialog.newProject.details.contributor",
+      "value": "इससे पूरा git क्लोन बनता है। जिन भागों की ज़रूरत नहीं है उन्हें छोड़ दें, और अगर आप किसी फ़ोर्क से पुल रिक्वेस्ट भेजते हैं तो अपने फ़ोर्क का URL दें।"
+    },
+    {
+      "key": "dialog.newProject.details.fork",
+      "value": "अपना फ़ोर्क, आपके बदलावों वाली ब्रांच और उन बदलावों से प्रभावित Basis पैकेज दें। बाकी सब आपके चुने गए Basis वर्ज़न से आता है।"
+    },
+    {
+      "key": "dialog.newProject.contributorUrl",
+      "value": "यहाँ से क्लोन करें (github.com/BasisVR/Basis के लिए खाली छोड़ें)"
+    },
+    {
+      "key": "dialog.newProject.contributorAt",
+      "value": "क्लोन करने के लिए ब्रांच"
+    },
+    {
+      "key": "dialog.newProject.problem.url",
+      "value": "यह ऐसा git URL नहीं लगता जिसे BPM फ़ेच कर सके। https या ssh पता इस्तेमाल करें।"
+    },
+    {
+      "key": "dialog.newProject.problem.ref",
+      "value": "ब्रांच, टैग या कमिट में ऐसे अक्षर हैं जिनकी git अनुमति नहीं देता।"
+    },
+    {
+      "key": "dialog.newProject.problem.packages",
+      "value": "कम से कम एक Basis पैकेज का नाम दें।"
+    },
+    {
+      "key": "dialog.newProject.plan.clone",
+      "value": "{0} ({1}) को {2} में क्लोन करता है।"
+    },
+    {
+      "key": "dialog.newProject.plan.leaveOut",
+      "value": "{0} को छोड़ देता है। आप उन्हें प्रोजेक्ट पर भाग से वापस जोड़ सकते हैं।"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorGit",
+      "value": "कमिट और पुल रिक्वेस्ट क्लोन पर सीधे git से होते हैं। ऐप इसे Basis के साथ अप टू डेट रखता है।"
+    },
+    {
+      "key": "dialog.newProject.plan.contributorPackages",
+      "value": "अतिरिक्त पैकेज वैकल्पिक हैं: उन्हें बाद में प्रोजेक्ट फ़ाइलें में सेट अप करें, और Basis पैकेज जैसे हैं वैसे ही एम्बेड रहते हैं।"
+    },
+    {
+      "key": "dialog.newProject.plan.pin",
+      "value": "Basis को {0} पर पिन करता है। bpm-manifest.json कमिट हैश रिकॉर्ड करता है, इसलिए Basis तभी बदलता है जब आप उसे बदलते हैं।"
+    },
+    {
+      "key": "dialog.newProject.plan.contentPackages",
+      "value": "Basis को {0}\\.basisdev में डाउनलोड करता है, सिर्फ़ वही रखता है जो प्रोजेक्ट इस्तेमाल करता है, और हर Basis पैकेज माउंट करता है।"
+    },
+    {
+      "key": "dialog.newProject.plan.contentTemplate",
+      "value": "Basis से Assets और ProjectSettings कॉपी करता है। जब आप पिन बदलते हैं, तो BPM दिखाता है कि उनमें क्या बदलेगा और कुछ भी लिखने से पहले पूछता है।"
+    },
+    {
+      "key": "dialog.newProject.plan.gamePackages",
+      "value": ".basisdev से {0} और उनके लिए ज़रूरी पैकेज माउंट करता है।"
+    },
+    {
+      "key": "dialog.newProject.plan.gameTemplate",
+      "value": "Basis के Assets और ProjectSettings को शुरुआती बिंदु के रूप में एक बार कॉपी करता है। उसके बाद वे आपके हैं, और BPM उनमें कभी नहीं लिखता।"
+    },
+    {
+      "key": "dialog.newProject.plan.config",
+      "value": "एक अस्थायी ऐप id के साथ basis.config.json लिखता है। रिलीज़ करने से पहले इसे अपनी id दें।"
+    },
+    {
+      "key": "dialog.newProject.plan.fork",
+      "value": "{2} की {1} से {0} को .basisdev\\{3} में वर्किंग ट्री के रूप में लेता है। जब आप पिन बदलें, तो उस ब्रांच को उस पर रीबेस करें।"
+    },
+    {
+      "key": "dialog.newProject.plan.push",
+      "value": "bpm-lock.json कमिट करने से पहले ब्रांच पुश करें, ताकि साथी उसे रिस्टोर कर सकें।"
+    },
+    {
+      "key": "dialog.newProject.plan.commit",
+      "value": "bpm-manifest.json, bpm-lock.json और Packages/manifest.json कमिट करें। .basisdev इग्नोर होता है और कभी कमिट नहीं होता।"
+    },
+    {
+      "key": "dialog.newProject.plan.restore",
+      "value": "किसी दूसरे कंप्यूटर पर, Unity के प्रोजेक्ट खोलने से पहले प्रोजेक्ट फ़ाइलें में रिस्टोर करें .basisdev को फिर से बनाता है।"
+    },
+    {
+      "key": "dialog.newProject.reviewIntro",
+      "value": "बनाएँ पर क्लिक करने पर यह होगा:"
+    },
+    {
+      "key": "dialog.newProject.reviewLater",
+      "value": "Basis डाउनलोड करने के लिए इंटरनेट कनेक्शन चाहिए और इसमें कुछ समय लग सकता है। आप इसे स्टेटस बार में देख सकते हैं और वहीं रद्द कर सकते हैं।"
+    },
+    {
+      "key": "dialog.newProject.back",
+      "value": "पीछे"
+    },
+    {
+      "key": "dialog.newProject.next",
+      "value": "आगे"
+    },
+    {
+      "key": "dialog.newProject.create",
+      "value": "बनाएँ"
+    },
+    {
+      "key": "dialog.newProject.tooltip.cancel",
+      "value": "कुछ भी बनाए बिना बंद करें। फ़ोल्डर खाली रहता है।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.back",
+      "value": "एक चरण पीछे जाएँ। आपका लिखा कुछ भी नहीं खोता।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.next",
+      "value": "अगले चरण पर जाएँ।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.create",
+      "value": "सूची के अनुसार प्रोजेक्ट बनाएँ, उसे अपने प्रोजेक्ट में जोड़ें और उसके पैकेज खोलें।"
+    },
+    {
+      "key": "dialog.newProject.tooltip.url",
+      "value": "एक git URL, जैसे https://github.com/you/Basis.git."
+    },
+    {
+      "key": "dialog.newProject.tooltip.advanced",
+      "value": "Basis का फ़ोर्क और Basis योगदानकर्ता दिखाएँ या छिपाएँ, उनके लिए जो खुद Basis बदलते हैं। आपकी पसंद याद रखी जाती है।"
+    },
+    {
+      "key": "dialog.newProject.mainBranch",
+      "value": "{0} (मुख्य)"
+    },
+    {
+      "key": "installs.status.updateThroughPin",
+      "value": "{0} Basis को bpm-manifest.json से लेता है। इसे अपडेट करने के लिए प्रोजेक्ट फ़ाइलें में पिन बदलें।"
+    },
+    {
+      "key": "installs.status.settingUpProject",
+      "value": "प्रोजेक्ट सेट अप हो रहा है…"
+    },
+    {
+      "key": "installs.status.setupCancelled",
+      "value": "{0} को सेट अप करना रद्द कर दिया गया। फिर से कोशिश करने से पहले वहाँ लिखी गई चीज़ें हटा दें।"
+    },
+    {
+      "key": "installs.status.setupFailed",
+      "value": "प्रोजेक्ट सेट अप नहीं हो सका: {0}"
+    },
+    {
+      "key": "installs.status.projectSetUp",
+      "value": "{0} सेट अप हो गया है। bpm-manifest.json, bpm-lock.json और Packages/manifest.json कमिट करें।"
+    },
+    {
       "key": "dialog.parts.title",
       "value": "भाग"
     },
@@ -7256,7 +7492,7 @@
     },
     {
       "key": "bpm.setup.game",
-      "value": "गेम"
+      "value": "ऐप्लिकेशन डेवलपर"
     },
     {
       "key": "bpm.setup.gameText",
@@ -7291,6 +7527,10 @@
       "value": "पिन करने के लिए Basis ब्रांच, टैग या कमिट"
     },
     {
+      "key": "dialog.newProject.at",
+      "value": "पिन करने के लिए Basis ब्रांच"
+    },
+    {
       "key": "bpm.tooltip.setupAt",
       "value": "मैनिफ़ेस्ट हमेशा कमिट हैश रिकॉर्ड करता है, इसलिए पिन तभी बदलता है जब आप उसे बदलते हैं।"
     },
@@ -7301,6 +7541,150 @@
     {
       "key": "bpm.tooltip.setup",
       "value": "bpm-manifest.json और bpm-lock.json लिखें, Basis को .basisdev में डाउनलोड करें और पैकेज माउंट करें। जब प्रोजेक्ट git, Plastic या Perforce इस्तेमाल करता है, तो .basisdev आपकी इग्नोर सूची में जोड़ दिया जाता है।"
+    },
+    {
+      "key": "bpm.setup.fork",
+      "value": "Basis का फ़ोर्क"
+    },
+    {
+      "key": "bpm.setup.forkText",
+      "value": "आपका फ़ोर्क कुछ Basis पैकेज में बदलाव रखता है। वे आपके फ़ोर्क की उस ब्रांच से आते हैं जिसे आप पिन पर रीबेस करते हैं; बाकी सब पिन से आता है।"
+    },
+    {
+      "key": "bpm.tooltip.setupFork",
+      "value": "ऐसे प्रोजेक्ट के लिए जो Basis पर पैच लंबे समय तक रखता है। BPM फ़ेच करता है, दिखाता है कि हर फ़ोर्क ब्रांच पिन की तुलना में कहाँ है और बताता है जब वह पीछे रह जाती है। रीबेस और कॉन्फ़्लिक्ट आपके अपने git टूल में ही रहते हैं।"
+    },
+    {
+      "key": "bpm.setup.contributor",
+      "value": "Basis योगदानकर्ता"
+    },
+    {
+      "key": "bpm.setup.contributorText",
+      "value": "यह प्रोजेक्ट Basis के एक क्लोन में है। Basis पैकेज जैसे हैं वैसे ही एम्बेड रहते हैं, और सिर्फ़ आपके जोड़े गए पैकेज BPM से होकर जाते हैं।"
+    },
+    {
+      "key": "bpm.tooltip.setupContributor",
+      "value": "ऐसा bpm-manifest.json लिखता है जिसमें कोई पैकेज नहीं होता, ताकि नया क्लोन BPM के बिना भी Unity में खुल जाए। कमिट और पुल रिक्वेस्ट क्लोन पर सामान्य git ही रहते हैं।"
+    },
+    {
+      "key": "bpm.setup.followsBasis",
+      "value": "Assets और ProjectSettings Basis का अनुसरण करते हैं"
+    },
+    {
+      "key": "bpm.tooltip.setupFollowsBasis",
+      "value": "अवतार, वर्ल्ड और प्रॉप प्रोजेक्ट के लिए चालू: Assets और ProjectSettings Basis से कॉपी होते हैं और पिन बदलने पर अपडेट होते हैं। ऐसे गेम के लिए बंद जिसके वे अपने हैं।"
+    },
+    {
+      "key": "bpm.setup.forkUrl",
+      "value": "आपके फ़ोर्क का git URL"
+    },
+    {
+      "key": "bpm.tooltip.setupForkUrl",
+      "value": "फ़ोर्क .basisdev में Basis रिपॉज़िटरी का दूसरा रिमोट बन जाता है, ताकि उसकी ब्रांच पिन पर रीबेस की जा सकें।"
+    },
+    {
+      "key": "bpm.setup.forkBranch",
+      "value": "आपके फ़ोर्क की ब्रांच"
+    },
+    {
+      "key": "bpm.tooltip.setupBranch",
+      "value": "जो ब्रांच अभी रिमोट पर नहीं है, वह पिन से शुरू होती है। bpm-lock.json कमिट करने से पहले उसे पुश करें, ताकि साथी उसे रिस्टोर कर सकें। दो वर्किंग ट्री के लिए अलग-अलग ब्रांच चाहिए।"
+    },
+    {
+      "key": "bpm.setup.edit",
+      "value": "Basis पैकेज जिन्हें यह बदलता है, कॉमा से अलग किए हुए"
+    },
+    {
+      "key": "bpm.tooltip.setupEdit",
+      "value": "ये पैकेज पिन के बजाय वर्किंग ट्री से माउंट होते हैं। हर पैकेज की सिर्फ़ एक कॉपी माउंट होती है।"
+    },
+    {
+      "key": "bpm.setup.forkNeeds",
+      "value": "फ़ोर्क के लिए उसका git URL, एक ब्रांच और कम से कम एक पैकेज चाहिए जिसे वह बदलता है।"
+    },
+    {
+      "key": "bpm.button.removeTree",
+      "value": "इस्तेमाल बंद करें"
+    },
+    {
+      "key": "bpm.tooltip.removeTree",
+      "value": "इस चेकआउट को bpm-manifest.json से हटाएँ और इसके पैकेज फिर से डिफ़ॉल्ट चेकआउट से माउंट करें। फ़ोल्डर डिस्क पर बना रहता है, क्योंकि उसमें ऐसे कमिट हो सकते हैं जो कभी पुश नहीं हुए।"
+    },
+    {
+      "key": "bpm.tree.heading",
+      "value": "जिस ब्रांच को आप संपादित करते हैं, उससे पैकेज लें"
+    },
+    {
+      "key": "bpm.tooltip.treeHeading",
+      "value": "एक वर्किंग ट्री जोड़ें: फ़ोर्क ब्रांच, पुल रिक्वेस्ट के लिए टॉपिक ब्रांच, या कहीं और रखा गया चेकआउट।"
+    },
+    {
+      "key": "bpm.tree.intro",
+      "value": "जिन पैकेज के नाम आप देते हैं, वे पिन के बजाय इस ब्रांच से आते हैं। इसमें अपने git टूल से संपादित और कमिट करें।"
+    },
+    {
+      "key": "bpm.tree.name",
+      "value": "नाम"
+    },
+    {
+      "key": "bpm.tooltip.treeName",
+      "value": "bpm-manifest.json में चेकआउट का नाम। अक्षर, अंक, डैश, बिंदु और अंडरस्कोर।"
+    },
+    {
+      "key": "bpm.tree.branch",
+      "value": "ब्रांच"
+    },
+    {
+      "key": "bpm.tree.url",
+      "value": "Git URL (डिफ़ॉल्ट चेकआउट वाले के लिए खाली छोड़ें)"
+    },
+    {
+      "key": "bpm.tooltip.treeUrl",
+      "value": "ब्रांच कहाँ है, जैसे आपका फ़ोर्क। इसे डिफ़ॉल्ट चेकआउट की रिपॉज़िटरी के रिमोट के रूप में जोड़ा जाता है।"
+    },
+    {
+      "key": "bpm.button.addTree",
+      "value": "वर्किंग ट्री जोड़ें"
+    },
+    {
+      "key": "bpm.tooltip.addTree",
+      "value": "उस ब्रांच पर .basisdev में वर्किंग ट्री बनाएँ, जिसमें सिर्फ़ वे पैकेज हों, फिर लॉक, रिस्टोर और माउंट करें।"
+    },
+    {
+      "key": "bpm.button.addTreeFolder",
+      "value": "इसके बजाय फ़ोल्डर इस्तेमाल करें"
+    },
+    {
+      "key": "bpm.tooltip.addTreeFolder",
+      "value": "पैकेज ऐसे चेकआउट से माउंट करें जो आप पहले से कहीं और रखते हैं, जैसे आपका अपना क्लोन। BPM उसे सिर्फ़ पढ़ता है और वहाँ कभी कुछ नहीं हिलाता या हटाता।"
+    },
+    {
+      "key": "bpm.button.addLocal",
+      "value": "लोकल पैकेज जोड़ें"
+    },
+    {
+      "key": "bpm.tooltip.addLocal",
+      "value": "जो पैकेज आप विकसित कर रहे हैं, जैसे कोई टूलिंग ऐड-ऑन, उसे इस कंप्यूटर के किसी फ़ोल्डर से लोड करें। यह एक लोकल ओवरराइड है: इस मशीन पर Packages/manifest.json की पंक्ति के अलावा कोई कमिट की गई चीज़ नहीं बदलती।"
+    },
+    {
+      "key": "bpm.picker.addLocal",
+      "value": "पैकेज की package.json वाला फ़ोल्डर चुनें"
+    },
+    {
+      "key": "bpm.picker.treeFolder",
+      "value": "वह चेकआउट चुनें जिससे पैकेज लेने हैं"
+    },
+    {
+      "key": "bpm.status.addingTree",
+      "value": "{0} जोड़ा जा रहा है…"
+    },
+    {
+      "key": "bpm.status.removingTree",
+      "value": "{0} हटाया जा रहा है…"
+    },
+    {
+      "key": "bpm.package.localOnly",
+      "value": "सिर्फ़ इसी कंप्यूटर पर लोकल पैकेज"
     },
     {
       "key": "bpm.section.checkouts",
@@ -7676,15 +8060,15 @@
     },
     {
       "key": "installs.tooltip.setup",
-      "value": "प्रोजेक्ट सेटअप: ऐप का नाम, आइडेंटिफ़ायर, Basis सुविधाएँ, सेटिंग के डिफ़ॉल्ट मान, और भाग, बैकअप व स्टोरेज टूल।"
+      "value": "ऐप सेटिंग्स: ऐप का नाम, आइडेंटिफ़ायर, Basis सुविधाएँ, सेटिंग के डिफ़ॉल्ट मान, और भाग, बैकअप व स्टोरेज टूल।"
     },
     {
       "key": "dialog.setup.title",
-      "value": "सेटअप: {0}"
+      "value": "ऐप सेटिंग्स: {0}"
     },
     {
       "key": "dialog.setup.heading",
-      "value": "{0} के लिए ऐप सेटअप"
+      "value": "{0} के लिए ऐप सेटिंग्स"
     },
     {
       "key": "dialog.setup.intro",
@@ -8036,7 +8420,11 @@
     },
     {
       "key": "project.settings.title",
-      "value": "प्रोजेक्ट सेटिंग्स"
+      "value": "ऐप सेटिंग्स"
+    },
+    {
+      "key": "project.advanced.projectHeading",
+      "value": "प्रोजेक्ट"
     },
     {
       "key": "project.changes.button",
@@ -8241,6 +8629,46 @@
     {
       "key": "basisChanges.block.noUpstreamBranch",
       "value": "ब्रांच {0} किसी रिमोट ब्रांच को ट्रैक नहीं करती, इसलिए तुलना के लिए कोई अपस्ट्रीम नहीं है।"
+    },
+    {
+      "key": "installs.row.bpmPinned",
+      "value": "पिन किया"
+    },
+    {
+      "key": "installs.row.bpmLabel",
+      "value": "Basis: {0} - {1}"
+    },
+    {
+      "key": "installs.tooltip.bpmBranch",
+      "value": "यह प्रोजेक्ट Basis को bpm-manifest.json से लेता है, जो {0} पर पिन है। पिन को Basis की किसी दूसरी ब्रांच पर ले जाने के लिए ब्रांच बदलें का उपयोग करें।"
+    },
+    {
+      "key": "installs.tooltip.changeBpmBranch",
+      "value": "इस प्रोजेक्ट की Basis पिन को Basis की किसी दूसरी ब्रांच के सबसे नए कमिट पर ले जाता है। क्या बदला यह दिखाने के लिए प्रोजेक्ट फ़ाइलें खुलती हैं। पहले Unity बंद करें।"
+    },
+    {
+      "key": "dialog.branchPicker.bpmHint",
+      "value": "bpm-manifest.json में Basis पिन को उस ब्रांच के सबसे नए कमिट पर ले जाता है, फिर Basis पैकेज बहाल करता है।"
+    },
+    {
+      "key": "dialog.branchPicker.subBpm",
+      "value": "Basis {0} पर {1} में है।"
+    },
+    {
+      "key": "installs.status.bpmNoCheckout",
+      "value": "{0} की bpm-manifest.json में ले जाने के लिए कोई Basis चेकआउट नहीं है।"
+    },
+    {
+      "key": "installs.status.bpmNotPinned",
+      "value": "{0} में {1} एक वर्किंग ट्री है, इसलिए उस फ़ोल्डर में git से उसकी ब्रांच बदलें।"
+    },
+    {
+      "key": "installs.status.bpmMoved",
+      "value": "{0} अब Basis को {1} से {2} पर लेता है।"
+    },
+    {
+      "key": "bpm.pin.notPinned",
+      "value": "{0} bpm-manifest.json में पिन किया गया चेकआउट नहीं है।"
     }
   ]
 }

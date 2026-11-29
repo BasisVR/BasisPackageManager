@@ -10,6 +10,8 @@ public sealed class BasisInstall
     public bool IsGitRepo { get; init; }
     public bool HasUnityProject { get; init; }
     public bool IsBasisCheckout { get; init; }
+    public bool TakesBasisFromBpm { get; init; }
+    public bool IsBasisProject => IsBasisCheckout || TakesBasisFromBpm;
     public PackageManifest Manifest { get; set; } = new();
 
     /// <summary>The user-given alias when set, otherwise the folder name.</summary>

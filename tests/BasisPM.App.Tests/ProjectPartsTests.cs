@@ -31,6 +31,60 @@ public sealed class ProjectPartsTests
     }
 
     [AvaloniaFact]
+    public void New_project_wizard_walks_each_kind_to_a_choice()
+    {
+        Localizer.Instance.SetLanguage("en");
+        var model = new CloneBasisViewModel(@"D:\Projects\Mine", null);
+
+        Assert.Equal(4, model.Kinds.Count);
+        Assert.Equal(new[] { BpmSetupKind.Content, BpmSetupKind.Game }, model.BasicKinds.Select(k => k.Kind));
+        Assert.Equal(new[] { BpmSetupKind.Fork, BpmSetupKind.Contributor }, model.AdvancedKinds.Select(k => k.Kind));
+        Assert.Equal("developer (Main)", model.SelectedAtChoice?.Label);
+        model.ApplyBranches(new[] { "vpm", "developer", "long-term-support-20260916" });
+        Assert.Equal(new[] { "developer (Main)", "long-term-support-20260916", "vpm" }, model.AtChoices.Select(c => c.Label));
+        Assert.False(model.NextCommand.CanExecute(null));
+        model.Kinds.Single(k => k.Kind == BpmSetupKind.Fork).IsSelected = true;
+        Assert.True(model.NextCommand.CanExecute(null));
+        model.NextCommand.Execute(null);
+
+        Assert.True(model.OnDetails);
+        Assert.True(model.ShowTree);
+        Assert.False(model.NextCommand.CanExecute(null));
+        Assert.True(model.HasProblem);
+        model.Url = "https://github.com/me/Basis.git";
+        model.Branch = "my-game";
+        model.Edits = "com.basis.framework, com.basis.sdk";
+        model.FollowsBasis = false;
+        Assert.True(model.ShowPackages);
+        model.NextCommand.Execute(null);
+
+        Assert.True(model.OnReview);
+        Assert.True(model.CanCreate);
+        var choice = model.Choice;
+        Assert.Equal((BpmSetupKind.Fork, false, "Fork", "my-game"), (choice.Kind, choice.Content, choice.TreeName, choice.Branch));
+        Assert.Equal(new[] { "com.basis.framework", "com.basis.sdk" }, choice.Edits);
+        Assert.Equal(new[] { "com.basis.sdk" }, choice.Packages);
+        Assert.Contains(model.Plan, l => l.Contains("my-game", StringComparison.Ordinal) && l.Contains(".basisdev\\Fork", StringComparison.Ordinal));
+
+        model.BackCommand.Execute(null);
+        model.BackCommand.Execute(null);
+        Assert.Equal(new[] { BpmSetupKind.Content, BpmSetupKind.Game, BpmSetupKind.Fork, BpmSetupKind.Contributor }, model.Kinds.Select(k => k.Kind));
+        model.Kinds.Single(k => k.Kind == BpmSetupKind.Content).IsSelected = true;
+        model.NextCommand.Execute(null);
+        Assert.False(model.ShowTree);
+        Assert.Null(model.Problem);
+        Assert.True(model.Choice.Content);
+        Assert.Empty(model.Choice.Edits);
+
+        model.Kind = BpmSetupKind.Contributor;
+        model.HideAdvanced();
+        Assert.Null(model.Kind);
+        model.Kind = BpmSetupKind.Contributor;
+        Assert.False(model.Choice.UsesBpm);
+        Assert.Contains(model.Plan, l => l.Contains("github.com/BasisVR/Basis", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
     public async Task Parts_dialog_blocks_leaving_out_unsaved_work_and_offers_to_delete_ignored_files()
     {
         Localizer.Instance.SetLanguage("en");
