@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Choose an empty folder for the Basis clone"
+      "value": "Choose where to keep your projects"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "Update every package in this project that has a newer version. Each clone is moved in place, so edits are kept; a package whose edits clash with its update is left as it is and reported. Packages that come with Basis are left alone."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "The number is how many packages here have a newer version ({0}): {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "Not much free space"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "Only {0} is free on {1}. A new Basis project needs about {2}: the download plus the Unity Library it builds the first time you open it. If the drive fills up, the download or Unity can fail partway. Create the project here anyway?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "Pick the one that sounds most like you. It decides where Basis comes from, which files are yours and what BPM keeps up to date. You can change packages and branches later in Project files."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "Project name"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "Location"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "My Basis Project"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "The name of the new folder that holds the project. It is made inside Location."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "The folder your projects live in. The new project folder is made inside it."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "Choose the folder your projects live in"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "Choose a full folder path for Location."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "Type a name for the project folder."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "That name can't be used for a folder. Leave out \\ / : * ? \" < > | and don't end it with a dot or a space."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} already exists in {1}. Pick another name."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "For creators making avatars, worlds or props with the Basis SDK."
     },
@@ -6147,6 +6199,10 @@
       "value": "Copies Assets and ProjectSettings from Basis. When you move the pin, BPM shows what changes in them and asks before writing anything."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "Mounts every Basis package from .basisdev."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "Mounts {0} and the packages they need from .basisdev."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (Main)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} takes Basis from bpm-manifest.json. Move the pin in Project files to update it."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "Look at the files"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "Copy issues"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "Copied"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "Add the package to the project. Unity loads it the next time it refreshes the project."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "Open the downloaded copy in your file manager. Unity hasn't loaded it yet, so looking is safe."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "Copy everything this check found, with the package name, source and version, so you can paste it into a bug report or a message to the package's author."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "For content made with the Basis SDK. When the pin moves, BPM shows what changes in Assets and ProjectSettings and asks first."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "All Basis packages"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "The branch {0} doesn't track a remote branch, so there's no upstream to compare with."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "pinned"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "This project takes Basis from bpm-manifest.json, pinned at {0}. Use Change branch to move the pin to another Basis branch."
+      "value": "The Basis branch and commit this project uses: {0}. Use Change branch to switch to another Basis branch."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis is at {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} now uses Basis {1} at {2}. Files you changed were left as they are: {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "Couldn't switch {0} to that Basis branch: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "Switching {0} to Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Move this project's Basis pin to the newest commit of another Basis branch. Project files opens to show what changed. Close Unity first."
+      "value": "Switch this project to another Basis branch, at its newest commit. Files you changed in Assets and ProjectSettings are kept. Close Unity first."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "Moves the Basis pin in bpm-manifest.json to the newest commit on that branch, then restores the Basis packages."
+      "value": "Switches Basis to the newest commit on that branch."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} now takes Basis from {1} at {2}."
+      "value": "{0} now uses Basis {1} at {2}."
     },
     {
       "key": "bpm.pin.notPinned",

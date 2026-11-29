@@ -63,7 +63,13 @@ public sealed class ProjectPartsTests
         var choice = model.Choice;
         Assert.Equal((BpmSetupKind.Fork, false, "Fork", "my-game"), (choice.Kind, choice.Content, choice.TreeName, choice.Branch));
         Assert.Equal(new[] { "com.basis.framework", "com.basis.sdk" }, choice.Edits);
-        Assert.Equal(new[] { "com.basis.sdk" }, choice.Packages);
+        Assert.Empty(choice.Packages);
+        Assert.Contains(model.Plan, l => l.Contains("every Basis package", StringComparison.Ordinal));
+        model.PackagesText = "com.basis.sdk";
+        Assert.Equal(new[] { "com.basis.sdk" }, model.Choice.Packages);
+        Assert.Null(model.Choice.DisplayName);
+        model.DisplayName = "  My Game ";
+        Assert.Equal("My Game", model.Choice.DisplayName);
         Assert.Contains(model.Plan, l => l.Contains("my-game", StringComparison.Ordinal) && l.Contains(".basisdev\\Fork", StringComparison.Ordinal));
 
         model.BackCommand.Execute(null);

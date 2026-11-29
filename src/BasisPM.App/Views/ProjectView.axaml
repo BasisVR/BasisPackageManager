@@ -100,7 +100,7 @@
                             <TextBlock Text="{loc:Tr project.settings.title}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button x:DataType="vm:InstallRow" IsVisible="{Binding HasUnityProject}"
+                    <Button x:DataType="vm:InstallRow" IsVisible="{Binding ShowsBasisChanges}"
                             Command="{Binding #ProjectRoot.((vm:ProjectViewModel)DataContext).Projects.BasisChangesCommand}"
                             CommandParameter="{Binding}" ToolTip.Tip="{loc:Tr installs.tooltip.basisChanges}">
                         <StackPanel Orientation="Horizontal" Spacing="8">

@@ -97,6 +97,56 @@ public sealed class PackageReviewViewModel
     public string Footer => ShowSafety ? L.Tr("review.footer") : "";
     public bool HasFooter => Footer.Length > 0;
 
+    public bool CanCopyIssues => HasIssues || HasCapabilities || HasAdvisory;
+
+    public string IssuesText()
+    {
+        var text = new System.Text.StringBuilder();
+        text.AppendLine(Review.DisplayName == Review.PackageId ? Review.PackageId : $"{Review.DisplayName} ({Review.PackageId})");
+        text.AppendLine($"{L.Tr("review.source")}: {SourceText}");
+        if (HasVersion)
+        {
+            text.AppendLine($"{L.Tr("review.version")}: {VersionText}");
+        }
+        if (HasNameWarning)
+        {
+            text.AppendLine(NameWarning);
+        }
+        if (HasAdvisory)
+        {
+            text.AppendLine().AppendLine($"{AdvisoryHeading}: {AdvisoryTitle}");
+            if (HasAdvisoryDetails)
+            {
+                text.AppendLine(AdvisoryDetails);
+            }
+        }
+        if (HasIssues)
+        {
+            text.AppendLine().AppendLine(L.Tr("review.compat.header"));
+            foreach (var issue in Issues)
+            {
+                text.AppendLine(issue.HasLocation ? $"[{issue.SeverityLabel}] {issue.Location}: {issue.Message}" : $"[{issue.SeverityLabel}] {issue.Message}");
+                if (issue.HasFix)
+                {
+                    text.AppendLine("    " + issue.Fix);
+                }
+            }
+        }
+        if (HasCapabilities)
+        {
+            text.AppendLine().AppendLine($"{L.Tr("review.safety.header")} ({ScanSummary})");
+            foreach (var capability in Scan.Capabilities)
+            {
+                text.AppendLine(L.Tr($"review.cap.{capability}.title"));
+                foreach (var finding in Scan.Findings.Where(f => f.Capability == capability))
+                {
+                    text.AppendLine($"    {finding.Location}  ·  {finding.Evidence}");
+                }
+            }
+        }
+        return text.ToString().TrimEnd();
+    }
+
     public void OpenFolder() => ExternalLink.OpenFolder(Review.PackageRoot);
 
     private static string ReasonFor(InstallOrigin origin, bool trusted, string? reviewedCommit, string? commit, bool hasIssues)

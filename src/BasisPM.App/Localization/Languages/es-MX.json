@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Elige una carpeta vacía para el clon de Basis"
+      "value": "Elige dónde guardar tus proyectos"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "Actualiza todos los paquetes de este proyecto que tengan una versión más reciente. Cada clon se mueve ahí mismo, así que las ediciones se conservan; un paquete cuyas ediciones entran en conflicto con su actualización se deja como está y se informa. Los paquetes que vienen con Basis no se tocan."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "El número indica cuántos paquetes de aquí tienen una versión más reciente ({0}): {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "Poco espacio libre"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "Solo quedan {0} libres en {1}. Un proyecto nuevo de Basis necesita unos {2}: la descarga más la Library de Unity que se crea la primera vez que lo abres. Si la unidad se llena, la descarga o Unity pueden fallar a la mitad. ¿Crear el proyecto aquí de todos modos?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "Elige la opción que más se parezca a ti. Define de dónde viene Basis, qué archivos son tuyos y qué mantiene actualizado BPM. Puedes cambiar paquetes y ramas después en Archivos del proyecto."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "Nombre del proyecto"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "Ubicación"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "Mi proyecto de Basis"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "El nombre de la carpeta nueva que contiene el proyecto. Se crea dentro de Ubicación."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "La carpeta donde guardas tus proyectos. La carpeta del proyecto nuevo se crea dentro."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "Elige la carpeta donde guardas tus proyectos"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "Indica una ruta de carpeta completa en Ubicación."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "Escribe un nombre para la carpeta del proyecto."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "Ese nombre no sirve para una carpeta. No uses \\ / : * ? \" < > | ni lo termines en punto o espacio."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} ya existe en {1}. Elige otro nombre."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "Para creadores que hacen avatares, mundos u objetos con el SDK de Basis."
     },
@@ -6147,6 +6199,10 @@
       "value": "Copia Assets y ProjectSettings desde Basis. Cuando muevas la fijación, BPM te muestra qué cambia en ellos y te pregunta antes de escribir algo."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "Monta todos los paquetes de Basis desde .basisdev."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "Monta {0} y los paquetes que necesitan desde .basisdev."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (principal)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} toma Basis de bpm-manifest.json. Mueve la fijación en Archivos del proyecto para actualizarlo."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "Ver los archivos"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "Copiar problemas"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "Copiado"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "Agrega el paquete al proyecto. Unity lo carga la próxima vez que actualice el proyecto."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "Abre la copia descargada en tu administrador de archivos. Unity aún no la ha cargado, así que revisarla es seguro."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "Copia todo lo que encontró esta revisión, con el nombre, el origen y la versión del paquete, para pegarlo en un reporte de errores o en un mensaje al autor del paquete."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Para contenido creado con el SDK de Basis. Cuando la fijación se mueve, BPM muestra qué cambia en Assets y ProjectSettings y te pregunta antes."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "Todos los paquetes de Basis"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "La rama {0} no sigue ninguna rama remota, así que no hay upstream con el que comparar."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "fijado"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "Este proyecto toma Basis de bpm-manifest.json, fijado en {0}. Usa Cambiar rama para mover la fijación a otra rama de Basis."
+      "value": "La rama y el commit de Basis que usa este proyecto: {0}. Usa Cambiar rama para pasar a otra rama de Basis."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis está en {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} ahora usa Basis {1} en {2}. Los archivos que cambiaste se dejaron como estaban: {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "No se pudo cambiar {0} a esa rama de Basis: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "Cambiando {0} a Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Mueve la fijación de Basis de este proyecto al commit más reciente de otra rama de Basis. Se abre Archivos del proyecto para mostrar qué cambió. Cierra Unity antes."
+      "value": "Cambia este proyecto a otra rama de Basis, en su commit más reciente. Se conservan los archivos que cambiaste en Assets y ProjectSettings. Cierra Unity primero."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "Mueve la fijación de Basis en bpm-manifest.json al commit más reciente de esa rama y luego restaura los paquetes de Basis."
+      "value": "Cambia Basis al commit más reciente de esa rama."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} ahora toma Basis de {1} en {2}."
+      "value": "{0} ahora usa Basis {1} en {2}."
     },
     {
       "key": "bpm.pin.notPinned",

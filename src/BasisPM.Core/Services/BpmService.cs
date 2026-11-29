@@ -24,6 +24,7 @@ public sealed record BpmResult(bool Ok, IReadOnlyList<BpmIssue> Issues, IReadOnl
 public sealed record BpmPackageInfo(string Id, string Folder, string? Version, IReadOnlyDictionary<string, string> Needs, IReadOnlyDictionary<string, string> GitNeeds)
 {
     public IReadOnlyDictionary<string, string> UnityNeeds { get; init; } = new Dictionary<string, string>();
+    public IReadOnlySet<string> AssemblyNeeds { get; init; } = new HashSet<string>();
 }
 
 public enum BpmTemplateChangeKind { Add, Update, Delete, Conflict, Skip }
@@ -114,6 +115,8 @@ public sealed class BpmService
             var fromDefault = defaultCheckout is null ? null : indexes.GetValueOrDefault(defaultCheckout);
             var unityNeeds = info.UnityNeeds.Where(u => fromDefault?.ContainsKey(u.Key) == true && !info.Needs.ContainsKey(u.Key) && !info.GitNeeds.ContainsKey(u.Key)).ToList();
             var allNeeds = info.Needs.Concat(info.GitNeeds.Where(g => !info.Needs.ContainsKey(g.Key))).Concat(unityNeeds).ToList();
+            var named = allNeeds.Select(n => n.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            allNeeds.AddRange(info.AssemblyNeeds.Where(a => fromDefault?.ContainsKey(a) == true && !named.Contains(a)).Order(StringComparer.Ordinal).Select(a => new KeyValuePair<string, string>(a, "*")));
             if (allNeeds.Count > 0) entry.Dependencies = allNeeds.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             foreach (var (need, range) in allNeeds)
             {
@@ -844,7 +847,7 @@ public sealed class BpmService
         if (commit is null) return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, wanted, $"{wanted} isn't in {url}.") }, done);
         checkout.Commit = commit;
         var index = await IndexFromGitAsync(bare, commit, checkout.PackagesFolder, ct).ConfigureAwait(false);
-        var chosen = packages is { Count: > 0 } ? packages.ToList() : followsTemplate ? index.Keys.Order(StringComparer.Ordinal).ToList() : new List<string>();
+        var chosen = packages is { Count: > 0 } ? packages.ToList() : index.Keys.Order(StringComparer.Ordinal).ToList();
         var manifest = new BpmManifest
         {
             Settings = followsTemplate ? new BpmSettings { Template = DefaultCheckoutName } : null,
@@ -1178,6 +1181,37 @@ public sealed class BpmService
         return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues.DistinctBy(i => (i.Level, i.Subject, i.Message)).ToList(), done.Distinct(StringComparer.Ordinal).ToList());
     }
 
+    /// <summary>Moves a pinned checkout to <paramref name="rev"/> and brings the project along: lock, restore, template files, mount. Template files the user changed are left as they are and come back as warnings.</summary>
+    public async Task<BpmResult> SwitchCheckoutAsync(string projectPath, string checkoutName, string rev, Catalog? catalog, Action<string>? progress = null, CancellationToken ct = default)
+    {
+        var issues = new List<BpmIssue>();
+        var done = new List<string>();
+        bool Step(BpmResult result)
+        {
+            issues.AddRange(result.Issues);
+            done.AddRange(result.Done);
+            return result.Ok;
+        }
+        if (!Step(await MovePinAsync(projectPath, checkoutName, rev, progress, ct).ConfigureAwait(false)))
+        {
+            return new BpmResult(false, issues, done);
+        }
+        var after = BpmStore.ReadManifest(projectPath).Checkouts![checkoutName].Commit!;
+        var plan = await PlanTemplateAsync(projectPath, checkoutName, after, ct).ConfigureAwait(false);
+        if (!Step(await ResolveAsync(projectPath, catalog, false, progress, ct).ConfigureAwait(false)) || !Step(await RestoreAsync(projectPath, progress, ct).ConfigureAwait(false)))
+        {
+            return new BpmResult(false, issues, done);
+        }
+        if (!plan.IsEmpty)
+        {
+            var checkout = BpmStore.ReadManifest(projectPath).Checkouts![checkoutName];
+            var assets = TemplateFolders(checkout)[0];
+            Step(ApplyTemplate(projectPath, plan, CheckoutFolder(projectPath, checkoutName, checkout), assets.Contains('/') ? assets[..assets.LastIndexOf('/')] : ""));
+        }
+        var mounted = Step(await MountAsync(projectPath, ct).ConfigureAwait(false));
+        return new BpmResult(mounted && issues.All(i => i.Level != BpmIssueLevel.Error), issues, done);
+    }
+
     public async Task<BpmResult> MovePinAsync(string projectPath, string checkoutName, string rev, Action<string>? progress = null, CancellationToken ct = default)
     {
         var manifest = BpmStore.ReadManifest(projectPath);
@@ -1240,8 +1274,10 @@ public sealed class BpmService
     {
         var index = new Dictionary<string, BpmPackageInfo>(StringComparer.OrdinalIgnoreCase);
         var names = await _git.ListTreeNamesAsync(repo, $"{commit}:{packagesFolder}", ct).ConfigureAwait(false) ?? Array.Empty<string>();
-        if (await _git.ListTreeBlobsAsync(repo, $"{commit}:{packagesFolder}", ct).ConfigureAwait(false) is { } blobs)
-            await _git.PrefetchBlobsAsync(repo, blobs.Where(b => b.Key == "manifest.json" || b.Key.Count(c => c == '/') == 1 && b.Key.EndsWith("/package.json", StringComparison.Ordinal)).Select(b => b.Value.Split(' ')[^1]).ToList(), ct).ConfigureAwait(false);
+        var blobs = await _git.ListTreeBlobsAsync(repo, $"{commit}:{packagesFolder}", ct).ConfigureAwait(false);
+        var assemblyFiles = blobs is null ? new List<KeyValuePair<string, string>>() : blobs.Where(b => IsAssemblyFile(b.Key)).ToList();
+        if (blobs is not null)
+            await _git.PrefetchBlobsAsync(repo, blobs.Where(b => b.Key == "manifest.json" || b.Key.Count(c => c == '/') == 1 && b.Key.EndsWith("/package.json", StringComparison.Ordinal)).Concat(assemblyFiles).Select(b => b.Value.Split(' ')[^1]).ToList(), ct).ConfigureAwait(false);
         foreach (var name in names)
         {
             var folder = Join(packagesFolder, name);
@@ -1249,7 +1285,73 @@ public sealed class BpmService
             if (text is not null && ParsePackage(text, null, folder) is { } info) index.TryAdd(info.Id, info);
         }
         AddTarballs(index, await _git.ShowFileAsync(repo, commit, Join(packagesFolder, "manifest.json"), ct).ConfigureAwait(false), packagesFolder, names.ToHashSet(StringComparer.Ordinal));
+        if (assemblyFiles.Count > 0)
+        {
+            var texts = await _git.ReadBlobsAsync(repo, assemblyFiles.Select(b => b.Value.Split(' ')[^1]).ToList(), ct).ConfigureAwait(false);
+            var files = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (path, blob) in assemblyFiles)
+            {
+                if (texts.TryGetValue(blob.Split(' ')[^1], out var text)) files[path] = text;
+            }
+            AddAssemblyNeeds(index, packagesFolder, files);
+        }
         return index;
+    }
+
+    private static bool IsAssemblyFile(string path)
+    {
+        if (!path.EndsWith(".asmdef", StringComparison.OrdinalIgnoreCase) && !path.EndsWith(".asmdef.meta", StringComparison.OrdinalIgnoreCase)) return false;
+        var parts = path.Split('/');
+        return parts.Length > 1 && parts[..^1].All(p => p.Length > 0 && !p.StartsWith('.') && !p.EndsWith('~'));
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex MetaGuid = new(@"^guid:\s*([0-9a-fA-F]{32})\s*$", System.Text.RegularExpressions.RegexOptions.Multiline);
+
+    /// <summary>Adds each package's asmdef references to the index as package needs, since Basis packages often reference
+    /// assemblies in other packages without listing those packages in package.json. Paths are relative to the packages folder.</summary>
+    private static void AddAssemblyNeeds(Dictionary<string, BpmPackageInfo> index, string packagesFolder, IReadOnlyDictionary<string, string> files)
+    {
+        var prefix = packagesFolder.Length == 0 ? "" : packagesFolder + "/";
+        var byFolder = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var info in index.Values)
+        {
+            if (info.Folder.StartsWith(prefix, StringComparison.Ordinal) && info.Folder.Length > prefix.Length) byFolder.TryAdd(info.Folder[prefix.Length..].Split('/')[0], info.Id);
+        }
+        var byName = new Dictionary<string, string>(StringComparer.Ordinal);
+        var byGuid = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var references = new List<(string Owner, List<string> References)>();
+        foreach (var (path, text) in files)
+        {
+            if (!path.EndsWith(".asmdef", StringComparison.OrdinalIgnoreCase) || !byFolder.TryGetValue(path.Split('/')[0], out var owner)) continue;
+            try
+            {
+                using var document = JsonDocument.Parse(text.TrimStart('\uFEFF'), JsonRead);
+                var root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) continue;
+                if (root.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String && name.GetString() is { Length: > 0 } assembly) byName.TryAdd(assembly, owner);
+                if (files.TryGetValue(path + ".meta", out var meta) && MetaGuid.Match(meta) is { Success: true } guid) byGuid.TryAdd(guid.Groups[1].Value, owner);
+                if (root.TryGetProperty("references", out var refs) && refs.ValueKind == JsonValueKind.Array)
+                {
+                    references.Add((owner, refs.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.String).Select(r => r.GetString()!.Trim()).Where(r => r.Length > 0).ToList()));
+                }
+            }
+            catch (JsonException) { }
+        }
+        var needs = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (owner, refs) in references)
+        {
+            foreach (var reference in refs)
+            {
+                var target = reference.StartsWith("GUID:", StringComparison.OrdinalIgnoreCase) ? byGuid.GetValueOrDefault(reference[5..].Trim()) : byName.GetValueOrDefault(reference);
+                if (target is null || string.Equals(target, owner, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!needs.TryGetValue(owner, out var set)) needs[owner] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                set.Add(target);
+            }
+        }
+        foreach (var (owner, set) in needs)
+        {
+            if (index.TryGetValue(owner, out var info)) index[owner] = info with { AssemblyNeeds = set };
+        }
     }
 
     private static IReadOnlyDictionary<string, BpmPackageInfo> IndexFromDisk(string checkoutFolder, string packagesFolder)
@@ -1257,10 +1359,28 @@ public sealed class BpmService
         var index = new Dictionary<string, BpmPackageInfo>(StringComparer.OrdinalIgnoreCase);
         var root = Path.Combine(checkoutFolder, packagesFolder.Replace('/', Path.DirectorySeparatorChar));
         if (!Directory.Exists(root)) return index;
+        var assemblyFiles = new Dictionary<string, string>(StringComparer.Ordinal);
+        var walk = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Hidden | FileAttributes.System };
         foreach (var dir in Directory.EnumerateDirectories(root))
-            if (ReadPackage(Path.Combine(dir, "package.json"), null, Join(packagesFolder, Path.GetFileName(dir))) is { } info) index.TryAdd(info.Id, info);
+        {
+            if (ReadPackage(Path.Combine(dir, "package.json"), null, Join(packagesFolder, Path.GetFileName(dir))) is not { } info) continue;
+            index.TryAdd(info.Id, info);
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, "*.asmdef*", walk))
+                {
+                    var relative = Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/');
+                    if (IsAssemblyFile(relative)) assemblyFiles[relative] = File.ReadAllText(file);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticLog.Write($"Reading the assemblies in {dir}", ex);
+            }
+        }
         var manifest = Path.Combine(root, "manifest.json");
         AddTarballs(index, File.Exists(manifest) ? File.ReadAllText(manifest) : null, packagesFolder, Directory.EnumerateFiles(root, "*.tgz").Select(Path.GetFileName).OfType<string>().ToHashSet(StringComparer.Ordinal));
+        if (assemblyFiles.Count > 0) AddAssemblyNeeds(index, packagesFolder, assemblyFiles);
         return index;
     }
 

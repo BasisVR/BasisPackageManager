@@ -154,7 +154,7 @@
                             <TextBlock Text="{loc:Tr bpm.setup.followsBasis}" TextWrapping="Wrap"/>
                         </CheckBox>
                         <TextBlock Text="{loc:Tr bpm.setup.packages}" FontSize="12" IsVisible="{Binding ShowSetupPackages}"/>
-                        <TextBox Text="{Binding SetupPackages}" Watermark="com.basis.framework, com.basis.sdk" IsVisible="{Binding ShowSetupPackages}"
+                        <TextBox Text="{Binding SetupPackages}" Watermark="{loc:Tr bpm.setup.packagesAll}" IsVisible="{Binding ShowSetupPackages}"
                                  ToolTip.Tip="{loc:Tr bpm.tooltip.setupPackages}"/>
                         <TextBlock Text="{Binding SetupForkLabel}" FontSize="12" IsVisible="{Binding ShowSetupTree}"/>
                         <TextBox Text="{Binding SetupForkUrl}" Watermark="https://github.com/you/Basis.git" IsVisible="{Binding ShowSetupTree}"

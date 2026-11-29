@@ -86,6 +86,39 @@ public sealed class BpmServiceTests
     }
 
     [GitFact]
+    public async Task Assembly_references_pull_in_the_packages_that_own_them()
+    {
+        using var w = new World();
+        GitSandbox.Commit(w.Upstream, "assemblies",
+            ("Basis/Packages/com.basis.a/BasisA.asmdef", """{ "name": "BasisA", "references": [] }"""),
+            ("Basis/Packages/com.basis.b/Scripts/BasisB.asmdef", """{ "name": "BasisB" }"""),
+            ("Basis/Packages/com.basis.b/Scripts/BasisB.asmdef.meta", "fileFormatVersion: 2\nguid: 33333333333333333333333333333333\n"),
+            ("Basis/Packages/com.basis.c/BasisC.asmdef", """{ "name": "BasisC", "references": [ "BasisA", "Unity.Mathematics" ] }"""),
+            ("Basis/Packages/com.basis.c/Editor/BasisC.Editor.asmdef", """{ "name": "BasisC.Editor", "references": [ "BasisC", "GUID:33333333333333333333333333333333" ] }"""),
+            ("Basis/Packages/com.basis.d/package.json", """{ "name": "com.basis.d", "version": "1.0.0" }"""),
+            ("Basis/Packages/com.basis.d/BasisD.asmdef", """{ "name": "BasisD" }"""),
+            ("Basis/Packages/com.basis.c/Samples~/Demo/Demo.asmdef", """{ "name": "Demo", "references": [ "BasisD" ] }"""));
+
+        var result = await w.Bpm.InitAsync(w.Project, followsTemplate: false, w.Upstream, "developer", new[] { "com.basis.c" }, copyTemplate: false);
+
+        Assert.True(result.Ok, result.Summary);
+        var locked = BpmStore.ReadLock(w.Project);
+        Assert.Equal(new[] { "com.basis.a", "com.basis.b", "com.basis.c", "com.unity.render-pipelines.universal" }, locked.Packages.Keys.Order());
+        Assert.Equal(new[] { "com.basis.a", "com.basis.b" }, locked.Packages["com.basis.c"].Dependencies!.Keys.Order());
+    }
+
+    [GitFact]
+    public async Task A_game_project_with_no_packages_listed_uses_every_basis_package()
+    {
+        using var w = new World();
+
+        var result = await w.Bpm.InitAsync(w.Project, followsTemplate: false, w.Upstream, "developer", null, copyTemplate: false);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Equal(new[] { "com.basis.a", "com.basis.b", "com.basis.c", "com.unity.render-pipelines.universal" }, BpmStore.ReadManifest(w.Project).Packages.Keys.Order());
+    }
+
+    [GitFact]
     public async Task Restore_rebuilds_basisdev_from_the_lock_and_does_nothing_the_second_time()
     {
         using var w = new World();

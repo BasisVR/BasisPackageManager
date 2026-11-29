@@ -186,7 +186,7 @@ public sealed partial class PackagesViewModel
 
     private async Task CheckPublishAsync(PackageRow row)
     {
-        if (!row.IsMounted || row.IsEmbedded || !MountService.IsWorkingClone(row.MountFolder) || !_gitService.IsAvailable) return;
+        if (!row.IsMounted || row.IsEmbedded || row.FromCheckout || !MountService.IsWorkingClone(row.MountFolder) || !_gitService.IsAvailable) return;
         try
         {
             var access = await Publisher.CheckAccessAsync(row.MountFolder!, await _ghAuth.GetTokenAsync());

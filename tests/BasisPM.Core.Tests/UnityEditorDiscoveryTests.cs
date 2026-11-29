@@ -161,4 +161,25 @@ public sealed class UnityEditorDiscoveryTests : IDisposable
         File.WriteAllText(exe, "");
         return exe;
     }
+
+    [Fact]
+    public void New_projects_default_to_the_unity_hub_project_folder_then_projects_then_documents()
+    {
+        var hub = Path.Combine(_root, "hub");
+        var hubProjects = Path.Combine(_root, "HubProjects");
+        var home = Path.Combine(_root, "home");
+        var documents = Path.Combine(home, "Documents");
+        Directory.CreateDirectory(hub);
+        Directory.CreateDirectory(documents);
+        Assert.Equal(documents, UnityEditorLocator.DefaultProjectsFolderIn(new[] { hub }, home, documents));
+
+        Directory.CreateDirectory(Path.Combine(documents, "Projects"));
+        Assert.Equal(Path.Combine(documents, "Projects"), UnityEditorLocator.DefaultProjectsFolderIn(new[] { hub }, home, documents));
+
+        File.WriteAllText(Path.Combine(hub, "projectDir.json"), "{\"directoryPath\":" + System.Text.Json.JsonSerializer.Serialize(hubProjects) + "}");
+        Assert.Equal(Path.Combine(documents, "Projects"), UnityEditorLocator.DefaultProjectsFolderIn(new[] { hub }, home, documents));
+        Directory.CreateDirectory(hubProjects);
+        Assert.Equal(hubProjects, UnityEditorLocator.DefaultProjectsFolderIn(new[] { hub }, home, documents));
+        Assert.Null(UnityEditorLocator.ParseProjectDir("not json"));
+    }
 }

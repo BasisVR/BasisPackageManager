@@ -83,6 +83,7 @@ public sealed partial class PackageAnalyzer
             EngineDlls = string.IsNullOrWhiteSpace(unityEditorPath) ? null : EngineDlls(unityEditorPath),
             ScriptingDefines = ReadScriptingDefines(project),
             DuplicateEmbedded = FindDuplicateEmbedded(project),
+            UnresolvedPackages = UnityPackageMap.Unresolved(project, refs),
             ScanTime = watch.Elapsed,
         };
     }

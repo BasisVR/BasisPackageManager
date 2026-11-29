@@ -129,6 +129,7 @@ public sealed class ProjectInventory
     public IReadOnlySet<string>? EngineDlls { get; init; }
     public IReadOnlySet<string> ScriptingDefines { get; init; } = new HashSet<string>();
     public IReadOnlyList<(string Id, string First, string Second)> DuplicateEmbedded { get; init; } = Array.Empty<(string, string, string)>();
+    public IReadOnlyList<string> UnresolvedPackages { get; init; } = Array.Empty<string>();
     public TimeSpan ScanTime { get; init; }
 
     public InspectedPackage? Find(string id) => Packages.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -150,6 +151,7 @@ public sealed class ProjectInventory
             EngineDlls = EngineDlls,
             ScriptingDefines = ScriptingDefines,
             DuplicateEmbedded = DuplicateEmbedded,
+            UnresolvedPackages = UnresolvedPackages,
             ScanTime = ScanTime,
         };
     }

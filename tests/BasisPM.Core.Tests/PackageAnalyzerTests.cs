@@ -260,6 +260,21 @@ namespace BasisPM.Core.Tests
         }
 
         [Fact]
+        public void Missing_reference_before_unity_downloads_packages_is_info()
+        {
+            using var project = Simple("com.test.tests", "Com.Test.Tests", "namespace A { class X { } }",
+                "\"references\": [\"UnityEngine.TestRunner\"], \"overrideReferences\": true, \"precompiledReferences\": [\"nunit.framework.dll\"], \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"]");
+            project.File("Packages/packages-lock.json", """{ "dependencies": { "com.unity.test-framework": { "version": "1.4.5", "depth": 0, "source": "registry" }, "com.unity.modules.ui": { "version": "1.0.0", "depth": 0, "source": "builtin" } } }""");
+            var before = With(project.Analyze(), IssueCodes.AssemblyReferenceMissing).ToList();
+            Assert.Equal(2, before.Count);
+            Assert.All(before, i => Assert.Equal(IssueSeverity.Info, i.Severity));
+            Assert.All(before, i => Assert.Contains("hasn't downloaded", i.Message));
+            project.File("Library/PackageCache/com.unity.test-framework@1.4.5/package.json", """{ "name": "com.unity.test-framework", "version": "1.4.5" }""");
+            Assert.Empty(project.Scan().UnresolvedPackages);
+            Assert.All(With(project.Analyze(), IssueCodes.AssemblyReferenceMissing), i => Assert.Equal(IssueSeverity.Warning, i.Severity));
+        }
+
+        [Fact]
         public void Optional_reference_with_a_version_define_is_info()
         {
             using var project = Simple("com.test.opt", "Com.Test.Opt", "namespace A { class X { } }",

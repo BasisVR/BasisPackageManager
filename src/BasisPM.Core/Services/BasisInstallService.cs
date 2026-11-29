@@ -35,6 +35,7 @@ public sealed class BasisInstallService
             catch (Exception ex) { DiagnosticLog.Write($"Loading Unity project metadata from {unityPath}", ex); }
         }
 
+        var takesFromBpm = hasUnity && !HasBasisPackage(unityPath) && BpmStore.Exists(unityPath);
         return new BasisInstall
         {
             RepoRoot = repoRoot,
@@ -45,7 +46,8 @@ public sealed class BasisInstallService
             IsGitRepo = _git.IsGitRepo(repoRoot),
             HasUnityProject = hasUnity,
             IsBasisCheckout = hasUnity && HasBasisPackage(unityPath),
-            TakesBasisFromBpm = hasUnity && !HasBasisPackage(unityPath) && BpmStore.Exists(unityPath),
+            TakesBasisFromBpm = takesFromBpm,
+            IsContentProject = takesFromBpm && IsContentManifest(unityPath),
             Manifest = manifest,
         };
     }
@@ -64,6 +66,20 @@ public sealed class BasisInstallService
         return detection.IsValid
             && detection.ResolvedPath is not null
             && HasBasisPackage(detection.ResolvedPath);
+    }
+
+    private static bool IsContentManifest(string unityProjectPath)
+    {
+        try
+        {
+            var manifest = BpmStore.ReadManifest(unityProjectPath);
+            return manifest.Settings?.Template is not null && manifest.Checkouts?.Values.Any(c => c.Kind == BpmHeld.WorkingTree) != true;
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write($"Reading the BPM manifest of {unityProjectPath}", ex);
+            return false;
+        }
     }
 
     private static bool HasBasisPackage(string unityProjectPath) =>

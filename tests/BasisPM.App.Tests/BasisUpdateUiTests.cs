@@ -44,7 +44,7 @@ public sealed class BasisUpdateUiTests
     });
 
     [AvaloniaFact]
-    public void A_project_that_takes_basis_from_bpm_offers_a_branch_change_and_shows_its_pin()
+    public void A_project_that_takes_basis_from_bpm_offers_a_branch_change_and_shows_its_branch()
     {
         Localizer.Instance.SetLanguage("en");
         var folder = Path.Combine(Path.GetTempPath(), "Testing");
@@ -53,12 +53,15 @@ public sealed class BasisUpdateUiTests
         Assert.False(row.IsGitRepo);
 
         row.SetBpmPin("Basis", null, "3f801ae");
-        Assert.Equal("Basis: pinned - 3f801ae", row.BranchLabel);
-        Assert.Contains("Basis pin", row.ChangeBranchTooltip);
+        Assert.Equal("Branch: 3f801ae", row.BranchLabel);
+        Assert.DoesNotContain("pin", row.ChangeBranchTooltip);
+        Assert.DoesNotContain("bpm-manifest", row.BranchTooltip);
 
         row.SetBpmPin("Basis", "developer", "9c1d2e3");
         Assert.Equal("developer", row.BpmBranch);
-        Assert.Equal("Basis: developer - 9c1d2e3", row.BranchLabel);
+        Assert.Equal("Branch: developer - 9c1d2e3", row.BranchLabel);
+        Assert.True(row.ShowsBasisChanges);
+        Assert.False(new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Avatars", HasUnityProject = true, TakesBasisFromBpm = true, IsContentProject = true }).ShowsBasisChanges);
 
         var plain = new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Plain", HasUnityProject = true });
         Assert.False(plain.CanChangeBranch);

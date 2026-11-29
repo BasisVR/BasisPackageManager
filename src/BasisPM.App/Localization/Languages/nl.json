@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Kies een lege map voor de Basis-kloon"
+      "value": "Kies waar je projecten komen"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "Werk elk pakket in dit project bij waarvan een nieuwere versie bestaat. Elke kloon wordt ter plekke bijgewerkt, dus bewerkingen blijven behouden; een pakket waarvan de bewerkingen botsen met de update, blijft zoals het is en wordt gemeld. Pakketten die bij Basis horen, blijven ongemoeid."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "Het getal is hoeveel pakketten hier een nieuwere versie hebben ({0}): {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "Weinig vrije ruimte"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "Er is maar {0} vrij op {1}. Een nieuw Basis-project heeft ongeveer {2} nodig: de download plus de Unity Library die de eerste keer openen wordt gebouwd. Als de schijf volloopt, kan de download of Unity halverwege mislukken. Het project hier toch maken?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "Kies wat het meest bij je past. Dat bepaalt waar Basis vandaan komt, welke bestanden van jou zijn en wat BPM bijwerkt. Pakketten en branches kun je later wijzigen in Projectbestanden."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "Projectnaam"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "Locatie"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "Mijn Basis-project"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "De naam van de nieuwe map voor het project. Die wordt in Locatie aangemaakt."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "De map waarin je projecten staan. De nieuwe projectmap wordt daarin aangemaakt."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "Kies de map waarin je projecten staan"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "Geef een volledig mappad op bij Locatie."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "Typ een naam voor de projectmap."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "Die naam kan niet als mapnaam. Laat \\ / : * ? \" < > | weg en eindig niet op een punt of spatie."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} bestaat al in {1}. Kies een andere naam."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "Voor makers van avatars, werelden of props met de Basis SDK."
     },
@@ -6147,6 +6199,10 @@
       "value": "Kopieert Assets en ProjectSettings uit Basis. Als je de pin verplaatst, laat BPM zien wat er daarin verandert en vraagt het voordat er iets wordt geschreven."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "Koppelt alle Basis-pakketten uit .basisdev."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "Koppelt {0} en de pakketten die ze nodig hebben uit .basisdev."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (hoofdbranch)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} haalt Basis uit bpm-manifest.json. Verplaats de pin in Projectbestanden om het bij te werken."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "Bestanden bekijken"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "Problemen kopiëren"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "Gekopieerd"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "Voeg het pakket toe aan het project. Unity laadt het zodra het project weer wordt vernieuwd."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "Open de gedownloade kopie in je bestandsbeheerder. Unity heeft die nog niet geladen, dus bekijken is veilig."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "Kopieer alles wat deze controle heeft gevonden, met de pakketnaam, bron en versie, zodat je het in een bugrapport of een bericht aan de maker van het pakket kunt plakken."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Voor content gemaakt met de Basis SDK. Als de pin verschuift, laat BPM zien wat er in Assets en ProjectSettings verandert en vraagt het eerst om toestemming."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "Alle Basis-pakketten"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "De branch {0} volgt geen remote branch, dus er is geen upstream om mee te vergelijken."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "vastgezet"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "Dit project haalt Basis uit bpm-manifest.json, vastgezet op {0}. Gebruik Branch wisselen om de pin naar een andere Basis-branch te verplaatsen."
+      "value": "De Basis-branch en commit die dit project gebruikt: {0}. Gebruik Branch wisselen om naar een andere Basis-branch te gaan."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis staat op {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} gebruikt nu Basis {1} op {2}. Bestanden die je hebt aangepast zijn gelaten zoals ze waren: {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "{0} kon niet naar die Basis-branch worden overgezet: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "{0} wordt overgezet naar Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Verplaatst de Basis-pin van dit project naar de nieuwste commit van een andere Basis-branch. Projectbestanden opent om te tonen wat er veranderde. Sluit Unity eerst."
+      "value": "Zet dit project over naar een andere Basis-branch, op de nieuwste commit. Bestanden die je in Assets en ProjectSettings hebt aangepast blijven behouden. Sluit eerst Unity."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "Verplaatst de Basis-pin in bpm-manifest.json naar de nieuwste commit op die branch en herstelt daarna de Basis-pakketten."
+      "value": "Zet Basis op de nieuwste commit van die branch."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} haalt Basis nu van {1} bij {2}."
+      "value": "{0} gebruikt nu Basis {1} op {2}."
     },
     {
       "key": "bpm.pin.notPinned",

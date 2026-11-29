@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Basis کلون کے لیے ایک خالی فولڈر منتخب کریں"
+      "value": "منتخب کریں کہ آپ کے پروجیکٹ کہاں رہیں"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "اس پروجیکٹ کا ہر وہ پیکج اپڈیٹ کریں جس کا نیا ورژن موجود ہو۔ ہر کلون کو اسی جگہ منتقل کیا جاتا ہے، اس لیے ترامیم برقرار رہتی ہیں؛ جس پیکج کی ترامیم اس کے اپڈیٹ سے ٹکرائیں اسے جوں کا توں چھوڑ کر رپورٹ کیا جاتا ہے۔ Basis کے ساتھ آنے والے پیکجز کو نہیں چھیڑا جاتا۔"
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "یہ عدد بتاتا ہے کہ یہاں کتنے پیکجز کا نیا ورژن موجود ہے ({0}): {1}۔"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "خالی جگہ کم ہے"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "{1} پر صرف {0} خالی ہے۔ نئے Basis پروجیکٹ کو تقریباً {2} درکار ہے: ڈاؤن لوڈ اور پہلی بار کھولنے پر بننے والی Unity Library۔ اگر ڈرائیو بھر گئی تو ڈاؤن لوڈ یا Unity درمیان میں ناکام ہو سکتے ہیں۔ پھر بھی پروجیکٹ یہیں بنائیں؟"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "وہ منتخب کریں جو آپ سے سب سے زیادہ ملتا ہو۔ اسی سے طے ہوتا ہے کہ Basis کہاں سے آتا ہے، کون سی فائلیں آپ کی ہیں اور BPM کیا تازہ ترین رکھتا ہے۔ آپ بعد میں “پروجیکٹ فائلیں” میں پیکجز اور برانچیں بدل سکتے ہیں۔"
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "پروجیکٹ کا نام"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "مقام"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "میرا Basis پروجیکٹ"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "پروجیکٹ رکھنے والے نئے فولڈر کا نام۔ یہ مقام کے اندر بنتا ہے۔"
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "وہ فولڈر جس میں آپ کے پروجیکٹ رہتے ہیں۔ نیا پروجیکٹ فولڈر اسی کے اندر بنتا ہے۔"
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "اپنے پروجیکٹس کا فولڈر منتخب کریں"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "مقام کے لیے فولڈر کا مکمل راستہ منتخب کریں۔"
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "پروجیکٹ فولڈر کے لیے نام لکھیں۔"
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "یہ نام فولڈر کے لیے استعمال نہیں ہو سکتا۔ \\ / : * ? \" < > | شامل نہ کریں اور آخر میں نقطہ یا اسپیس نہ رکھیں۔"
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} پہلے سے {1} میں موجود ہے۔ کوئی اور نام منتخب کریں۔"
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "ان تخلیق کاروں کے لیے جو Basis SDK سے اوتار، دنیائیں یا پراپس بناتے ہیں۔"
     },
@@ -6147,6 +6199,10 @@
       "value": "Basis سے Assets اور ProjectSettings کاپی کرتا ہے۔ جب آپ پن منتقل کرتے ہیں تو BPM دکھاتا ہے کہ ان میں کیا بدلتا ہے اور کچھ بھی لکھنے سے پہلے پوچھتا ہے۔"
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": ".basisdev سے Basis کے تمام پیکجز ماؤنٹ کرتا ہے۔"
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": ".basisdev سے {0} اور ان کے درکار پیکجز ماؤنٹ کرتا ہے۔"
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (مرکزی)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} اپنا Basis bpm-manifest.json سے لیتا ہے۔ اسے اپڈیٹ کرنے کے لیے “پروجیکٹ فائلیں” میں پن منتقل کریں۔"
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "فائلیں دیکھیں"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "مسائل کاپی کریں"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "کاپی ہو گیا"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "پیکج کو پروجیکٹ میں شامل کریں۔ اگلی بار پروجیکٹ تازہ کرنے پر Unity اسے لوڈ کرتا ہے۔"
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "ڈاؤن لوڈ کی گئی کاپی اپنے فائل مینیجر میں کھولیں۔ Unity نے اسے ابھی لوڈ نہیں کیا، اس لیے دیکھنا محفوظ ہے۔"
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "اس جانچ میں ملنے والی ہر چیز کو پیکیج کے نام، ماخذ اور ورژن کے ساتھ کاپی کریں، تاکہ آپ اسے بگ رپورٹ یا پیکیج کے مصنف کو پیغام میں چسپاں کر سکیں۔"
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Basis SDK سے بنے مواد کے لیے۔ جب پن منتقل ہوتی ہے تو BPM دکھاتا ہے کہ Assets اور ProjectSettings میں کیا بدلے گا اور پہلے آپ سے پوچھتا ہے۔"
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "Basis کے تمام پیکجز"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "برانچ {0} کسی ریموٹ برانچ کو ٹریک نہیں کرتی، اس لیے موازنے کے لیے کوئی اپ اسٹریم نہیں۔"
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "پن شدہ"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "یہ پروجیکٹ Basis کو bpm-manifest.json سے لیتا ہے، جو {0} پر پن ہے۔ پن کو Basis کی کسی اور برانچ پر لے جانے کے لیے برانچ بدلیں استعمال کریں۔"
+      "value": "یہ پروجیکٹ جو Basis برانچ اور کمٹ استعمال کرتا ہے: {0}۔ کسی دوسری Basis برانچ پر جانے کے لیے برانچ بدلیں استعمال کریں۔"
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis {0} پر ہے۔"
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} اب Basis {1} کو {2} پر استعمال کرتا ہے۔ آپ کی بدلی ہوئی فائلیں ویسی ہی چھوڑ دی گئیں: {3}۔"
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "{0} کو اس Basis برانچ پر نہیں بدلا جا سکا: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "{0} کو Basis {1} پر بدلا جا رہا ہے"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "اس پروجیکٹ کی Basis پن کو Basis کی کسی اور برانچ کی تازہ ترین کمٹ پر لے جاتا ہے۔ پروجیکٹ فائلیں کھلتی ہیں تاکہ تبدیلیاں دکھائی جائیں۔ پہلے Unity بند کریں۔"
+      "value": "اس پروجیکٹ کو کسی دوسری Basis برانچ کے تازہ ترین کمٹ پر بدلتا ہے۔ Assets اور ProjectSettings میں آپ کی بدلی ہوئی فائلیں رکھی جاتی ہیں۔ پہلے Unity بند کریں۔"
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "bpm-manifest.json میں Basis پن کو اس برانچ کی تازہ ترین کمٹ پر لے جاتا ہے، پھر Basis پیکجز بحال کرتا ہے۔"
+      "value": "Basis کو اس برانچ کے تازہ ترین کمٹ پر بدلتا ہے۔"
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} اب Basis کو {1} سے {2} پر لیتا ہے۔"
+      "value": "{0} اب Basis {1} کو {2} پر استعمال کرتا ہے۔"
     },
     {
       "key": "bpm.pin.notPinned",

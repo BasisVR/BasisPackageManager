@@ -110,5 +110,35 @@ public sealed partial class GitService
         return new GitResult(code == 0, code, Combine(outText, err));
     }
 
+    /// <summary>Reads text blobs in one git call. Missing blobs are left out.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> ReadBlobsAsync(string repoRoot, IReadOnlyCollection<string> blobs, CancellationToken ct = default)
+    {
+        const string marker = "@@bpm-blob@@ ";
+        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
+        var wanted = blobs.Where(IsObjectName).Distinct(StringComparer.Ordinal).ToList();
+        if (wanted.Count == 0) return texts;
+        var (code, outText, _) = await RunGitAsync(repoRoot, new[] { "cat-file", "--batch=" + marker + "%(objectname) %(objecttype)" }, null, ct, string.Join('\n', wanted) + "\n").ConfigureAwait(false);
+        if (code != 0) return texts;
+        var missing = wanted.Select(w => w + " missing").ToHashSet(StringComparer.Ordinal);
+        string? current = null;
+        var body = new System.Text.StringBuilder();
+        foreach (var line in outText.Split('\n'))
+        {
+            var text = line.TrimEnd('\r');
+            if (text.StartsWith(marker, StringComparison.Ordinal))
+            {
+                if (current is not null) texts[current] = body.ToString();
+                var meta = text[marker.Length..].Split(' ');
+                current = meta.Length == 2 && meta[1] == "blob" ? meta[0] : null;
+                body.Clear();
+                continue;
+            }
+            if (missing.Contains(text)) continue;
+            if (current is not null) body.Append(text).Append('\n');
+        }
+        if (current is not null) texts[current] = body.ToString();
+        return texts;
+    }
+
     private static bool IsRemoteName(string? name) => !string.IsNullOrWhiteSpace(name) && !name.StartsWith('-') && name.All(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.');
 }

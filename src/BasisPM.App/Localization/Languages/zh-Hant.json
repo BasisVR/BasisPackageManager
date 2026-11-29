@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "為 Basis 複製項目選擇一個空資料夾"
+      "value": "選擇存放專案的位置"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "更新此專案中所有有較新版本的套件。每個複製項目都會就地移動，因此編輯會保留；若某個套件的編輯與其更新衝突，則會維持原狀並回報。Basis 內建的套件不會變動。"
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "數字表示這裡有多少個套件有較新的版本 ({0})：{1}。"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "可用空間不足"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "{1} 上只剩 {0} 可用空間。新的 Basis 專案大約需要 {2}：下載內容加上首次開啟時產生的 Unity Library。如果磁碟寫滿，下載或 Unity 可能會中途失敗。仍要在這裡建立專案嗎？"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "選擇最符合你情況的一項。它決定 Basis 的來源、哪些檔案歸你所有，以及 BPM 會持續更新哪些內容。之後你可以在「專案檔案」中變更套件與分支。"
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "專案名稱"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "位置"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "我的 Basis 專案"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "存放專案的新資料夾名稱，會建立在「位置」裡。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "存放專案的資料夾，新專案資料夾會建立在其中。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "選擇存放專案的資料夾"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "請為「位置」填寫完整的資料夾路徑。"
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "請輸入專案資料夾的名稱。"
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "這個名稱不能用作資料夾名稱。請不要使用 \\ / : * ? \" < > |，也不要以句點或空格結尾。"
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{1} 中已有 {0}，請換個名稱。"
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "適合使用 Basis SDK 製作虛擬化身、世界或道具的創作者。"
     },
@@ -6147,6 +6199,10 @@
       "value": "從 Basis 複製 Assets 和 ProjectSettings。移動固定版本時，BPM 會顯示其中有哪些變更，並在寫入任何內容前先詢問你。"
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "從 .basisdev 掛載所有 Basis 套件。"
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "從 .basisdev 掛載 {0} 及其所需的套件。"
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0}（主分支）"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} 從 bpm-manifest.json 取得 Basis。請在「專案檔案」中移動固定版本來更新它。"
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "查看檔案"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "複製問題"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "已複製"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "將套件新增到專案。Unity 下次重新整理專案時就會載入它。"
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "在檔案管理員中開啟已下載的副本。Unity 尚未載入它，因此查看是安全的。"
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "複製此檢查發現的所有內容，包括套件名稱、來源和版本，方便貼到錯誤報告或寄給套件作者的訊息中。"
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "適用於以 Basis SDK 製作的內容。固定版本移動時，BPM 會顯示 Assets 和 ProjectSettings 中的變更，並先徵求你的同意。"
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "所有 Basis 套件"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "分支 {0} 沒有追蹤遠端分支，因此沒有可比較的上游。"
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "已固定"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis：{0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "此專案從 bpm-manifest.json 取得 Basis，固定在 {0}。使用「切換分支」可將固定點移到另一個 Basis 分支。"
+      "value": "此專案使用的 Basis 分支和提交：{0}。使用「變更分支」切換到其他 Basis 分支。"
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis 位於 {0}。"
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} 現在使用 Basis {1}，位於 {2}。你修改過的檔案保持不變：{3}。"
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "無法將 {0} 切換到該 Basis 分支：{1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "正在將 {0} 切換到 Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "將此專案的 Basis 固定點移到另一個 Basis 分支的最新提交。會開啟「專案檔案」以顯示變更內容。請先關閉 Unity。"
+      "value": "將此專案切換到另一個 Basis 分支的最新提交。你在 Assets 和 ProjectSettings 中修改的檔案會保留。請先關閉 Unity。"
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "將 bpm-manifest.json 中的 Basis 固定點移到該分支的最新提交，然後還原 Basis 套件。"
+      "value": "將 Basis 切換到該分支的最新提交。"
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} 現在從 {1} 的 {2} 取得 Basis。"
+      "value": "{0} 現在使用 Basis {1}，位於 {2}。"
     },
     {
       "key": "bpm.pin.notPinned",

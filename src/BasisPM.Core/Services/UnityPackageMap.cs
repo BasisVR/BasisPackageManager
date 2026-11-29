@@ -42,6 +42,42 @@ public static class UnityPackageMap
         return list;
     }
 
+    public static IReadOnlyList<string> Unresolved(string unityProjectPath, IReadOnlyList<ProjectPackageRef> found)
+    {
+        var have = found.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var packages = Path.Combine(unityProjectPath, "Packages");
+        var lockPath = Path.Combine(packages, "packages-lock.json");
+        var missing = new List<string>();
+        if (File.Exists(lockPath))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(lockPath), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("dependencies", out var list) && list.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var dep in list.EnumerateObject())
+                    {
+                        var source = dep.Value.ValueKind == JsonValueKind.Object && dep.Value.TryGetProperty("source", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+                        if (source is "registry" or "git" && !have.Contains(dep.Name))
+                        {
+                            missing.Add(dep.Name);
+                        }
+                    }
+                    return missing;
+                }
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Reading the package sources in {lockPath}", ex); }
+        }
+        foreach (var (id, value) in ReadDependencies(Path.Combine(packages, "manifest.json")))
+        {
+            if (!have.Contains(id) && !value.StartsWith("file:", StringComparison.OrdinalIgnoreCase) && !id.StartsWith("com.unity.modules.", StringComparison.OrdinalIgnoreCase))
+            {
+                missing.Add(id);
+            }
+        }
+        return missing;
+    }
+
     public static string? LocalFolder(string unityProjectPath, string? manifestValue)
     {
         if (manifestValue is null || !manifestValue.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) return null;

@@ -224,6 +224,37 @@ public sealed class PackageReviewTests : IDisposable
         Assert.Equal("CreateAssetWithContent became CreateAssetWithTextContent in Editor/Importer.cs:84", row.ApiUpgradeDetails);
     }
 
+    [AvaloniaFact]
+    public void Copied_issues_list_every_issue_and_finding_with_the_package()
+    {
+        Localizer.Instance.SetLanguage("en");
+        var scan = Scan(Enumerable.Range(1, 6).Select(line => (PackageCapability.StartsPrograms, PackageRisk.High, "Editor/More.cs", line, "Process.Start")).ToArray());
+        var issues = new[]
+        {
+            new PackageIssue("readme-missing", IssueSeverity.Info, Id, "No README."),
+            new PackageIssue("assembly-duplicate", IssueSeverity.Error, Id, "Two assemblies are called Example.") { File = "Runtime/Example.asmdef", Fix = "Rename one of them." },
+        };
+
+        var model = Model(Review(), InstallOrigin.GitUrl, scan, issues: issues);
+        var text = model.IssuesText();
+
+        Assert.True(model.CanCopyIssues);
+        Assert.StartsWith($"Example Tool ({Id})", text);
+        Assert.Contains("github.com/example/tool", text);
+        Assert.Contains("[ERROR] Runtime/Example.asmdef: Two assemblies are called Example.", text);
+        Assert.Contains("    Rename one of them.", text);
+        Assert.Contains("[NOTE] No README.", text);
+        Assert.True(text.IndexOf("[ERROR]", StringComparison.Ordinal) < text.IndexOf("[NOTE]", StringComparison.Ordinal));
+        Assert.Equal(6, text.Split('\n').Count(l => l.Contains("Process.Start")));
+    }
+
+    [AvaloniaFact]
+    public void Nothing_to_copy_hides_the_copy_button()
+    {
+        Localizer.Instance.SetLanguage("en");
+        Assert.False(Model(Review(), InstallOrigin.Registry, Scan(), trusted: true).CanCopyIssues);
+    }
+
     [Theory]
     [InlineData("https://github.com/example/tool.git#v1.2.0", Commit, "https://github.com/example/tool.git#" + Commit)]
     [InlineData("https://github.com/example/tool.git?path=Packages/tool", Commit, "https://github.com/example/tool.git?path=Packages/tool#" + Commit)]

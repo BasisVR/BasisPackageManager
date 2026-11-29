@@ -285,7 +285,7 @@ internal sealed partial class ConsoleApplication
         if (Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())
             throw new InvalidOperationException($"The destination is not empty: {destination}");
         Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? destination);
-        if (DiskSpace.ForPath(Path.GetDirectoryName(destination) ?? destination) is { } space && space.FreeBytes < 10L * 1024 * 1024 * 1024)
+        if (DiskSpace.ForPath(Path.GetDirectoryName(destination) ?? destination) is { } space && space.FreeBytes < DiskSpace.NewProjectBytes)
             Out.Warning($"Only {DiskSpace.Human(space.FreeBytes)} is free on {space.DriveName}. Basis plus the Unity Library it builds needs tens of GB.");
 
         await RunOperationAsync(async ct =>

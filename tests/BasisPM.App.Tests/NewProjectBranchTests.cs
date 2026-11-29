@@ -71,4 +71,45 @@ public sealed class NewProjectBranchTests
         Assert.Equal(new[] { "my-work" }, model.AtOptions);
         Assert.Equal("my-work", model.At);
     }
+
+    [Fact]
+    public void Project_name_is_checked_against_the_location_as_it_is_typed()
+    {
+        Localizer.Instance.SetLanguage("en");
+        var location = Path.Combine(Path.GetTempPath(), "basispm-newproject-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(location, "My Basis Project"));
+        try
+        {
+            var model = new CloneBasisViewModel(location, null);
+            Assert.Equal("My Basis Project 2", model.ProjectName);
+            Assert.Equal(Path.Combine(location, "My Basis Project 2"), model.Folder);
+            model.Kind = BpmSetupKind.Content;
+            Assert.True(model.NextCommand.CanExecute(null));
+
+            model.ProjectName = "My Basis Project";
+            Assert.True(model.HasNameProblem);
+            Assert.False(model.NextCommand.CanExecute(null));
+            Assert.Equal("", model.Folder);
+
+            foreach (var bad in new[] { "", "  ", "a/b", "a:b", "ends.", "CON", "com1.txt" })
+            {
+                model.ProjectName = bad;
+                Assert.True(model.HasNameProblem, bad);
+            }
+
+            model.ProjectName = "Fresh";
+            Assert.False(model.HasNameProblem);
+            model.Location = "relative/path";
+            Assert.True(model.HasNameProblem);
+            model.Location = location;
+            Assert.True(model.NextCommand.CanExecute(null));
+            model.NextCommand.Execute(null);
+            model.NextCommand.Execute(null);
+            Assert.Equal(Path.Combine(location, "Fresh"), model.Choice.Folder);
+        }
+        finally
+        {
+            Directory.Delete(location, recursive: true);
+        }
+    }
 }

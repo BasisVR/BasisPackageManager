@@ -4,7 +4,7 @@ using BasisPM.Core.Services;
 
 namespace BasisPM.App.ViewModels;
 
-public sealed record NewProjectChoice(BpmSetupKind Kind, IReadOnlyList<BasisPart> LeaveOut, string? Url, string? At, IReadOnlyList<string> Packages, string? Branch, IReadOnlyList<string> Edits, bool FollowsBasis)
+public sealed record NewProjectChoice(string Folder, BpmSetupKind Kind, IReadOnlyList<BasisPart> LeaveOut, string? Url, string? At, IReadOnlyList<string> Packages, string? Branch, IReadOnlyList<string> Edits, bool FollowsBasis, string? DisplayName = null)
 {
     public bool UsesBpm => Kind != BpmSetupKind.Contributor;
     public bool Content => Kind == BpmSetupKind.Content || Kind == BpmSetupKind.Fork && FollowsBasis;
@@ -22,7 +22,7 @@ public sealed class CloneBasisViewModel : ObservableObject
     private bool _followsBasis = true;
     private string _url = "";
     private string _at = BasisInstallService.DefaultBranch;
-    private string _packages = "com.basis.sdk";
+    private string _packages = "";
     private string _branch = "";
     private string _edits = "";
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<string>>>? _listBranches;
@@ -31,10 +31,14 @@ public sealed class CloneBasisViewModel : ObservableObject
     private IReadOnlyList<string> _atOptions = new[] { BasisInstallService.DefaultBranch };
     private readonly Func<string, CancellationToken, Task<string?>>? _mainBranchOf;
     private string? _mainBranch = BasisInstallService.DefaultBranch;
+    private string _projectName;
+    private string _location;
+    private string _displayName = "";
 
-    public CloneBasisViewModel(string folder, IEnumerable<string>? leaveOut, Func<string, CancellationToken, Task<IReadOnlyList<string>>>? listBranches = null, Func<string, CancellationToken, Task<string?>>? mainBranchOf = null)
+    public CloneBasisViewModel(string location, IEnumerable<string>? leaveOut, Func<string, CancellationToken, Task<IReadOnlyList<string>>>? listBranches = null, Func<string, CancellationToken, Task<string?>>? mainBranchOf = null)
     {
-        Folder = folder;
+        _location = location;
+        _projectName = FreeName(location, L.Tr("dialog.newProject.defaultName"));
         _listBranches = listBranches;
         _mainBranchOf = mainBranchOf;
         var skipped = BasisPartsService.FromIds(leaveOut);
@@ -45,7 +49,72 @@ public sealed class CloneBasisViewModel : ObservableObject
         RefreshBranches();
     }
 
-    public string Folder { get; }
+    public string ProjectName { get => _projectName; set { if (SetField(ref _projectName, value ?? "")) RaiseAll(); } }
+    public string DisplayName { get => _displayName; set => SetField(ref _displayName, value ?? ""); }
+    public string Location { get => _location; set { if (SetField(ref _location, value ?? "")) RaiseAll(); } }
+    public string Folder => Blank(_location) is { } location && Blank(_projectName) is { } name && NameProblem is null ? Path.Combine(location, name) : "";
+
+    public string? NameProblem
+    {
+        get
+        {
+            if (Blank(_location) is not { } location || !Path.IsPathFullyQualified(location) || location.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
+            {
+                return L.Tr("dialog.newProject.problem.location");
+            }
+            if (Blank(_projectName) is not { } name)
+            {
+                return L.Tr("dialog.newProject.problem.nameEmpty");
+            }
+            if (!IsFolderName(name))
+            {
+                return L.Tr("dialog.newProject.problem.nameInvalid");
+            }
+            var folder = Path.Combine(location, name);
+            if (Directory.Exists(folder) || File.Exists(folder))
+            {
+                return L.Tr("dialog.newProject.problem.nameTaken", name, location);
+            }
+            return null;
+        }
+    }
+
+    public bool HasNameProblem => _step == ChooseStep && NameProblem is not null;
+
+    public static bool IsFolderName(string name)
+    {
+        if (name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.IndexOfAny(new[] { '/', '\\', ':', '*', '?', '"', '<', '>', '|' }) >= 0)
+        {
+            return false;
+        }
+        if (name.EndsWith('.') || name.EndsWith(' ') || name.StartsWith(' '))
+        {
+            return false;
+        }
+        var stem = name.Split('.')[0].ToUpperInvariant();
+        return stem is not ("CON" or "PRN" or "AUX" or "NUL") && !(stem.Length == 4 && (stem.StartsWith("COM") || stem.StartsWith("LPT")) && char.IsDigit(stem[3]));
+    }
+
+    private static string FreeName(string location, string name)
+    {
+        try
+        {
+            for (var i = 1; i < 1000; i++)
+            {
+                var candidate = i == 1 ? name : $"{name} {i}";
+                var folder = Path.Combine(location, candidate);
+                if (!Directory.Exists(folder) && !File.Exists(folder))
+                {
+                    return candidate;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            DiagnosticLog.Write($"Choosing a free project name in {location}", ex);
+        }
+        return name;
+    }
     public IReadOnlyList<PartOption> Parts { get; }
     public IReadOnlyList<BasisPart> LeaveOut => Parts.Where(p => !p.IsIncluded).Select(p => p.Part).ToList();
     public IReadOnlyList<NewProjectKindOption> Kinds { get; }
@@ -259,10 +328,6 @@ public sealed class CloneBasisViewModel : ObservableObject
             {
                 return L.Tr("dialog.newProject.problem.ref");
             }
-            if (ShowPackages && Split(_packages).Count == 0)
-            {
-                return L.Tr("dialog.newProject.problem.packages");
-            }
             if (IsFork && (url is null || Blank(_branch) is null || Split(_edits).Count == 0))
             {
                 return L.Tr("bpm.setup.forkNeeds");
@@ -272,8 +337,8 @@ public sealed class CloneBasisViewModel : ObservableObject
     }
 
     public bool HasProblem => _step == DetailsStep && Problem is not null;
-    public bool CanLeaveStep => _step == ChooseStep ? _kind is not null : Problem is null;
-    public bool CanCreate => _step == ReviewStep && _kind is not null && Problem is null;
+    public bool CanLeaveStep => _step == ChooseStep ? _kind is not null && NameProblem is null : Problem is null;
+    public bool CanCreate => _step == ReviewStep && _kind is not null && Problem is null && NameProblem is null;
 
     public IReadOnlyList<string> Plan
     {
@@ -306,7 +371,7 @@ public sealed class CloneBasisViewModel : ObservableObject
             }
             else
             {
-                lines.Add(L.Tr("dialog.newProject.plan.gamePackages", string.Join(", ", choice.Packages)));
+                lines.Add(choice.Packages.Count == 0 ? L.Tr("dialog.newProject.plan.allPackages") : L.Tr("dialog.newProject.plan.gamePackages", string.Join(", ", choice.Packages)));
                 lines.Add(L.Tr("dialog.newProject.plan.gameTemplate"));
                 lines.Add(L.Tr("dialog.newProject.plan.config"));
             }
@@ -323,6 +388,7 @@ public sealed class CloneBasisViewModel : ObservableObject
     }
 
     public NewProjectChoice Choice => new(
+        Folder,
         _kind ?? BpmSetupKind.Content,
         LeaveOut,
         Blank(_url),
@@ -330,7 +396,8 @@ public sealed class CloneBasisViewModel : ObservableObject
         ShowPackages ? Split(_packages) : Array.Empty<string>(),
         ShowTree ? Blank(_branch) : null,
         ShowTree ? Split(_edits) : Array.Empty<string>(),
-        _followsBasis);
+        _followsBasis,
+        Blank(_displayName) is { } shown && shown != Blank(_projectName) ? shown : null);
 
     public static IReadOnlyList<string> Split(string text) =>
         text.Split(new[] { ',', ' ', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -343,7 +410,7 @@ public sealed class CloneBasisViewModel : ObservableObject
         {
             nameof(OnChoose), nameof(OnDetails), nameof(OnReview), nameof(StepText), nameof(StepHeading), nameof(KindName), nameof(IsContent), nameof(IsGame), nameof(IsContributor), nameof(IsFork),
             nameof(UsesBpm), nameof(ShowPackages), nameof(ShowTree), nameof(ShowUrl), nameof(UrlLabel), nameof(BranchLabel), nameof(EditLabel), nameof(AtLabel), nameof(DetailsIntro), nameof(SelectedAtChoice),
-            nameof(Problem), nameof(HasProblem), nameof(CanLeaveStep), nameof(CanCreate), nameof(Plan),
+            nameof(Problem), nameof(HasProblem), nameof(CanLeaveStep), nameof(CanCreate), nameof(Plan), nameof(Folder), nameof(NameProblem), nameof(HasNameProblem),
         })
         {
             OnPropertyChanged(name);

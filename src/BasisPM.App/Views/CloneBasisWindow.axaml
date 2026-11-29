@@ -34,7 +34,7 @@
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
             <TextBlock Text="{Binding StepText}" Classes="dim" FontSize="11"/>
             <TextBlock Text="{Binding StepHeading}" Classes="h3" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Folder}"/>
+            <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" IsVisible="{Binding !OnChoose}" ToolTip.Tip="{Binding Folder}"/>
         </StackPanel>
 
         <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
@@ -69,6 +69,26 @@
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <Panel>
                 <StackPanel Spacing="10" IsVisible="{Binding OnChoose}">
+                    <Grid ColumnDefinitions="*,12,2*" Margin="0,0,0,4">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{loc:Tr dialog.newProject.name}" FontSize="12"/>
+                            <TextBox Name="NameBox" Text="{Binding ProjectName}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.name}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <TextBlock Text="{loc:Tr dialog.newProject.location}" FontSize="12"/>
+                            <Grid ColumnDefinitions="*,6,Auto">
+                                <TextBox Text="{Binding Location}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.location}"/>
+                                <Button Grid.Column="2" Click="OnBrowseLocation" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.browse}">
+                                    <PathIcon Classes="leadingIcon" Data="{StaticResource IconFolderOpen}" VerticalAlignment="Center"/>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="4" Margin="0,0,0,4">
+                        <TextBlock Text="{loc:Tr dialog.alias.displayName}" FontSize="12"/>
+                        <TextBox Text="{Binding DisplayName}" Watermark="{Binding ProjectName}" ToolTip.Tip="{loc:Tr dialog.alias.tooltip.input}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding NameProblem}" Foreground="{StaticResource BasisWarningBrush}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNameProblem}"/>
                     <TextBlock Text="{loc:Tr dialog.newProject.chooseIntro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
                     <ItemsControl ItemsSource="{Binding BasicKinds}" ItemTemplate="{StaticResource KindTemplate}"/>
                     <CheckBox Name="AdvancedToggle" views:SectionState.Key="newProject.advanced" IsCheckedChanged="OnAdvancedChanged" Content="{loc:Tr shell.button.advanced}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.advanced}"/>
@@ -114,7 +134,7 @@
                     </CheckBox>
                     <StackPanel Spacing="4" IsVisible="{Binding ShowPackages}">
                         <TextBlock Text="{loc:Tr bpm.setup.packages}" FontSize="12"/>
-                        <TextBox Text="{Binding PackagesText}" Watermark="com.basis.framework, com.basis.sdk" ToolTip.Tip="{loc:Tr bpm.tooltip.setupPackages}"/>
+                        <TextBox Text="{Binding PackagesText}" Watermark="{loc:Tr bpm.setup.packagesAll}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupPackages}"/>
                     </StackPanel>
                     <StackPanel Spacing="4" IsVisible="{Binding ShowUrl}">
                         <TextBlock Text="{Binding UrlLabel}" FontSize="12"/>

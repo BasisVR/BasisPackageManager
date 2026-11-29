@@ -431,8 +431,23 @@ public sealed class MainWindowViewModel : ObservableObject
         set
         {
             if (SetField(ref _statusMessage, value))
+            {
                 OnPropertyChanged(nameof(CanCopyStatus));
+                if (CanCopyStatus)
+                {
+                    StatusBarText = value;
+                }
+            }
         }
+    }
+
+    private string _statusBarText = "";
+
+    // The bar's text: the last real message, held while the bar fades out after "Ready".
+    public string StatusBarText
+    {
+        get => _statusBarText;
+        private set => SetField(ref _statusBarText, value);
     }
 
     public bool CanCopyStatus =>

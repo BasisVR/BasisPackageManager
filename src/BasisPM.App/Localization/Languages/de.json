@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Einen leeren Ordner für den Basis-Klon wählen"
+      "value": "Wählen, wo deine Projekte liegen sollen"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "Aktualisiert jedes Paket in diesem Projekt, für das es eine neuere Version gibt. Jeder Klon wird direkt umgestellt, sodass Änderungen erhalten bleiben; ein Paket, dessen Änderungen mit seinem Update kollidieren, bleibt unverändert und wird gemeldet. Pakete, die mit Basis geliefert werden, bleiben unberührt."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "Die Zahl gibt an, wie viele Pakete hier eine neuere Version haben ({0}): {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "Wenig freier Speicher"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "Auf {1} sind nur {0} frei. Ein neues Basis-Projekt braucht etwa {2}: den Download plus die Unity-Library, die beim ersten Öffnen erstellt wird. Wenn das Laufwerk voll wird, können der Download oder Unity mittendrin abbrechen. Das Projekt trotzdem hier erstellen?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "Wähle das aus, was am besten zu dir passt. Davon hängt ab, woher Basis kommt, welche Dateien dir gehören und was BPM aktuell hält. Pakete und Branches kannst du später in „Projektdateien“ ändern."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "Projektname"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "Speicherort"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "Mein Basis-Projekt"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "Der Name des neuen Ordners für das Projekt. Er wird im Speicherort angelegt."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "Der Ordner, in dem deine Projekte liegen. Der neue Projektordner wird darin angelegt."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "Den Ordner für deine Projekte wählen"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "Gib einen vollständigen Ordnerpfad als Speicherort an."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "Gib einen Namen für den Projektordner ein."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "Dieser Name ist als Ordnername nicht möglich. Lass \\ / : * ? \" < > | weg und beende ihn nicht mit Punkt oder Leerzeichen."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} gibt es in {1} schon. Wähle einen anderen Namen."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "Für Creator, die mit dem Basis SDK Avatare, Welten oder Props erstellen."
     },
@@ -6147,6 +6199,10 @@
       "value": "Kopiert Assets und ProjectSettings aus Basis. Wenn du den Pin verschiebst, zeigt BPM, was sich darin ändert, und fragt, bevor etwas geschrieben wird."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "Bindet alle Basis-Pakete aus .basisdev ein."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "Bindet {0} und die Pakete, die sie brauchen, aus .basisdev ein."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (Hauptzweig)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} bezieht Basis aus bpm-manifest.json. Verschiebe den Pin in „Projektdateien“, um es zu aktualisieren."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "Dateien ansehen"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "Probleme kopieren"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "Kopiert"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "Fügt das Paket dem Projekt hinzu. Unity lädt es, wenn es das Projekt das nächste Mal aktualisiert."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "Öffnet die heruntergeladene Kopie in deinem Dateimanager. Unity hat sie noch nicht geladen, daher ist das Ansehen sicher."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "Alles kopieren, was diese Prüfung gefunden hat, mit Paketname, Quelle und Version, damit du es in einen Fehlerbericht oder eine Nachricht an den Paketautor einfügen kannst."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Für Inhalte, die mit dem Basis SDK erstellt werden. Wenn sich der Pin bewegt, zeigt BPM, was sich in Assets und ProjectSettings ändert, und fragt vorher nach."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "Alle Basis-Pakete"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "Der Branch {0} folgt keinem Remote-Branch, daher gibt es kein Upstream zum Vergleichen."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "fixiert"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "Dieses Projekt bezieht Basis aus bpm-manifest.json, fixiert auf {0}. Mit Branch wechseln verschiebst du die Fixierung auf einen anderen Basis-Branch."
+      "value": "Der Basis-Branch und Commit, den dieses Projekt nutzt: {0}. Mit Branch wechseln stellst du auf einen anderen Basis-Branch um."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis steht auf {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} nutzt jetzt Basis {1} bei {2}. Von dir geänderte Dateien blieben unverändert: {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "{0} konnte nicht auf diesen Basis-Branch umgestellt werden: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "{0} wird auf Basis {1} umgestellt"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Verschiebt die Basis-Fixierung dieses Projekts auf den neuesten Commit eines anderen Basis-Branches. Projektdateien öffnet sich und zeigt, was sich geändert hat. Schließe Unity zuerst."
+      "value": "Stellt dieses Projekt auf einen anderen Basis-Branch um, auf dessen neuesten Commit. Von dir geänderte Dateien in Assets und ProjectSettings bleiben erhalten. Schließe vorher Unity."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "Verschiebt die Basis-Fixierung in bpm-manifest.json auf den neuesten Commit dieses Branches und stellt dann die Basis-Pakete wieder her."
+      "value": "Stellt Basis auf den neuesten Commit dieses Branches um."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} bezieht Basis jetzt von {1} bei {2}."
+      "value": "{0} nutzt jetzt Basis {1} bei {2}."
     },
     {
       "key": "bpm.pin.notPinned",

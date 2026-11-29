@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using Avalonia.Interactivity;
 using BasisPM.App.Localization;
 using BasisPM.App.Services;
@@ -18,6 +20,55 @@ public partial class MainWindow : Window
         // every frame. Pause it whenever the window isn't in the foreground so a backgrounded or
         // minimized app spends ~no CPU on rendering; it resumes the moment the window is focused.
         Closing += OnClosing;
+        DataContextChanged += OnDataContextChanged;
+    }
+
+    private MainWindowViewModel? _statusVm;
+    private DispatcherTimer? _statusHideTimer;
+
+    // The status bar shows only while there is a message: it fades in, fades out, then leaves the layout.
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_statusVm is not null)
+        {
+            _statusVm.PropertyChanged -= OnStatusVmChanged;
+        }
+        _statusVm = DataContext as MainWindowViewModel;
+        if (_statusVm is not null)
+        {
+            _statusVm.PropertyChanged += OnStatusVmChanged;
+        }
+        UpdateStatusBar();
+    }
+
+    private void OnStatusVmChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.CanCopyStatus))
+        {
+            Dispatcher.UIThread.Post(UpdateStatusBar);
+        }
+    }
+
+    private void UpdateStatusBar()
+    {
+        bool show = _statusVm?.CanCopyStatus == true;
+        _statusHideTimer?.Stop();
+        if (show)
+        {
+            StatusBar.IsVisible = true;
+            StatusBar.Opacity = 1;
+            return;
+        }
+        StatusBar.Opacity = 0;
+        _statusHideTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(220), DispatcherPriority.Normal, (_, _) =>
+        {
+            _statusHideTimer!.Stop();
+            if (_statusVm?.CanCopyStatus != true)
+            {
+                StatusBar.IsVisible = false;
+            }
+        });
+        _statusHideTimer.Start();
     }
 
     private async void OnClosing(object? sender, WindowClosingEventArgs e)

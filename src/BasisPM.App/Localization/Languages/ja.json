@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Basis のクローン用に空のフォルダーを選択"
+      "value": "プロジェクトを置く場所を選択"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "このプロジェクトで新しいバージョンがあるすべてのパッケージを更新します。各クローンはその場で移動されるため、編集内容は保持されます。編集内容が更新と競合するパッケージはそのまま残され、報告されます。Basis に付属するパッケージは変更されません。"
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "数字は、新しいバージョンがあるパッケージの数です ({0}): {1}。"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "空き容量が少なめです"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "{1} の空き容量は {0} しかありません。新しい Basis プロジェクトには約 {2} が必要です (ダウンロードと、初回に開いたときに作られる Unity の Library)。ドライブがいっぱいになると、ダウンロードや Unity が途中で失敗することがあります。それでもここにプロジェクトを作成しますか?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "自分に一番近いものを選んでください。Basis をどこから取得するか、どのファイルがあなたのものか、BPM が何を最新に保つかが決まります。パッケージやブランチは後から「プロジェクトファイル」で変更できます。"
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "プロジェクト名"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "場所"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "My Basis Project"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "プロジェクトを入れる新しいフォルダーの名前です。「場所」の中に作られます。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "プロジェクトを置くフォルダーです。新しいプロジェクトのフォルダーはこの中に作られます。"
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "プロジェクトを置くフォルダーを選択"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "「場所」にはフォルダーのフルパスを指定してください。"
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "プロジェクトのフォルダー名を入力してください。"
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "この名前はフォルダー名に使えません。\\ / : * ? \" < > | を含めず、末尾をピリオドや空白にしないでください。"
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} は {1} に既にあります。別の名前にしてください。"
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "Basis SDK でアバター、ワールド、プロップを作るクリエイター向け。"
     },
@@ -6147,6 +6199,10 @@
       "value": "Basis から Assets と ProjectSettings をコピーします。ピンを移動すると、BPM がそれらの変更内容を示し、何かを書き込む前に確認します。"
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "すべての Basis パッケージを .basisdev からマウントします。"
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "{0} とそれらが必要とするパッケージを .basisdev からマウントします。"
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0}（メイン）"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} は Basis を bpm-manifest.json から取得します。更新するには「プロジェクトファイル」でピンを移動してください。"
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "ファイルを見る"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "問題をコピー"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "コピーしました"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "パッケージをプロジェクトに追加します。次に Unity がプロジェクトを再読み込みしたときに読み込まれます。"
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "ダウンロードしたコピーをファイルマネージャーで開きます。まだ Unity は読み込んでいないため、中身を見ても安全です。"
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "このチェックで見つかった内容を、パッケージ名・ソース・バージョンと一緒にコピーします。バグ報告やパッケージ作者へのメッセージに貼り付けられます。"
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Basis SDK で作るコンテンツ向けです。ピンが動くと、BPM は Assets と ProjectSettings で何が変わるかを示し、先に確認を求めます。"
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "すべての Basis パッケージ"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "ブランチ {0} はリモートブランチを追跡していないため、比較するアップストリームがありません。"
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "固定"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "このプロジェクトは bpm-manifest.json から Basis を取得し、{0} に固定されています。「ブランチを変更」で固定先を別の Basis ブランチに移せます。"
+      "value": "このプロジェクトが使う Basis のブランチとコミット: {0}。別の Basis ブランチに切り替えるにはブランチを変更を使います。"
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis は {0} です。"
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} は Basis {1} ({2}) を使うようになりました。あなたが変更したファイルはそのままです: {3}。"
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "{0} をその Basis ブランチに切り替えられませんでした: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "{0} を Basis {1} に切り替えています"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "このプロジェクトの Basis の固定先を、別の Basis ブランチの最新コミットに移します。変更内容を示すためにプロジェクト ファイルが開きます。先に Unity を閉じてください。"
+      "value": "このプロジェクトを別の Basis ブランチの最新コミットに切り替えます。Assets と ProjectSettings で変更したファイルは保持されます。先に Unity を閉じてください。"
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "bpm-manifest.json の Basis の固定先をそのブランチの最新コミットに移し、Basis パッケージを復元します。"
+      "value": "Basis をそのブランチの最新コミットに切り替えます。"
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} は {1} の {2} から Basis を取得するようになりました。"
+      "value": "{0} は Basis {1} ({2}) を使うようになりました。"
     },
     {
       "key": "bpm.pin.notPinned",

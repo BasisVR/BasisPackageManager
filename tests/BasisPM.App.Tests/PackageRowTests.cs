@@ -189,6 +189,22 @@ public sealed class PackageRowTests
     }
 
     [AvaloniaFact]
+    public void Package_from_the_basis_checkout_shows_as_mounted_without_uninstall()
+    {
+        const string folder = "H:/Testing/.basisdev/Basis/Basis/Packages/com.basis.sdk";
+        var row = new PackageRow(Entry(), installedVersion: "file:../.basisdev/Basis/Basis/Packages/com.basis.sdk", isMounted: true, mountFolder: folder, fromCheckout: true);
+
+        Assert.True(row.IsMounted);
+        Assert.Equal(folder, row.MountFolder);
+        Assert.False(row.IsManageable);
+        Assert.False(row.CanRemove);
+        Assert.False(row.CanUpdate);
+        Assert.False(row.CanMountToEdit);
+        Assert.False(row.CanChooseVersion);
+        Assert.False(row.CanShare);
+    }
+
+    [AvaloniaFact]
     public void Built_in_rows_never_offer_updates_or_dependency_installs()
     {
         var row = new PackageRow(Entry(url: "https://github.com/x/x.git"), installedVersion: null, isEmbedded: true, isIncluded: true);

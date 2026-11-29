@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "اختر مجلّدًا فارغًا لنسخة Basis المستنسخة"
+      "value": "اختر مكان حفظ مشاريعك"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "يحدّث كل حزمة في هذا المشروع لها إصدار أحدث. تُنقل كل نسخة مستنسخة في مكانها، لذا يُحتفظ بالتعديلات؛ أما الحزمة التي تتعارض تعديلاتها مع تحديثها فتُترك كما هي ويُبلَّغ عنها. ولا يتم المساس بالحزم التي تأتي مع Basis."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "الرقم هو عدد الحزم هنا التي لها إصدار أحدث ({0}): {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "المساحة الحرة قليلة"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "لا يتوفر سوى {0} على {1}. يحتاج مشروع Basis جديد إلى نحو {2}: التنزيل بالإضافة إلى Unity Library التي تُنشأ عند فتحه أول مرة. إذا امتلأ القرص فقد يفشل التنزيل أو Unity في منتصف الطريق. هل تريد إنشاء المشروع هنا على أي حال؟"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "اختر الخيار الأقرب إليك. فهو يحدد مصدر Basis، وأي الملفات ملكك، وما الذي يبقيه BPM محدّثًا. يمكنك تغيير الحزم والفروع لاحقًا في “ملفات المشروع”."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "اسم المشروع"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "الموقع"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "مشروع Basis الخاص بي"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "اسم المجلد الجديد الذي يضم المشروع. يُنشأ داخل الموقع."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "المجلد الذي تحفظ فيه مشاريعك. يُنشأ مجلد المشروع الجديد داخله."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "اختر المجلد الذي تحفظ فيه مشاريعك"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "اختر مسار مجلد كاملًا للموقع."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "اكتب اسمًا لمجلد المشروع."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "لا يمكن استخدام هذا الاسم لمجلد. تجنّب \\ / : * ? \" < > | ولا تُنهِه بنقطة أو مسافة."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} موجود بالفعل في {1}. اختر اسمًا آخر."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "للمبدعين الذين يصنعون صورًا رمزية أو عوالم أو عناصر باستخدام Basis SDK."
     },
@@ -6147,6 +6199,10 @@
       "value": "ينسخ Assets وProjectSettings من Basis. عندما تنقل التثبيت، يعرض BPM ما يتغير فيها ويسألك قبل كتابة أي شيء."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "يركّب كل حزم Basis من .basisdev."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "يركّب {0} والحزم التي تحتاجها من .basisdev."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (الرئيسي)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "يأخذ {0} Basis من bpm-manifest.json. انقل التثبيت في “ملفات المشروع” لتحديثه."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "الاطلاع على الملفات"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "نسخ المشكلات"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "تم النسخ"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "يضيف الحزمة إلى المشروع. يحمّلها Unity في المرة التالية التي يحدّث فيها المشروع."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "يفتح النسخة المنزَّلة في مدير الملفات لديك. لم يحمّلها Unity بعد، لذا فالاطلاع عليها آمن."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "انسخ كل ما وجده هذا الفحص مع اسم الحزمة ومصدرها وإصدارها، لتلصقه في تقرير خطأ أو رسالة إلى مؤلف الحزمة."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "للمحتوى المصنوع باستخدام Basis SDK. عندما يتحرك التثبيت، يعرض BPM ما يتغير في Assets وProjectSettings ويسألك أولًا."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "كل حزم Basis"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "الفرع {0} لا يتتبع فرعًا بعيدًا، لذا لا يوجد مستودع أعلى للمقارنة معه."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "مثبّت"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "يأخذ هذا المشروع Basis من bpm-manifest.json، مثبّتًا عند {0}. استخدم تغيير الفرع لنقل التثبيت إلى فرع آخر من Basis."
+      "value": "فرع Basis والإيداع اللذان يستخدمهما هذا المشروع: {0}. استخدم تغيير الفرع للانتقال إلى فرع Basis آخر."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis عند {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "يستخدم {0} الآن Basis {1} عند {2}. تُركت الملفات التي غيّرتها كما هي: {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "تعذّر تبديل {0} إلى فرع Basis هذا: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "جارٍ تبديل {0} إلى Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "ينقل تثبيت Basis لهذا المشروع إلى أحدث إيداع في فرع آخر من Basis. تُفتح ملفات المشروع لتعرض ما تغيّر. أغلق Unity أولًا."
+      "value": "ينقل هذا المشروع إلى فرع Basis آخر عند أحدث إيداع له. تُحفظ الملفات التي غيّرتها في Assets وProjectSettings. أغلق Unity أولاً."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "ينقل تثبيت Basis في bpm-manifest.json إلى أحدث إيداع في ذلك الفرع، ثم يستعيد حزم Basis."
+      "value": "ينقل Basis إلى أحدث إيداع في ذلك الفرع."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "يأخذ {0} الآن Basis من {1} عند {2}."
+      "value": "يستخدم {0} الآن Basis {1} عند {2}."
     },
     {
       "key": "bpm.pin.notPinned",

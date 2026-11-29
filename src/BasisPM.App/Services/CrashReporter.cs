@@ -46,8 +46,22 @@ public static class CrashReporter
         ArmSession();
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Write(e.ExceptionObject as Exception, "AppDomain");
-        TaskScheduler.UnobservedTaskException += (_, e) => { Write(e.Exception, "UnobservedTask"); e.SetObserved(); };
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            if (IsOptionalDesktopServiceMiss(e.Exception))
+            {
+                DiagnosticLog.Write("A desktop D-Bus service the UI asked for is not available", e.Exception);
+            }
+            else
+            {
+                Write(e.Exception, "UnobservedTask");
+            }
+            e.SetObserved();
+        };
     }
+
+    internal static bool IsOptionalDesktopServiceMiss(AggregateException ex) =>
+        ex.Flatten().InnerExceptions is { Count: > 0 } inner && inner.All(i => i.GetType().FullName?.StartsWith("Tmds.DBus", StringComparison.Ordinal) == true);
 
     /// <summary>(Re)writes the session marker. Used at startup, and to re-arm after an intentional exit that was aborted.</summary>
     public static void ArmSession()

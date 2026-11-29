@@ -17,6 +17,7 @@ public sealed partial class PackagesViewModel
     private string? _checkHistoryProject;
     private readonly Dictionary<string, (BasisInstall Target, HashSet<string> Ids)> _installedThisRun = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _verifyingProjects = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Task> _dependencyOffers = new();
     private RelayCommand? _verifyProjectCommand;
     private RelayCommand<PackageRow>? _verifyPackageCommand;
     private RelayCommand<PackageRow>? _openCheckLogCommand;
@@ -64,11 +65,26 @@ public sealed partial class PackagesViewModel
         run.Ids.Add(entry.Name);
     }
 
+    private void OfferDependencies(BasisInstall target, string packageId)
+    {
+        _dependencyOffers.RemoveAll(t => t.IsCompleted);
+        _dependencyOffers.Add(OfferDependenciesAsync(target, packageId));
+    }
+
     private async void StartVerifyingInstalls()
     {
-        if (_installedThisRun.Count == 0) return;
-        var runs = _installedThisRun.Values.ToList();
-        _installedThisRun.Clear();
+        while (_dependencyOffers.Any(t => !t.IsCompleted))
+        {
+            await Task.WhenAll(_dependencyOffers.ToList());
+        }
+        _dependencyOffers.Clear();
+        if (_installWorkerRunning || _installedThisRun.Count == 0) return;
+        var runs = _installedThisRun.Values.Where(r => !_verifyingProjects.Contains(r.Target.RepoRoot)).ToList();
+        foreach (var run in runs)
+        {
+            _installedThisRun.Remove(run.Target.RepoRoot);
+        }
+        if (runs.Count == 0) return;
         if (!ValidateAfterInstall)
         {
             return;
@@ -139,6 +155,10 @@ public sealed partial class PackagesViewModel
             _shell.EndActivity(activity);
             _verifyingProjects.Remove(target.RepoRoot);
             RaiseVerifying();
+            if (_installedThisRun.ContainsKey(target.RepoRoot))
+            {
+                StartVerifyingInstalls();
+            }
             if (_install is { } active && Platform.PathsEqual(active.RepoRoot, target.RepoRoot))
             {
                 CheckHistoryFor(active, reload: true);

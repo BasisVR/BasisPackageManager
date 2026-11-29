@@ -137,6 +137,46 @@ public sealed partial class UnityEditorLocator
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Reading the architecture of {editorPath}", ex); return null; }
     }
 
+    public static string? ParseProjectDir(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.ValueKind == JsonValueKind.Object && Text(document.RootElement, "directoryPath") is { Length: > 0 } folder ? folder : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static string DefaultProjectsFolder()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var configs = HubConfigFolders(Platform.Current, home, Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Environment.GetEnvironmentVariable("XDG_CONFIG_HOME"),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        return DefaultProjectsFolderIn(configs, home, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+    }
+
+    public static string DefaultProjectsFolderIn(IEnumerable<string> hubConfigFolders, string home, string documents)
+    {
+        foreach (var config in hubConfigFolders)
+        {
+            if (ReadJson(Path.Combine(config, "projectDir.json"), ParseProjectDir) is { } hub && Directory.Exists(hub))
+            {
+                return hub;
+            }
+        }
+        foreach (var folder in new[] { home.Length > 0 ? Path.Combine(home, "Projects") : "", documents.Length > 0 ? Path.Combine(documents, "Projects") : "", documents, home })
+        {
+            if (folder.Length > 0 && Directory.Exists(folder))
+            {
+                return folder;
+            }
+        }
+        return home;
+    }
+
     public static IReadOnlyList<string> HubConfigFolders(OSPlatform os, string home, string appData, string? xdgConfigHome, string localAppData)
     {
         if (os == OSPlatform.Windows)

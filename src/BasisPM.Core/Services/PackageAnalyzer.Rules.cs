@@ -721,18 +721,39 @@ public sealed partial class PackageAnalyzer
                 {
                     if (Resolve(reference) is not null) continue;
                     var shown = reference.StartsWith("GUID:", StringComparison.OrdinalIgnoreCase) ? $"the assembly with GUID {reference[5..]}" : reference;
+                    if (Pending)
+                    {
+                        Add(IssueCodes.AssemblyReferenceMissing, IssueSeverity.Info, assembly.Package.Id, $"{assembly.Name} references {shown}, which isn't in this project yet. {PendingText}",
+                            Show(asmdef.FullPath), fix: PendingFix);
+                        continue;
+                    }
                     Add(IssueCodes.AssemblyReferenceMissing, optional || assembly.Compile == AnalyzerCompile.No ? IssueSeverity.Info : IssueSeverity.Warning, assembly.Package.Id,
                         $"{assembly.Name} references {shown}, which isn't in this project; Unity drops the reference without a message, so any code that uses it fails to compile.",
                         Show(asmdef.FullPath), fix: $"Install the package that provides {shown}, or remove the reference.");
                 }
                 if (!asmdef.OverrideReferences) continue;
                 foreach (var dll in asmdef.PrecompiledReferences)
-                    if (!inventory.Packages.Any(p => p.Plugins.Any(x => string.Equals(x.FileName, dll, StringComparison.OrdinalIgnoreCase))) && !ProvidedByUnity(dll))
-                        Add(IssueCodes.AssemblyReferenceMissing, optional ? IssueSeverity.Info : IssueSeverity.Warning, assembly.Package.Id,
-                            $"{assembly.Name} lists {dll} in precompiledReferences, but no package in this project has that DLL; Unity drops the reference without a message, so any code that uses it fails to compile.",
-                            Show(asmdef.FullPath), fix: $"Install the package that ships {dll}, or remove it from precompiledReferences.");
+                {
+                    if (inventory.Packages.Any(p => p.Plugins.Any(x => string.Equals(x.FileName, dll, StringComparison.OrdinalIgnoreCase))) || ProvidedByUnity(dll))
+                    {
+                        continue;
+                    }
+                    if (Pending)
+                    {
+                        Add(IssueCodes.AssemblyReferenceMissing, IssueSeverity.Info, assembly.Package.Id, $"{assembly.Name} lists {dll} in precompiledReferences, which isn't in this project yet. {PendingText}",
+                            Show(asmdef.FullPath), fix: PendingFix);
+                        continue;
+                    }
+                    Add(IssueCodes.AssemblyReferenceMissing, optional ? IssueSeverity.Info : IssueSeverity.Warning, assembly.Package.Id,
+                        $"{assembly.Name} lists {dll} in precompiledReferences, but no package in this project has that DLL; Unity drops the reference without a message, so any code that uses it fails to compile.",
+                        Show(asmdef.FullPath), fix: $"Install the package that ships {dll}, or remove it from precompiledReferences.");
+                }
             }
         }
+
+        private bool Pending => inventory.UnresolvedPackages.Count > 0;
+        private string PendingText => $"Unity hasn't downloaded {Count(inventory.UnresolvedPackages.Count, "of this project's packages", "of this project's packages")} yet, so this can't be checked until it does.";
+        private const string PendingFix = "Open the project in Unity once so it downloads its packages, then check again.";
 
         private bool ProvidedByUnity(string dll)
         {
@@ -777,7 +798,7 @@ public sealed partial class PackageAnalyzer
                             file, directive.Line, holder.Package.Id == package.Id ? null : holder.Package.Id, fix);
                     }
                     else if (inventory.EngineNamespaces is not null && UnityRoots.Any(r => target == r || target.StartsWith(r + ".", StringComparison.Ordinal)))
-                        Add(IssueCodes.NamespaceMissing, IssueSeverity.Warning, package.Id,
+                        Add(IssueCodes.NamespaceMissing, Pending ? IssueSeverity.Info : IssueSeverity.Warning, package.Id,
                             $"{source.RelativePath} uses namespace {target}, which no Unity module or installed Unity package provides, so {assembly.Display} won't compile until the package that has it is installed.",
                             file, directive.Line, fix: $"Add the Unity package that provides {target} to the project.");
                     else

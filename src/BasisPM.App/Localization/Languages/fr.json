@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Choisir un dossier vide pour le clone de Basis"
+      "value": "Choisir où garder tes projets"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "Mettre à jour chaque paquet de ce projet qui a une version plus récente. Chaque clone est déplacé sur place, les modifications sont donc conservées ; un paquet dont les modifications entrent en conflit avec sa mise à jour est laissé tel quel et signalé. Les paquets fournis avec Basis ne sont pas touchés."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "Le nombre indique combien de paquets ici ont une version plus récente ({0}) : {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "Peu d'espace libre"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "Il ne reste que {0} sur {1}. Un nouveau projet Basis a besoin d'environ {2} : le téléchargement plus la Library Unity créée à la première ouverture. Si le disque se remplit, le téléchargement ou Unity peut échouer en cours de route. Créer le projet ici quand même ?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "Choisissez l'option qui vous ressemble le plus. Elle détermine d'où vient Basis, quels fichiers vous appartiennent et ce que BPM tient à jour. Vous pourrez changer les paquets et les branches plus tard dans Fichiers du projet."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "Nom du projet"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "Emplacement"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "Mon projet Basis"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "Le nom du nouveau dossier qui contient le projet. Il est créé dans Emplacement."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "Le dossier où se trouvent tes projets. Le dossier du nouveau projet y est créé."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "Choisir le dossier où se trouvent tes projets"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "Indique un chemin de dossier complet pour Emplacement."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "Saisis un nom pour le dossier du projet."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "Ce nom ne peut pas servir de nom de dossier. Évite \\ / : * ? \" < > | et ne le termine pas par un point ou une espace."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} existe déjà dans {1}. Choisis un autre nom."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "Pour les créateurs qui font des avatars, des mondes ou des objets avec le SDK Basis."
     },
@@ -6147,6 +6199,10 @@
       "value": "Copie Assets et ProjectSettings depuis Basis. Quand vous déplacez l'épingle, BPM montre ce qui y change et demande avant d'écrire quoi que ce soit."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "Monte tous les paquets Basis depuis .basisdev."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "Monte {0} et les paquets dont ils ont besoin depuis .basisdev."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (principale)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} prend Basis depuis bpm-manifest.json. Déplacez l'épingle dans Fichiers du projet pour le mettre à jour."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "Voir les fichiers"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "Copier les problèmes"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "Copié"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "Ajouter le paquet au projet. Unity le charge à la prochaine actualisation du projet."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "Ouvrir la copie téléchargée dans votre gestionnaire de fichiers. Unity ne l'a pas encore chargée : la consulter est donc sans risque."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "Copier tout ce que cette vérification a trouvé, avec le nom, la source et la version du paquet, pour le coller dans un rapport de bug ou un message à l'auteur du paquet."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Pour du contenu créé avec le SDK Basis. Quand l'épingle bouge, BPM montre ce qui change dans Assets et ProjectSettings et demande d'abord votre accord."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "Tous les paquets Basis"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "La branche {0} ne suit aucune branche distante, il n'y a donc pas d'upstream avec lequel comparer."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "épinglé"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis : {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "Ce projet prend Basis dans bpm-manifest.json, épinglé sur {0}. Utilisez Changer de branche pour déplacer l'épingle vers une autre branche de Basis."
+      "value": "La branche et le commit de Basis utilisés par ce projet : {0}. Utilisez Changer de branche pour passer à une autre branche de Basis."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis est à {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} utilise maintenant Basis {1} à {2}. Les fichiers que vous avez modifiés n'ont pas été touchés : {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "Impossible de faire passer {0} sur cette branche de Basis : {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "Passage de {0} à Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Déplace l'épingle Basis de ce projet vers le commit le plus récent d'une autre branche de Basis. Fichiers du projet s'ouvre pour montrer ce qui a changé. Fermez Unity avant."
+      "value": "Fait passer ce projet sur une autre branche de Basis, à son commit le plus récent. Les fichiers que vous avez modifiés dans Assets et ProjectSettings sont conservés. Fermez Unity d'abord."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "Déplace l'épingle Basis de bpm-manifest.json vers le commit le plus récent de cette branche, puis restaure les paquets Basis."
+      "value": "Fait passer Basis au commit le plus récent de cette branche."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} prend maintenant Basis depuis {1} à {2}."
+      "value": "{0} utilise maintenant Basis {1} à {2}."
     },
     {
       "key": "bpm.pin.notPinned",

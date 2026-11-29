@@ -1380,7 +1380,7 @@
     },
     {
       "key": "installs.picker.newProjectFolder",
-      "value": "Выберите пустую папку для клона Basis"
+      "value": "Выберите, где хранить проекты"
     },
     {
       "key": "installs.row.noUnityProject",
@@ -3313,6 +3313,18 @@
     {
       "key": "packages.tooltip.updateAll",
       "value": "Обновить все пакеты этого проекта, для которых есть более новая версия. Каждый клон обновляется на месте, поэтому правки сохраняются; пакет, правки которого конфликтуют с обновлением, остаётся как есть, и об этом сообщается. Пакеты, входящие в Basis, не затрагиваются."
+    },
+    {
+      "key": "packages.tooltip.updateAllCount",
+      "value": "Число показывает, у скольких пакетов здесь есть более новая версия ({0}): {1}."
+    },
+    {
+      "key": "dialog.newProject.lowSpaceTitle",
+      "value": "Мало свободного места"
+    },
+    {
+      "key": "dialog.newProject.lowSpaceBody",
+      "value": "На {1} свободно только {0}. Новому проекту Basis нужно около {2}: загрузка плюс Unity Library, которая создаётся при первом открытии. Если диск заполнится, загрузка или Unity могут прерваться на полпути. Всё равно создать проект здесь?"
     },
     {
       "key": "packages.status.updateAllQueued",
@@ -6067,6 +6079,46 @@
       "value": "Выберите вариант, который больше всего похож на вас. От него зависит, откуда берётся Basis, какие файлы принадлежат вам и что BPM поддерживает в актуальном состоянии. Пакеты и ветки можно изменить позже в разделе «Файлы проекта»."
     },
     {
+      "key": "dialog.newProject.name",
+      "value": "Название проекта"
+    },
+    {
+      "key": "dialog.newProject.location",
+      "value": "Расположение"
+    },
+    {
+      "key": "dialog.newProject.defaultName",
+      "value": "Мой проект Basis"
+    },
+    {
+      "key": "dialog.newProject.tooltip.name",
+      "value": "Имя новой папки для проекта. Она создаётся внутри папки «Расположение»."
+    },
+    {
+      "key": "dialog.newProject.tooltip.location",
+      "value": "Папка, где лежат ваши проекты. Новая папка проекта создаётся внутри неё."
+    },
+    {
+      "key": "dialog.newProject.tooltip.browse",
+      "value": "Выберите папку для ваших проектов"
+    },
+    {
+      "key": "dialog.newProject.problem.location",
+      "value": "Укажите полный путь к папке в поле «Расположение»."
+    },
+    {
+      "key": "dialog.newProject.problem.nameEmpty",
+      "value": "Введите имя папки проекта."
+    },
+    {
+      "key": "dialog.newProject.problem.nameInvalid",
+      "value": "Такое имя нельзя использовать для папки. Не используйте \\ / : * ? \" < > | и не заканчивайте точкой или пробелом."
+    },
+    {
+      "key": "dialog.newProject.problem.nameTaken",
+      "value": "{0} уже есть в {1}. Выберите другое имя."
+    },
+    {
       "key": "dialog.newProject.for.content",
       "value": "Для авторов, создающих аватары, миры или предметы с помощью Basis SDK."
     },
@@ -6147,6 +6199,10 @@
       "value": "Копирует Assets и ProjectSettings из Basis. Когда вы переносите закрепление, BPM показывает, что в них изменится, и спрашивает, прежде чем что-либо записать."
     },
     {
+      "key": "dialog.newProject.plan.allPackages",
+      "value": "Подключает все пакеты Basis из .basisdev."
+    },
+    {
       "key": "dialog.newProject.plan.gamePackages",
       "value": "Подключает {0} и нужные им пакеты из .basisdev."
     },
@@ -6221,10 +6277,6 @@
     {
       "key": "dialog.newProject.mainBranch",
       "value": "{0} (основная)"
-    },
-    {
-      "key": "installs.status.updateThroughPin",
-      "value": "{0} берёт Basis из bpm-manifest.json. Чтобы обновить его, перенесите закрепление в разделе «Файлы проекта»."
     },
     {
       "key": "installs.status.settingUpProject",
@@ -6991,6 +7043,14 @@
       "value": "Посмотреть файлы"
     },
     {
+      "key": "review.button.copyIssues",
+      "value": "Копировать проблемы"
+    },
+    {
+      "key": "review.button.copiedIssues",
+      "value": "Скопировано"
+    },
+    {
       "key": "review.tooltip.install",
       "value": "Добавить пакет в проект. Unity загрузит его при следующем обновлении проекта."
     },
@@ -7001,6 +7061,10 @@
     {
       "key": "review.tooltip.openFolder",
       "value": "Открыть загруженную копию в файловом менеджере. Unity её ещё не загрузил, поэтому просматривать файлы безопасно."
+    },
+    {
+      "key": "review.tooltip.copyIssues",
+      "value": "Скопировать всё, что нашла эта проверка, вместе с именем, источником и версией пакета, чтобы вставить в отчёт об ошибке или сообщение автору пакета."
     },
     {
       "key": "review.tooltip.error",
@@ -7513,6 +7577,10 @@
     {
       "key": "bpm.tooltip.setupContent",
       "value": "Для контента, созданного с Basis SDK. Когда закрепление переносится, BPM показывает, что изменится в Assets и ProjectSettings, и сначала спрашивает."
+    },
+    {
+      "key": "bpm.setup.packagesAll",
+      "value": "Все пакеты Basis"
     },
     {
       "key": "bpm.setup.packages",
@@ -8631,24 +8699,32 @@
       "value": "Ветка {0} не отслеживает удалённую ветку, поэтому сравнивать не с чем."
     },
     {
-      "key": "installs.row.bpmPinned",
-      "value": "закреплено"
-    },
-    {
-      "key": "installs.row.bpmLabel",
-      "value": "Basis: {0} - {1}"
-    },
-    {
       "key": "installs.tooltip.bpmBranch",
-      "value": "Этот проект берёт Basis из bpm-manifest.json, закреплённый на {0}. Нажмите «Сменить ветку», чтобы перенести закрепление на другую ветку Basis."
+      "value": "Ветка и коммит Basis, которые использует этот проект: {0}. Нажмите «Сменить ветку», чтобы перейти на другую ветку Basis."
+    },
+    {
+      "key": "dialog.branchPicker.subBpmCommit",
+      "value": "Basis на {0}."
+    },
+    {
+      "key": "installs.status.bpmMovedKept",
+      "value": "{0} теперь использует Basis {1} на {2}. Изменённые вами файлы оставлены как есть: {3}."
+    },
+    {
+      "key": "installs.status.bpmSwitchFailed",
+      "value": "Не удалось переключить {0} на эту ветку Basis: {1}"
+    },
+    {
+      "key": "installs.status.bpmSwitching",
+      "value": "Переключение {0} на Basis {1}"
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Переносит закрепление Basis этого проекта на новейший коммит другой ветки Basis. Откроется окно «Файлы проекта» со списком изменений. Сначала закройте Unity."
+      "value": "Переключает этот проект на другую ветку Basis, на её последний коммит. Файлы, которые вы изменили в Assets и ProjectSettings, сохраняются. Сначала закройте Unity."
     },
     {
       "key": "dialog.branchPicker.bpmHint",
-      "value": "Переносит закрепление Basis в bpm-manifest.json на новейший коммит этой ветки, затем восстанавливает пакеты Basis."
+      "value": "Переключает Basis на последний коммит этой ветки."
     },
     {
       "key": "dialog.branchPicker.subBpm",
@@ -8664,7 +8740,7 @@
     },
     {
       "key": "installs.status.bpmMoved",
-      "value": "{0} теперь берёт Basis из {1}, коммит {2}."
+      "value": "{0} теперь использует Basis {1} на {2}."
     },
     {
       "key": "bpm.pin.notPinned",

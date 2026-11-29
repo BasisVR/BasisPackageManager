@@ -11,6 +11,8 @@ public sealed class BasisInstall
     public bool HasUnityProject { get; init; }
     public bool IsBasisCheckout { get; init; }
     public bool TakesBasisFromBpm { get; init; }
+    /// <summary>An avatars, worlds and props project: BPM supplies all of Basis and none of it is edited here.</summary>
+    public bool IsContentProject { get; init; }
     public bool IsBasisProject => IsBasisCheckout || TakesBasisFromBpm;
     public PackageManifest Manifest { get; set; } = new();
 

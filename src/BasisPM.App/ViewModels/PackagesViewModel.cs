@@ -33,6 +33,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     private bool _headlessValidation;
 
     private Catalog _catalog = new();
+    internal Catalog Catalog => _catalog;
     private BasisInstall? _install;
     private string _filter = "";
     private string _githubInput = "";
@@ -61,6 +62,8 @@ public sealed partial class PackagesViewModel : ObservableObject
     // Mount records for the active project (id → folder + original manifest value) so a package row
     // can Open folder / Swap back / Submit PR without re-reading the registry each time.
     private readonly Dictionary<string, MountRecord> _mounts = new(StringComparer.OrdinalIgnoreCase);
+    // Packages BPM mounts from one of the project's checkouts (the Basis checkout of a BPM project): id -> folder.
+    private readonly Dictionary<string, string> _checkoutFolders = new(StringComparer.OrdinalIgnoreCase);
     // Ids whose local working copy has uncommitted changes — a dirty mounted clone, or accidental
     // edits in Library/PackageCache (cache drift). Drives the amber "edited" row; filled in by a
     // background git pass so it stays out of the synchronous list build.
@@ -528,9 +531,10 @@ public sealed partial class PackagesViewModel : ObservableObject
             _embeddedPackages.TryGetValue(v.Name, out var embedded);
             if (_showInstalledOnly && installedVersion is null && !_mountedIds.Contains(v.Name) && embedded is null) continue;
             _mounts.TryGetValue(v.Name, out var rec);
+            var checkoutFolder = _checkoutFolders.GetValueOrDefault(v.Name);
             Available.Add(new PackageRow(v, installedVersion, _unofficialIds.Contains(v.Name),
-                _mountedIds.Contains(v.Name), rec?.FolderPath, _mountEditedIds.Contains(v.Name), rec?.OriginalManifestValue,
-                isEmbedded: embedded is not null, embeddedVersion: embedded?.Version, isIncluded: IsIncluded(v.Name)));
+                _mountedIds.Contains(v.Name) || checkoutFolder is not null, rec?.FolderPath ?? checkoutFolder, _mountEditedIds.Contains(v.Name), rec?.OriginalManifestValue,
+                isEmbedded: embedded is not null, embeddedVersion: embedded?.Version, isIncluded: IsIncluded(v.Name), fromCheckout: checkoutFolder is not null));
             shown.Add(v.Name);
         }
 
@@ -557,9 +561,10 @@ public sealed partial class PackagesViewModel : ObservableObject
                 Url = gitUrl,
             };
             if (!SearchMatches(entry, f)) continue;
-            local.Add(new PackageRow(entry, installedVersion, isUnofficial: false, isMounted: _mountedIds.Contains(id),
-                mountFolder: rec2?.FolderPath, mountedHasEdits: _mountEditedIds.Contains(id), mountOriginalValue: rec2?.OriginalManifestValue,
-                isEmbedded: embedded is not null, embeddedVersion: embedded?.Version, isIncluded: IsIncluded(id)));
+            var checkoutFolder2 = _checkoutFolders.GetValueOrDefault(id);
+            local.Add(new PackageRow(entry, installedVersion, isUnofficial: false, isMounted: _mountedIds.Contains(id) || checkoutFolder2 is not null,
+                mountFolder: rec2?.FolderPath ?? checkoutFolder2, mountedHasEdits: _mountEditedIds.Contains(id), mountOriginalValue: rec2?.OriginalManifestValue,
+                isEmbedded: embedded is not null, embeddedVersion: embedded?.Version, isIncluded: IsIncluded(id), fromCheckout: checkoutFolder2 is not null));
         }
         foreach (var row in local.OrderBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)) Available.Add(row);
 
@@ -589,9 +594,32 @@ public sealed partial class PackagesViewModel : ObservableObject
     // Ids that deserve an Available row despite not being in the catalog: every mounted package, every
     // package embedded in the project, plus any manifest dependency pulled straight from git (or a local
     // file:) — the community packages the former Develop tab let you mount.
+    private void ReadCheckoutFolders(BasisInstall install)
+    {
+        try
+        {
+            var bpm = BpmStore.ReadManifest(install.UnityProjectPath);
+            foreach (var (id, package) in bpm.Packages)
+            {
+                if (!package.Version.StartsWith("checkout:", StringComparison.OrdinalIgnoreCase) || _mounts.ContainsKey(id)
+                    || install.Manifest.Dependencies.GetValueOrDefault(id) is not { } line || !line.StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                _checkoutFolders[id] = Path.GetFullPath(Path.Combine(install.UnityProjectPath, "Packages", line[5..]));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            DiagnosticLog.Write($"Reading the BPM packages of {install.UnityProjectPath}", ex);
+        }
+    }
+
     private IEnumerable<string> SyntheticRowIds()
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in _checkoutFolders.Keys)
+            if (!_catalog.Packages.ContainsKey(id) && seen.Add(id)) yield return id;
         foreach (var id in _mounts.Keys)
             if (!_catalog.Packages.ContainsKey(id) && seen.Add(id)) yield return id;
         foreach (var id in _embeddedPackages.Keys)
@@ -734,6 +762,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     {
         _mountedIds.Clear();
         _mounts.Clear();
+        _checkoutFolders.Clear();
         _embeddedPackages.Clear();
         _shadowedMounts.Clear();
         if (_install is null || !_install.HasUnityProject) { RecomputeInstalledAdvisories(); BuildFacets(); Refilter(); OnPropertyChanged(nameof(GitMissing)); OnPropertyChanged(nameof(CanUpdateAll)); return; }
@@ -746,6 +775,10 @@ public sealed partial class PackagesViewModel : ObservableObject
         {
             _mounts[rec.PackageId] = rec;
             _mountedIds.Add(rec.PackageId);
+        }
+        if (_install.TakesBasisFromBpm)
+        {
+            ReadCheckoutFolders(_install);
         }
 
         foreach (var package in _projectService.ListEmbeddedPackages(_install.UnityProjectPath))
@@ -1184,7 +1217,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                     ? L.Tr("packages.status.installedDefaultBranch", entry.DisplayName, UpmGitUrl.Parse(url)?.Ref ?? "", target.DisplayName)
                     : L.Tr(mounted ? "packages.status.installedCloned" : "packages.status.installed", entry.DisplayName, target.DisplayName);
                 ReportWithServerSide(message, entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => RetryInstall(entry, target));
-                _ = OfferDependenciesAsync(target, entry.Name);
+                OfferDependencies(target, entry.Name);
             }
             RefreshInstalled();
         }
@@ -1264,7 +1297,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                 ReportWithServerSide(L.Tr("packages.status.installedVersion", entry.DisplayName, chosen.Ref ?? L.Tr("packages.status.defaultBranch"), target.DisplayName),
                     entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => InstallVersionAsync(target, entry, chosen));
                 RefreshInstalled();
-                _ = OfferDependenciesAsync(target, entry.Name);
+                OfferDependencies(target, entry.Name);
             }
             catch (ReviewDeclinedException)
             {
@@ -1928,7 +1961,7 @@ public sealed partial class PackageRow : ObservableObject
 {
     public PackageRow(CatalogPackageVersion entry, string? installedVersion, bool isUnofficial = false,
         bool isMounted = false, string? mountFolder = null, bool mountedHasEdits = false, string? mountOriginalValue = null,
-        bool isEmbedded = false, string? embeddedVersion = null, bool isIncluded = false)
+        bool isEmbedded = false, string? embeddedVersion = null, bool isIncluded = false, bool fromCheckout = false)
     {
         Entry = entry;
         InstalledVersion = installedVersion;
@@ -1939,6 +1972,7 @@ public sealed partial class PackageRow : ObservableObject
         MountOriginalValue = mountOriginalValue;
         IsEmbedded = isEmbedded;
         IsIncluded = isIncluded;
+        FromCheckout = fromCheckout;
         EmbeddedVersion = embeddedVersion;
     }
 
@@ -1948,6 +1982,8 @@ public sealed partial class PackageRow : ObservableObject
     public bool IsMounted { get; }
     public bool IsEmbedded { get; }
     public bool IsIncluded { get; }
+    // Mounted by BPM from one of the project's checkouts, so it moves with that checkout and isn't managed per package.
+    public bool FromCheckout { get; }
     public string? EmbeddedVersion { get; }
     // The mounted working-clone folder (Packages/<id> or .basisdev/<id>); null when not mounted.
     public string? MountFolder { get; }
@@ -2012,7 +2048,7 @@ public sealed partial class PackageRow : ObservableObject
     // and goes amber once it has local edits.
     public bool IsAvailableToInstall => !IsInstalled && !IsMounted;
     public bool IsManageable => IsInstalled && !IsMounted && !IsReadOnly;
-    private bool IsReadOnly => IsEmbedded || IsIncluded;
+    private bool IsReadOnly => IsEmbedded || IsIncluded || FromCheckout;
 
     // Install-queue state (set by the VM): a queued/installing row keeps its Install button visible but
     // disabled, relabels it "Queued…" / "Installing…", and shows a progress bar — so pressing Install on

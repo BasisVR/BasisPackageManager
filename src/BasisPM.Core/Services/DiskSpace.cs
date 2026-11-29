@@ -10,6 +10,9 @@ public sealed record DiskSpaceInfo(long FreeBytes, long TotalBytes, string Drive
 /// </summary>
 public static class DiskSpace
 {
+    /// <summary>Free space a new project should have: the Basis clone plus the Unity Library its first open builds.</summary>
+    public const long NewProjectBytes = 10L * 1024 * 1024 * 1024;
+
     public static DiskSpaceInfo? ForPath(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;

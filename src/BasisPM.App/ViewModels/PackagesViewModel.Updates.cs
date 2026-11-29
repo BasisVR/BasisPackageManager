@@ -32,6 +32,7 @@ public sealed partial class PackagesViewModel
     public bool HasPackageUpdates => PackageUpdateCount > 0;
     public string PackageUpdateCountText => PackageUpdateCount.ToString(CultureInfo.InvariantCulture);
     public string UpdateAllLabel => L.Tr("packages.button.updateAllCount", PackageUpdateCount);
+    public string UpdateAllTooltip => L.Tr("packages.tooltip.updateAllCount", PackageUpdateCount, string.Join(", ", _updateInfos.Values.Where(i => i.Available && !IsIncluded(i.PackageId)).Select(i => Available.FirstOrDefault(r => string.Equals(r.Name, i.PackageId, StringComparison.OrdinalIgnoreCase))?.DisplayName ?? i.PackageId))) + "\n\n" + L.Tr("packages.tooltip.updateAll");
 
     public RelayCommand<PackageRow> UpdatePackageCommand => _updatePackageCommand ??= new RelayCommand<PackageRow>(UpdatePackageAsync);
     public RelayCommand<PackageRow> InstallMissingCommand => _installMissingCommand ??= new RelayCommand<PackageRow>(InstallMissingAsync);
@@ -125,6 +126,7 @@ public sealed partial class PackagesViewModel
         OnPropertyChanged(nameof(HasPackageUpdates));
         OnPropertyChanged(nameof(PackageUpdateCountText));
         OnPropertyChanged(nameof(UpdateAllLabel));
+        OnPropertyChanged(nameof(UpdateAllTooltip));
         OnPropertyChanged(nameof(CanUpdateAll));
         OnPropertyChanged(nameof(CanRestoreAll));
         OnPropertyChanged(nameof(RestorableCount));
@@ -216,9 +218,9 @@ public sealed partial class PackagesViewModel
         ReportWithServerSide(message, entry, target, await SyncServerSideAsync(target, entry, installedUrl), retry);
         await ReloadManifestAsync(target);
         NoteInstalled(target, entry);
+        OfferDependencies(target, entry.Name);
         StartVerifyingInstalls();
         RefreshInstalled();
-        _ = OfferDependenciesAsync(target, entry.Name);
     }
 
     private static string LabelOf(PackageUpdateInfo info) =>
