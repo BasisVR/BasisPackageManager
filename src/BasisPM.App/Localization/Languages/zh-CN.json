@@ -6711,6 +6711,14 @@
       "value": "github.com/BasisVR/Basis 上的 Basis {0} 有此项目尚未包含的新提交。单击“获取更新”可在进行任何更改之前查看它们。"
     },
     {
+      "key": "project.notice.basisUpdate",
+      "value": "Basis {0} 有此项目尚未包含的新提交。单击“获取更新”可在进行任何更改之前查看它们。"
+    },
+    {
+      "key": "project.notice.basisUpdateCount",
+      "value": "Basis {0} 有 {1} 个此项目尚未包含的新提交。单击“获取更新”可在进行任何更改之前查看它们。"
+    },
+    {
       "key": "dialog.findProjects.tooltip.project",
       "value": "勾选后，单击“添加所选项”时会添加此项目。已在列表中的项目无法勾选。"
     },

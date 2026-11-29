@@ -88,6 +88,15 @@
                     </StackPanel>
                 </Grid>
 
+                <Border Classes="card" Padding="12,8" Margin="0,-4,0,0" DataContext="{Binding Projects.ActiveRow}" x:DataType="vm:InstallRow"
+                        IsVisible="{Binding ShowsUpdateNotice, FallbackValue=False}">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <PathIcon Width="14" Height="14" Data="{StaticResource IconUpdate}" Margin="0,0,10,0"
+                                  Foreground="{StaticResource BasisActionTextBrush}" VerticalAlignment="Center"/>
+                        <SelectableTextBlock Grid.Column="1" Text="{Binding UpdateNoticeText}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
                 <!-- This project's failed tasks, with Try again, so they don't only show in Settings. -->
                 <ItemsControl DataContext="{Binding Projects.ActiveRow}" x:DataType="vm:InstallRow" ItemsSource="{Binding Problems}" IsVisible="{Binding HasProblems, FallbackValue=False}" Margin="0,-4,0,0">
                     <ItemsControl.ItemTemplate>

@@ -13,8 +13,9 @@ name: Release
 # architecture — installs on it would update onto binaries they can't run.
 #
 # Code signing is optional: releases stay unsigned until it is configured. See RELEASING.md.
-# Running the workflow by hand is a dry run that signs Windows with the SignPath test
-# certificate and keeps the packages as workflow artifacts instead of publishing them.
+# Windows signs with the Certum SimplySign certificate when its secrets are set, otherwise
+# through SignPath. Running the workflow by hand is a dry run that keeps the packages as
+# workflow artifacts instead of publishing them.
 on:
   push:
     tags: [ 'v*' ]
@@ -71,12 +72,19 @@ jobs:
         env:
           SIGNPATH_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
           SIGNPATH_RELEASE_SIGNING: ${{ vars.SIGNPATH_RELEASE_SIGNING }}
+          CERTUM_USERNAME: ${{ secrets.CERTUM_USERNAME }}
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
           MAC_CERT: ${{ secrets.MAC_CERTIFICATE_BASE64 }}
           APPLE_ID_SECRET: ${{ secrets.APPLE_ID }}
         run: |
-          if [ -n "$SIGNPATH_TOKEN" ] && { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$SIGNPATH_RELEASE_SIGNING" = "true" ]; }; then
+          if [ -n "$CERTUM_USERNAME" ] && [ -n "$CERTUM_OTP_URI" ]; then
+            echo "SIGN_WINDOWS_CERTUM=true" >> "$GITHUB_ENV"
+            echo "SIGN_WINDOWS=false" >> "$GITHUB_ENV"
+          elif [ -n "$SIGNPATH_TOKEN" ] && { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$SIGNPATH_RELEASE_SIGNING" = "true" ]; }; then
+            echo "SIGN_WINDOWS_CERTUM=false" >> "$GITHUB_ENV"
             echo "SIGN_WINDOWS=true" >> "$GITHUB_ENV"
           else
+            echo "SIGN_WINDOWS_CERTUM=false" >> "$GITHUB_ENV"
             echo "SIGN_WINDOWS=false" >> "$GITHUB_ENV"
           fi
           if [ -n "$MAC_CERT" ] && [ -n "$APPLE_ID_SECRET" ]; then
@@ -200,18 +208,53 @@ jobs:
             }
           }
 
+      # --- Windows code signing (Certum SimplySign), only when CERTUM_USERNAME and CERTUM_OTP_URI are set ---
+      - name: Connect SimplySign (Windows)
+        if: ${{ matrix.os == 'windows-latest' && env.SIGN_WINDOWS_CERTUM == 'true' }}
+        shell: pwsh
+        env:
+          CERTUM_USERNAME: ${{ secrets.CERTUM_USERNAME }}
+          CERTUM_OTP_URI: ${{ secrets.CERTUM_OTP_URI }}
+          CERTUM_THUMBPRINT: ${{ vars.CERTUM_THUMBPRINT }}
+        run: ./build/certum/Connect-SimplySign.ps1
+
       # --- Pack (per-OS; signs only when the matching signing config above is present) ---
       - name: Pack (Windows)
         if: ${{ matrix.os == 'windows-latest' }}
         shell: bash
         run: |
+          SIGN=()
+          if [ "$SIGN_WINDOWS_CERTUM" = "true" ]; then
+            SIGN=(--signParams "/fd SHA256 /sha1 $CERTUM_THUMBPRINT /tr http://time.certum.pl /td SHA256")
+          fi
           for RID in $TARGETS; do
             if [ "$RID" = "$LEGACY_RID" ]; then CHANNEL="${RID%%-*}"; else CHANNEL="$RID"; fi
             vpk pack -u BasisPackageManager -v "$VERSION" -p "publish/$RID" -e BasisPM.App.exe \
               --runtime "$RID" --channel "$CHANNEL" -o "releases/$RID" \
               --packTitle "Basis Package Manager" --shortcuts StartMenuRoot \
-              --icon src/BasisPM.App/Assets/BasisLogo.ico
+              --icon src/BasisPM.App/Assets/BasisLogo.ico "${SIGN[@]}"
           done
+
+      - name: Verify signatures (Windows, Certum)
+        if: ${{ matrix.os == 'windows-latest' && env.SIGN_WINDOWS_CERTUM == 'true' }}
+        shell: pwsh
+        run: |
+          foreach ($rid in $env:TARGETS -split ' ') {
+            $files = @(Get-ChildItem "releases/$rid" -Filter '*-Setup.exe')
+            $portable = Get-ChildItem "releases/$rid" -Filter '*-Portable.zip' | Select-Object -First 1
+            $unzipped = Join-Path $env:RUNNER_TEMP "verify-$rid"
+            Expand-Archive $portable.FullName $unzipped -Force
+            foreach ($name in ($env:WINDOWS_SIGNED_BINARIES -split ' ') + 'Update.exe') {
+              $files += Get-ChildItem $unzipped -Recurse -Filter $name | Select-Object -First 1
+            }
+            foreach ($file in $files) {
+              $signature = Get-AuthenticodeSignature $file.FullName
+              if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $env:CERTUM_THUMBPRINT) {
+                throw "$rid/$($file.Name) is not signed with the Certum certificate: $($signature.Status)"
+              }
+              Write-Host "$rid/$($file.Name): signed by $($signature.SignerCertificate.Subject)"
+            }
+          }
 
       - name: Stage installers for signing (Windows)
         if: ${{ matrix.os == 'windows-latest' && env.SIGN_WINDOWS == 'true' }}

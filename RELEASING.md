@@ -92,6 +92,37 @@ and releases keep working, just unsigned.
 
 Linux (AppImage) needs no signing for this purpose.
 
+### Windows: Certum SimplySign
+
+Windows releases can be signed with a Certum Open Source Code Signing certificate in the cloud
+(SimplySign). When both secrets below are set, the release workflow uses Certum and skips
+SignPath, for tag builds and manual dry runs alike.
+
+The workflow installs SimplySign Desktop on the runner and logs in with a one-time code generated
+from the SimplySign TOTP seed ([`build/certum/Connect-SimplySign.ps1`](build/certum/Connect-SimplySign.ps1)).
+Then `vpk pack --signParams` signs every unsigned binary, `Update.exe` and the `Setup.exe` with
+signtool, timestamped by `http://time.certum.pl`, and a final step checks the signatures.
+
+| Name | Kind | Holds |
+|---|---|---|
+| `CERTUM_USERNAME` | secret | the SimplySign account e-mail |
+| `CERTUM_OTP_URI` | secret | the full `otpauth://totp/...` URI behind the QR code SimplySign shows when you pair its mobile app |
+| `CERTUM_THUMBPRINT` | variable, optional | the certificate's SHA-1 thumbprint, only needed if the account holds more than one certificate |
+
+```bash
+gh secret set CERTUM_USERNAME --repo BasisVR/BasisPackageManager
+gh secret set CERTUM_OTP_URI --repo BasisVR/BasisPackageManager
+```
+
+The TOTP seed plus the e-mail is enough to sign as you, so keep it only in these secrets. If it
+leaks, re-pair the SimplySign mobile app to issue a new seed. Repeated rejected codes lock the
+Certum account, which is why the login script stops after three attempts. To read the URI,
+decode the pairing QR code with any QR reader instead of scanning it into an authenticator, or
+scan it into both.
+
+The certificate lasts one year and allows 5,000 signatures a month. Renew it before it lapses, or
+tag builds fail at the login step.
+
 ### Windows: SignPath
 
 Windows releases are signed through the free [SignPath Foundation](https://signpath.org/) program

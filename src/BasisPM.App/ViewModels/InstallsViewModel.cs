@@ -610,6 +610,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             return;
         }
         await ReloadRowAsync(row);
+        await RefreshBasisStateAsync(row, allowFetch: false);
         var kept = result.Issues.Count(i => i.Level == BpmIssueLevel.Warning);
         _shell.SetStatus(kept > 0 ? L.Tr("installs.status.bpmMovedKept", row.Name, branch, row.Commit, kept) : L.Tr("installs.status.bpmMoved", row.Name, branch, row.Commit), StatusKind.Success, row.Name, key: key);
     }
@@ -794,16 +795,59 @@ public sealed partial class InstallsViewModel : ObservableObject
         if (_recheckBasis) await CheckBasisUpdatesAsync(manual: false);
     }
 
-    private async Task RefreshBasisStateAsync(InstallRow row, bool allowFetch)
+    public void CheckActiveBasisIfStale()
     {
-        if (row.Install.TakesBasisFromBpm)
+        var row = _activeRow;
+        if (row is null || _checkingBasis || row.IsCheckingBasis || row.BasisUpdateInProgress || _shell.Work.IsBusy(row.RepoRoot))
         {
             return;
         }
+        if (row.BasisCheckedAt is { } checkedAt && DateTimeOffset.UtcNow - checkedAt < ProjectPageRecheck)
+        {
+            return;
+        }
+        _ = RefreshBasisStateAsync(row, allowFetch: true);
+    }
+
+    private static readonly TimeSpan ProjectPageRecheck = TimeSpan.FromMinutes(5);
+
+    private async Task<BasisUpdateCheck?> CheckBpmBasisAsync(InstallRow row)
+    {
+        ApplyBpmPin(row);
+        if (row.BpmCheckout is not { } name || row.BpmBranch is not { Length: > 0 } branch)
+        {
+            return null;
+        }
+        var checkout = BpmStore.ReadManifest(row.UnityProjectPath).Checkouts?.GetValueOrDefault(name);
+        if (checkout is null || checkout.Kind != BpmHeld.Pinned || string.IsNullOrWhiteSpace(checkout.Url))
+        {
+            return null;
+        }
+        var pinned = BpmStore.ReadLock(row.UnityProjectPath).Checkouts?.GetValueOrDefault(name)?.Commit ?? checkout.Commit;
+        var heads = BasisUpdateService.IsSameRepository(checkout.Url, _updates.UpstreamUrl)
+            ? await _updates.GetBasisHeadsAsync()
+            : await _git.ListRemoteHeadsAsync(checkout.Url);
+        if (heads.Count == 0)
+        {
+            return new BasisUpdateCheck(BasisUpdateStatus.Error, branch, null, null, false, $"Couldn't reach {checkout.Url}.");
+        }
+        if (!heads.TryGetValue(branch, out var tip))
+        {
+            return new BasisUpdateCheck(BasisUpdateStatus.Error, branch, null, null, false, $"The Basis branch '{branch}' was not found.");
+        }
+        var current = pinned is { Length: >= 7 } && tip.StartsWith(pinned, StringComparison.OrdinalIgnoreCase);
+        return current
+            ? new BasisUpdateCheck(BasisUpdateStatus.UpToDate, branch, tip, 0, false, BaseSha: tip)
+            : new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, branch, tip, null, false, BaseSha: pinned);
+    }
+
+    private async Task RefreshBasisStateAsync(InstallRow row, bool allowFetch)
+    {
         row.IsCheckingBasis = true;
         try
         {
-            row.ApplyBasisCheck(await _updates.CheckAsync(row.RepoRoot, allowFetch));
+            row.ApplyBasisCheck(row.Install.TakesBasisFromBpm ? await CheckBpmBasisAsync(row) : await _updates.CheckAsync(row.RepoRoot, allowFetch));
+            row.BasisCheckedAt = DateTimeOffset.UtcNow;
         }
         catch (Exception ex)
         {
@@ -1969,6 +2013,8 @@ public sealed class InstallRow : ObservableObject
                 OnPropertyChanged(nameof(TeamHasUpdates));
                 OnPropertyChanged(nameof(TeamPillText));
                 OnPropertyChanged(nameof(HighlightUpdates));
+                OnPropertyChanged(nameof(ShowsUpdateNotice));
+                OnPropertyChanged(nameof(UpdateNoticeText));
             }
         }
     }
@@ -1997,6 +2043,11 @@ public sealed class InstallRow : ObservableObject
     private bool _isCheckingBasis;
 
     public BasisUpdateCheck? BasisCheck => _basisCheck;
+    public DateTimeOffset? BasisCheckedAt { get; set; }
+    public bool ShowsUpdateNotice => BasisUpdateAvailable || (TeamHasUpdates && !BasisUpdateInProgress);
+    public string UpdateNoticeText => !BasisUpdateAvailable ? L.Tr("installs.team.tooltip")
+        : _basisCheck!.Behind is > 1 and var behind ? L.Tr("project.notice.basisUpdateCount", _basisCheck.BasisBranch, behind)
+        : L.Tr("project.notice.basisUpdate", _basisCheck.BasisBranch);
     public bool IsCheckingBasis { get => _isCheckingBasis; set { if (SetField(ref _isCheckingBasis, value)) RaiseBasisState(); } }
     public bool BasisUpdateInProgress => _basisCheck?.InProgress == true;
     public bool BranchSwitchInProgress => BasisUpdateInProgress && _basisCheck!.Operation == BasisOperation.BranchSwitch;
@@ -2060,6 +2111,8 @@ public sealed class InstallRow : ObservableObject
         OnPropertyChanged(nameof(BasisPillTooltip));
         OnPropertyChanged(nameof(UpdateButtonLabel));
         OnPropertyChanged(nameof(UpdateButtonTooltip));
+        OnPropertyChanged(nameof(ShowsUpdateNotice));
+        OnPropertyChanged(nameof(UpdateNoticeText));
     }
 
     public void RefreshName() => OnPropertyChanged(nameof(Name));

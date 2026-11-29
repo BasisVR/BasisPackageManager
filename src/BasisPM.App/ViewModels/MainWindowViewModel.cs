@@ -1028,6 +1028,10 @@ public sealed class MainWindowViewModel : ObservableObject
         ProjectVM.SelectedTab = tab;
         CurrentPage = NavPage.Installs;
         CurrentView = ProjectVM;
+        if (_autoCheckBasisUpdates)
+        {
+            InstallsVM.CheckActiveBasisIfStale();
+        }
     }
 
     /// <summary>Returns to the project list when the project page is showing.</summary>

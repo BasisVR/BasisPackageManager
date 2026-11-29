@@ -6711,6 +6711,14 @@
       "value": "Basis {0} on github.com/BasisVR/Basis has new commits this project doesn't have yet. Click Get updates to review them before anything changes."
     },
     {
+      "key": "project.notice.basisUpdate",
+      "value": "Basis {0} has new commits this project doesn't have yet. Click Get updates to review them before anything changes."
+    },
+    {
+      "key": "project.notice.basisUpdateCount",
+      "value": "Basis {0} has {1} new commits this project doesn't have yet. Click Get updates to review them before anything changes."
+    },
+    {
       "key": "dialog.findProjects.tooltip.project",
       "value": "Tick to add this project when you press Add selected. A project already in your list can't be ticked."
     },

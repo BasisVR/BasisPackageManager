@@ -6711,6 +6711,14 @@
       "value": "Basis {0} auf github.com/BasisVR/Basis hat neue Commits, die dieses Projekt noch nicht hat. Klicke auf „Updates holen“, um sie zu prüfen, bevor sich etwas ändert."
     },
     {
+      "key": "project.notice.basisUpdate",
+      "value": "Basis {0} hat neue Commits, die dieses Projekt noch nicht hat. Klicke auf „Updates holen“, um sie zu prüfen, bevor sich etwas ändert."
+    },
+    {
+      "key": "project.notice.basisUpdateCount",
+      "value": "Basis {0} hat {1} neue Commits, die dieses Projekt noch nicht hat. Klicke auf „Updates holen“, um sie zu prüfen, bevor sich etwas ändert."
+    },
+    {
       "key": "dialog.findProjects.tooltip.project",
       "value": "Hake an, um dieses Projekt hinzuzufügen, wenn du auf „Ausgewählte hinzufügen“ klickst. Ein Projekt, das bereits in deiner Liste ist, kann nicht angehakt werden."
     },

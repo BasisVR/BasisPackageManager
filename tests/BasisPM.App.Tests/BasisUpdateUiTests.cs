@@ -70,6 +70,34 @@ public sealed class BasisUpdateUiTests
     }
 
     [AvaloniaFact]
+    public void Project_page_says_when_basis_or_the_team_has_new_commits()
+    {
+        Localizer.Instance.SetLanguage("en");
+        var row = Row("Game");
+        var raised = new List<string?>();
+        row.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        Assert.False(row.ShowsUpdateNotice);
+
+        row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, "developer", "tip", 12, false));
+        Assert.True(row.ShowsUpdateNotice);
+        Assert.Contains(nameof(InstallRow.ShowsUpdateNotice), raised);
+        Assert.Equal("Basis developer has 12 new commits this project doesn't have yet. Click Get updates to review them before anything changes.", row.UpdateNoticeText);
+
+        row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, "developer", "tip", null, false));
+        Assert.Equal("Basis developer has new commits this project doesn't have yet. Click Get updates to review them before anything changes.", row.UpdateNoticeText);
+
+        row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpToDate, "developer", "tip", 0, false));
+        Assert.False(row.ShowsUpdateNotice);
+
+        row.RemoteBehind = 2;
+        Assert.True(row.ShowsUpdateNotice);
+        Assert.Contains("teammates", row.UpdateNoticeText);
+
+        row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, "developer", "tip", null, true));
+        Assert.False(row.ShowsUpdateNotice);
+    }
+
+    [AvaloniaFact]
     public void Project_card_reflects_each_basis_check_state()
     {
         Localizer.Instance.SetLanguage("en");
