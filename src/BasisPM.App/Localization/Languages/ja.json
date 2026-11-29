@@ -251,6 +251,14 @@
       "value": "Unity {0} はインストールされていません — 追加できるよう Unity Hub を開きました。"
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Unity {0} をインストールしますか?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} には Unity {1} が必要ですが、インストールされていません。今すぐインストールしますか?ダウンロードは数 GB で、完了するとプロジェクトが開きます。"
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "最新バージョンを使用しています。"
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Basis をクローン"
+      "value": "新しいプロジェクト"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "最新"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "まず BasisVR/Basis リポジトリ全体をクローンし、そのプロジェクトに追加パッケージをインストールして管理します。"
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "インストールエラー: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "インストールに失敗しました（終了コード {0}）。"
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "{0} のインストールを Unity Hub で開始しました。"
+      "key": "unity.status.installed",
+      "value": "Unity {0} をインストールしました。"
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "インストールに失敗しました: {0}(終了コード {1})。"
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "この Unity Hub は他のアプリからのエディターのインストールに対応しなくなりました。Unity CLI(docs.unity3d.com/hub/unity-cli)をインストールしてから、もう一度お試しください。"
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "{0} からビルド"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "サーバーは Basis Server/BasisServerConsole/bin/Release/net10.0 にビルドされ、パッケージマネージャー内で実行されます。実行中は、その出力とコマンドラインが下に表示されます。"
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Basis をクローン"
+      "value": "新しいプロジェクト"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Basis をクローン"
+      "value": "新しいプロジェクト"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "サーバー接続の引数を付けて、Steam 経由で Basis Labs を起動します。"
+      "value": "Steam で Basis Labs を開き、そのままこのサーバーに参加します。"
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis の機能"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "独自のメニューがある場合など、このアプリで使わない Basis の部分をオフにします。ここでオフにしない限り、すべてオンです。"
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "設定の既定値"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings がまだ一致していません ({0})。保存すると適用されます。"
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "このバージョンが認識していない Basis の機能です。独自のパッケージからは引き続き読み取れます。"
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "メインメニュー"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Basis のメニュー、そのホットバー、メニューを開くプロンプト。"
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "ネームプレート"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "他のプレイヤーの頭上に表示されるネームプレートとチャットの吹き出し。"
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "読み込みバー"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "コンテンツのダウンロード中に表示されるバー。"
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "参加と退出のメッセージ"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "誰かが参加または退出したときに表示されるメッセージ。"
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "画面上のコントロール"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "スマートフォンやタブレットのタッチ操作。"
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "マイク"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "このプレイヤーの音声。オフにすると誰にも聞こえません。"
     },
     {
       "key": "dialog.setup.tooltip.productName",

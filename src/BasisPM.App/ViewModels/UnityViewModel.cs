@@ -151,7 +151,8 @@ public sealed class UnityViewModel : ObservableObject
         {
             var settings = await _settingsService.LoadAsync();
             var hub = _hubService.FindHubPath(settings.UnityHubPath);
-            HubStatus = hub is null ? L.Tr("unity.status.hubNotDetected") : L.Tr("unity.status.hubPath", hub);
+            var cli = _hubService.FindCliPath();
+            HubStatus = cli is not null ? L.Tr("unity.status.cliPath", cli) : hub is null ? L.Tr("unity.status.hubNotDetected") : L.Tr("unity.status.hubPath", hub);
 
             var list = await _hubService.ListInstalledAsync(settings.UnityHubPath);
             InstalledEditors.Clear();
@@ -161,7 +162,7 @@ public sealed class UnityViewModel : ObservableObject
             // Default the dropdown to the editor the active project needs, else the first installed.
             SelectedEditor = InstalledEditors.FirstOrDefault(e => string.Equals(e.Version, _requiredVersion, StringComparison.OrdinalIgnoreCase))
                              ?? InstalledEditors.FirstOrDefault();
-            if (InstalledEditors.Count == 0 && hub is not null)
+            if (InstalledEditors.Count == 0 && (hub is not null || cli is not null))
                 HubStatus += L.Tr("unity.status.noEditorsInstalled");
 
             if (_allReleases.Count == 0)
@@ -232,10 +233,27 @@ public sealed class UnityViewModel : ObservableObject
         await InstallEditorAsync(SelectedRelease.Release, ModuleOptions.Where(m => m.Selected).Select(m => m.Name).ToList());
     }
 
-    private async Task InstallEditorAsync(UnityRelease release, IReadOnlyList<string> modules)
+    public async Task<bool> InstallRequiredEditorAsync(string version)
+    {
+        if (_allReleases.Count == 0)
+        {
+            await LoadReleasesAsync();
+        }
+        var release = _allReleases.FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase)) ?? new UnityRelease { Version = version };
+        var offered = _allReleases.Contains(release) ? UnityBuildModules.OfferedFor(release, Platform.Current, RuntimeInformation.OSArchitecture) : UnityBuildModules.Fallback(Platform.Current, version);
+        return await InstallEditorAsync(release, UnityBuildModules.Preselected(Platform.Current, offered));
+    }
+
+    public static string InstallFailureText(UnityInstallResult result) =>
+        result.HubNeedsCli ? L.Tr("unity.status.hubNeedsCli")
+        : string.IsNullOrWhiteSpace(result.Error) ? L.Tr("unity.status.installFailed", result.ExitCode)
+        : L.Tr("unity.status.installFailedWhy", result.Error, result.ExitCode);
+
+    private async Task<bool> InstallEditorAsync(UnityRelease release, IReadOnlyList<string> modules)
     {
         var key = "unityeditor|" + release.Version;
         Task Retry() => InstallEditorAsync(release, modules);
+        var installed = false;
         IsBusy = true;
         Guid activity = default;
         try
@@ -244,11 +262,16 @@ public sealed class UnityViewModel : ObservableObject
             _shell.SetStatus(installingText);
             activity = _shell.BeginActivity(installingText);
             var settings = await _settingsService.LoadAsync();
-            var code = await _hubService.InstallEditorAsync(release.Version, release.ShortRevision, modules, settings.UnityHubPath);
-            if (code == 0)
-                _shell.SetStatus(L.Tr("unity.status.installKickedOff", release.Version), StatusKind.Success, null, key: key);
+            var result = await _hubService.InstallEditorAsync(release.Version, release.ShortRevision, modules, settings.UnityHubPath);
+            installed = result.Succeeded;
+            if (installed)
+            {
+                _shell.SetStatus(L.Tr("unity.status.installed", release.Version), StatusKind.Success, null, key: key);
+            }
             else
-                _shell.SetStatus(L.Tr("unity.status.installFailed", code), StatusKind.Error, null, Retry, key);
+            {
+                _shell.SetStatus(InstallFailureText(result), StatusKind.Error, null, Retry, key);
+            }
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -261,6 +284,7 @@ public sealed class UnityViewModel : ObservableObject
             IsBusy = false;
             if (activity != default) _shell.EndActivity(activity);
         }
+        return installed;
     }
 
     private async Task InstallSelectedEditorModulesAsync()
@@ -289,14 +313,14 @@ public sealed class UnityViewModel : ObservableObject
             _shell.SetStatus(installingText);
             activity = _shell.BeginActivity(installingText);
             var settings = await _settingsService.LoadAsync();
-            var code = await _hubService.InstallModulesAsync(version, modules, settings.UnityHubPath, architecture: architecture);
-            if (code == 0)
+            var result = await _hubService.InstallModulesAsync(version, modules, settings.UnityHubPath, architecture: architecture);
+            if (result.Succeeded)
             {
                 _shell.SetStatus(L.Tr("unity.status.modulesInstalled", version), StatusKind.Success, null, key: key);
                 foreach (var m in EditorModuleOptions) m.Selected = false;
             }
             else
-                _shell.SetStatus(L.Tr("unity.status.modulesFailed", code), StatusKind.Error, null, Retry, key);
+                _shell.SetStatus(result.HubNeedsCli ? L.Tr("unity.status.hubNeedsCli") : string.IsNullOrWhiteSpace(result.Error) ? L.Tr("unity.status.modulesFailed", result.ExitCode) : L.Tr("unity.status.installFailedWhy", result.Error, result.ExitCode), StatusKind.Error, null, Retry, key);
             await RefreshAsync();
         }
         catch (Exception ex)

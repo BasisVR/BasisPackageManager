@@ -67,8 +67,12 @@ public static class BasisPackagesStore
     internal static BasisPackageEntry? ToEntry(BpmManifestPackage package, BpmLockPackage? locked)
     {
         var wanted = BpmVersion.Parse(package.Version);
-        if (wanted.Kind != BpmVersionKind.Git || string.IsNullOrWhiteSpace(wanted.Url)) return null;
         var pinned = locked is null ? null : BpmVersion.Parse(locked.Version);
+        if (wanted.Kind == BpmVersionKind.Checkout && pinned is { Kind: BpmVersionKind.Git })
+        {
+            wanted = pinned;
+        }
+        if (wanted.Kind != BpmVersionKind.Git || string.IsNullOrWhiteSpace(wanted.Url)) return null;
         var commit = pinned is { Kind: BpmVersionKind.Git } && BpmVersion.IsCommitHash(pinned.Ref) ? pinned.Ref : null;
         return new BasisPackageEntry
         {

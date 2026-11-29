@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -22,8 +23,29 @@ public partial class CloneBasisWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        FitToScreen();
         NameBox.Focus();
         NameBox.SelectAll();
+    }
+
+    private void FitToScreen()
+    {
+        if ((Screens.ScreenFromWindow(this) ?? Screens.Primary) is not { } screen)
+        {
+            return;
+        }
+        var area = screen.WorkingArea.ToRect(screen.Scaling);
+        var frame = FrameSize ?? ClientSize;
+        var chromeHeight = Math.Max(0, frame.Height - ClientSize.Height);
+        var height = Math.Max(MinHeight, Math.Min(Height, area.Height - chromeHeight));
+        if (height >= Height)
+        {
+            return;
+        }
+        Height = height;
+        var origin = Position.ToPoint(screen.Scaling);
+        var y = Math.Max(area.Y, Math.Min(origin.Y, area.Bottom - height - chromeHeight));
+        Position = PixelPoint.FromPoint(new Point(origin.X, y), screen.Scaling);
     }
 
     private async void OnBrowseLocation(object? sender, RoutedEventArgs e)

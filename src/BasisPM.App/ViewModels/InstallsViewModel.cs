@@ -1647,13 +1647,18 @@ public sealed partial class InstallsViewModel : ObservableObject
     private async Task<NewProjectChoice?> ChooseNewProjectAsync(string location)
     {
         var settings = await _settingsService.LoadAsync();
-        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(location, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync));
-        if (choice is null || choice.UsesBpm)
+        if (settings.NewProjectLocation is { Length: > 0 } remembered && Directory.Exists(remembered))
         {
-            return choice;
+            location = remembered;
         }
-        try { await _settingsService.UpdateAsync(s => s.CloneLeaveOut = choice.LeaveOut.Select(p => p.Id).ToList()); }
-        catch (Exception ex) { DiagnosticLog.Write("Remembering the parts to leave out of new clones", ex); }
+        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(location, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync));
+        if (choice is null)
+        {
+            return null;
+        }
+        var used = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(choice.Folder));
+        try { await _settingsService.UpdateAsync(s => { s.NewProjectLocation = used; if (!choice.UsesBpm) { s.CloneLeaveOut = choice.LeaveOut.Select(p => p.Id).ToList(); } }); }
+        catch (Exception ex) { DiagnosticLog.Write("Remembering where new projects go and the parts to leave out", ex); }
         return choice;
     }
 
@@ -1785,6 +1790,7 @@ public sealed partial class InstallsViewModel : ObservableObject
     {
         Installs.Remove(row);
         SyncPackageProjects();
+        _shell.RefreshBasisUpdateNotice();
         if (_activeRow == row)
         {
             _shell.CloseProject();

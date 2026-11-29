@@ -91,6 +91,9 @@ public sealed class UserSettings
     [JsonPropertyName("dismissedBasisUpdates")]
     public List<string> DismissedBasisUpdates { get; set; } = new();
 
+    [JsonPropertyName("newProjectLocation")]
+    public string? NewProjectLocation { get; set; }
+
     [JsonPropertyName("cloneLeaveOut")]
     public List<string> CloneLeaveOut { get; set; } = new();
 

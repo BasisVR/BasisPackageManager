@@ -307,6 +307,25 @@ namespace BasisPM.Core.Tests
         }
 
         [Fact]
+        public void A_git_dependency_unity_fetches_during_the_compile_is_picked_up_by_a_rescan()
+        {
+            using var project = Simple("com.test.user", "Com.Test.User", "using Thry;\nnamespace User { class U { ThryThing t; } }");
+            project.Manifest(("com.test.user", "file:com.test.user"), ("com.test.thry", "https://example.com/thry.git"));
+            var before = project.Scan();
+            Single(new PackageAnalyzer().Analyze(before, new PackageAnalyzerOptions()), IssueCodes.NamespaceMissing);
+            Assert.False(ProjectCheckService.PackagesChanged(project.Root, before));
+
+            project.File("Library/PackageCache/com.test.thry@abc123/package.json", JsonSerializer.Serialize(new { name = "com.test.thry", version = "1.0.0" }));
+            project.Asmdef("Library/PackageCache/com.test.thry@abc123/Editor", "Thry");
+            project.File("Library/PackageCache/com.test.thry@abc123/Editor/Thing.cs", "namespace Thry { public class ThryThing { } }");
+
+            Assert.True(ProjectCheckService.PackagesChanged(project.Root, before));
+            var after = project.Scan();
+            Assert.False(ProjectCheckService.PackagesChanged(project.Root, after));
+            None(new PackageAnalyzer().Analyze(after, new PackageAnalyzerOptions()), IssueCodes.NamespaceMissing);
+        }
+
+        [Fact]
         public void Conditional_and_static_usings_are_not_checked()
         {
             using var project = Simple("com.test.user", "Com.Test.User", "#if SOMETHING\nusing Not.There;\n#endif\nusing static Also.Not.There;\nnamespace User { class U { } }");

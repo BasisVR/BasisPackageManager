@@ -102,7 +102,7 @@ public sealed class ProjectSetupViewModel : ObservableObject
         var features = _loaded.Features ?? new Dictionary<string, bool>();
         foreach (var key in BasisConfigService.KnownFeatures.Keys.Concat(features.Keys.Where(k => !BasisConfigService.KnownFeatures.ContainsKey(k))))
         {
-            var row = new SetupFeatureRow(key, FeatureLabel(key), FeatureDetail(key), !features.TryGetValue(key, out var on) || on, features.ContainsKey(key));
+            var row = new SetupFeatureRow(key, FeatureLabel(key), !features.TryGetValue(key, out var on) || on, features.ContainsKey(key));
             row.PropertyChanged += OnRowChanged;
             Features.Add(row);
         }
@@ -213,8 +213,6 @@ public sealed class ProjectSetupViewModel : ObservableObject
 
     private static string FeatureLabel(string key) => L.Tr("dialog.setup.feature." + key) is var text && text != "dialog.setup.feature." + key ? text : key;
 
-    private static string FeatureDetail(string key) => L.Tr("dialog.setup.featureDetail." + key) is var text && text != "dialog.setup.featureDetail." + key ? text : L.Tr("dialog.setup.featureCustom");
-
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static readonly JsonSerializerOptions BasisConfigJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true };
@@ -224,18 +222,16 @@ public sealed class SetupFeatureRow : ObservableObject
 {
     private bool _isOn;
 
-    public SetupFeatureRow(string key, string label, string detail, bool isOn, bool wasListed)
+    public SetupFeatureRow(string key, string label, bool isOn, bool wasListed)
     {
         Key = key;
         Label = label;
-        Detail = detail;
         _isOn = isOn;
         WasListed = wasListed;
     }
 
     public string Key { get; }
     public string Label { get; }
-    public string Detail { get; }
     public bool WasListed { get; set; }
     public bool IsOn { get => _isOn; set => SetField(ref _isOn, value); }
 }

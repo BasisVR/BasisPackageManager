@@ -25,6 +25,7 @@ public sealed record BpmPackageInfo(string Id, string Folder, string? Version, I
 {
     public IReadOnlyDictionary<string, string> UnityNeeds { get; init; } = new Dictionary<string, string>();
     public IReadOnlySet<string> AssemblyNeeds { get; init; } = new HashSet<string>();
+    public string? GitSource { get; init; }
 }
 
 public enum BpmTemplateChangeKind { Add, Update, Delete, Conflict, Skip }
@@ -87,6 +88,19 @@ public sealed class BpmService
         issues.AddRange(SharedBranchIssues(manifest));
 
         var defaultCheckout = DefaultCheckout(manifest);
+        if (defaultCheckout is not null && indexes.GetValueOrDefault(defaultCheckout) is { } defaultIndex)
+        {
+            var lines = ReadManifestLines(projectPath);
+            foreach (var info in defaultIndex.Values.Where(i => i.GitSource is not null && !manifest.Packages.ContainsKey(i.Id)).OrderBy(i => i.Id, StringComparer.Ordinal))
+            {
+                if (lines.GetValueOrDefault(info.Id) is not { } line || !string.Equals(line.Trim(), info.GitSource, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                manifest.Packages[info.Id] = new BpmManifestPackage { Version = "checkout:" + defaultCheckout };
+                done.Add($"{info.Id} comes from {defaultCheckout}'s manifest, so {defaultCheckout} provides it now.");
+            }
+        }
         var queue = new Queue<(string Id, string Version, int Depth, string? NeededBy)>();
         foreach (var (id, package) in manifest.Packages)
         {
@@ -183,6 +197,16 @@ public sealed class BpmService
                 if (!indexes.TryGetValue(wanted.Value, out var index))
                     return (previous, null, new(BpmIssueLevel.Error, id, $"{id} comes from checkout {wanted.Value}, which couldn't be read."));
                 if (!index.TryGetValue(id, out var info)) return (null, null, new(BpmIssueLevel.Error, id, $"Checkout {wanted.Value} has no package called {id}."));
+                if (info.GitSource is { } gitSource)
+                {
+                    var earlier = previous is null ? null : new BpmLockPackage { Version = previous.Version, Requested = gitSource, PackageVersion = previous.PackageVersion, Dependencies = previous.Dependencies };
+                    var (gitEntry, gitInfo, gitProblem) = await ResolvePackageAsync(projectPath, id, gitSource, listed, earlier, indexes, catalog, refresh, ct).ConfigureAwait(false);
+                    if (gitEntry is not null)
+                    {
+                        gitEntry.Requested = version;
+                    }
+                    return (gitEntry, gitInfo, gitProblem);
+                }
                 return (new BpmLockPackage { Version = "checkout:" + wanted.Value, Requested = version, Folder = info.Folder, PackageVersion = info.Version, ForkOf = Blank(listed?.ForkOf) }, info, null);
             case BpmVersionKind.Git:
             {
@@ -1098,7 +1122,7 @@ public sealed class BpmService
                 Held = "working-tree",
                 Repository = Blank(upstream.Repository) ?? defaultName,
                 Packages = upstream.Packages,
-                Sparse = ids.Select(i => index[i].Folder).Order(StringComparer.Ordinal).ToList(),
+                Sparse = ids.Select(i => index[i].Folder).Where(f => f.Length > 0).Order(StringComparer.Ordinal).ToList(),
             };
         }
 
@@ -1384,6 +1408,32 @@ public sealed class BpmService
         return index;
     }
 
+    private static Dictionary<string, string> ReadManifestLines(string projectPath)
+    {
+        var lines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var path = Path.Combine(projectPath, "Packages", "manifest.json");
+        try
+        {
+            if (!File.Exists(path))
+            {
+                return lines;
+            }
+            using var document = JsonDocument.Parse(File.ReadAllText(path), JsonRead);
+            if (document.RootElement.TryGetProperty("dependencies", out var deps) && deps.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var p in deps.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.String))
+                {
+                    lines[p.Name] = p.Value.GetString()!;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            DiagnosticLog.Write($"Reading {path}", ex);
+        }
+        return lines;
+    }
+
     private static void AddTarballs(Dictionary<string, BpmPackageInfo> index, string? manifestText, string packagesFolder, IReadOnlySet<string> present)
     {
         if (string.IsNullOrWhiteSpace(manifestText)) return;
@@ -1394,6 +1444,11 @@ public sealed class BpmService
             foreach (var p in deps.EnumerateObject())
             {
                 if (index.ContainsKey(p.Name) || p.Value.ValueKind != JsonValueKind.String || p.Value.GetString() is not { } value) continue;
+                if (BpmVersion.Parse(value) is { Kind: BpmVersionKind.Git })
+                {
+                    index[p.Name] = new BpmPackageInfo(p.Name, "", null, new Dictionary<string, string>(), new Dictionary<string, string>()) { GitSource = value.Trim() };
+                    continue;
+                }
                 if (!value.StartsWith("file:", StringComparison.OrdinalIgnoreCase) || !value.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase)) continue;
                 var file = value[5..];
                 if (file.Contains('/') || file.Contains(Path.DirectorySeparatorChar) || !present.Contains(file)) continue;

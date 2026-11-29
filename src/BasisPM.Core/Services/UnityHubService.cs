@@ -96,6 +96,14 @@ public sealed partial class UnityHubService
 
     private async Task<IReadOnlyList<InstalledEditor>> ListFromHubAsync(string? hubOverride, CancellationToken ct)
     {
+        if (FindCliPath() is { } cli)
+        {
+            var (cliCode, cliOut, _) = await RunAsync(cli, new[] { "editors", "--installed", "--no-banner", "--no-color", "--non-interactive", "--json" }, ct).ConfigureAwait(false);
+            if (cliCode == 0 && ParseCliEditors(cliOut) is { Count: > 0 } fromCli)
+            {
+                return fromCli;
+            }
+        }
         var hub = FindHubPath(hubOverride);
         if (hub is null || !HeadlessAvailable) return Array.Empty<InstalledEditor>();
 
@@ -158,10 +166,150 @@ public sealed partial class UnityHubService
         return AppLauncher.LaunchGuiApp(hub);
     }
 
-    public async Task<int> InstallEditorAsync(string version, string changeset, IEnumerable<string>? modules, string? hubOverride = null, CancellationToken ct = default)
+    public static IReadOnlyList<string> CliCandidates(OSPlatform os, string home, string localAppData, string? cliHome = null)
     {
+        var list = new List<string>();
+        if (!string.IsNullOrWhiteSpace(cliHome))
+        {
+            list.Add(Path.Combine(cliHome, "bin", os == OSPlatform.Windows ? "unity.exe" : "unity"));
+        }
+        if (os == OSPlatform.Windows)
+        {
+            if (localAppData.Length > 0)
+            {
+                list.Add(Path.Combine(localAppData, "Unity", "bin", "unity.exe"));
+            }
+            return list;
+        }
+        var user = home.TrimEnd('/');
+        if (user.Length > 0)
+        {
+            list.AddRange(os == OSPlatform.OSX ? new[] { user + "/.unity/bin/unity", user + "/.local/bin/unity" } : new[] { user + "/.local/bin/unity", user + "/.unity/bin/unity" });
+        }
+        list.AddRange(os == OSPlatform.OSX ? new[] { "/opt/homebrew/bin/unity", "/usr/local/bin/unity" } : new[] { "/usr/bin/unity", "/usr/local/bin/unity" });
+        return list;
+    }
+
+    public static bool LooksLikeEditorFolder(string executable)
+    {
+        var target = executable;
+        try
+        {
+            if (new FileInfo(executable).ResolveLinkTarget(true) is { } resolved)
+            {
+                target = resolved.FullName;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write("Resolving the Unity CLI link", ex); }
+        return Path.GetDirectoryName(target) is { } dir && (Directory.Exists(Path.Combine(dir, "Data")) || string.Equals(Path.GetFileName(dir), "Editor", StringComparison.OrdinalIgnoreCase));
+    }
+
+    public string? FindCliPath()
+    {
+        var candidates = CliCandidates(Platform.Current, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetEnvironmentVariable("UNITY_CLI_HOME"));
+        if (candidates.FirstOrDefault(c => ExecutableFinder.IsRunnableFile(c) && !LooksLikeEditorFolder(c)) is { } known)
+        {
+            return known;
+        }
+        return ExecutableFinder.Locate("unity") is { } onPath && !LooksLikeEditorFolder(onPath) ? onPath : null;
+    }
+
+    public bool CanInstallEditors(string? hubOverride = null) => FindCliPath() is not null || (FindHubPath(hubOverride) is not null && HeadlessAvailable);
+
+    public static List<string> CliInstallArguments(string version, string? changeset, IEnumerable<string>? modules, string architecture)
+    {
+        var args = new List<string> { "install", version };
+        if (!string.IsNullOrWhiteSpace(changeset))
+        {
+            args.Add("--changeset");
+            args.Add(changeset);
+        }
+        args.AddRange(new[] { "--architecture", architecture });
+        var any = false;
+        foreach (var m in modules ?? Array.Empty<string>())
+        {
+            args.Add("--module");
+            args.Add(m);
+            any = true;
+        }
+        if (any)
+        {
+            args.Add("--child-modules");
+        }
+        args.AddRange(CliQuietArguments);
+        return args;
+    }
+
+    public static List<string> CliInstallModulesArguments(string version, IEnumerable<string> modules, string architecture)
+    {
+        var args = new List<string> { "install-modules", "--editor-version", version, "--architecture", architecture };
+        foreach (var m in modules)
+        {
+            args.Add("--module");
+            args.Add(m);
+        }
+        args.Add("--child-modules");
+        args.AddRange(CliQuietArguments);
+        return args;
+    }
+
+    private static readonly string[] CliQuietArguments = { "--accept-eula", "--non-interactive", "--no-banner", "--no-color", "--json" };
+
+    public static string? ParseCliError(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("errors", out var errors) || errors.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+            var messages = errors.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null).Where(m => !string.IsNullOrWhiteSpace(m)).ToList();
+            return messages.Count > 0 ? string.Join(" ", messages) : null;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    public static IReadOnlyList<InstalledEditor> ParseCliEditors(string json)
+    {
+        var list = new List<InstalledEditor>();
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+            {
+                return list;
+            }
+            foreach (var e in data.EnumerateArray())
+            {
+                if (e.ValueKind != JsonValueKind.Object || Text(e, "version") is not { Length: > 0 } version || Text(e, "location") is not { Length: > 0 } location)
+                {
+                    continue;
+                }
+                list.Add(new InstalledEditor { Version = version, Path = location, Architecture = Text(e, "architecture") });
+            }
+        }
+        catch (JsonException) { }
+        return list;
+
+        static string? Text(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+    }
+
+    public static bool HubWantsCli(string output) => output.Contains("no longer runs these headless commands", StringComparison.OrdinalIgnoreCase);
+
+    public static string? LastErrorLine(string stdout, string stderr) => LastLine(stderr) ?? LastLine(stdout);
+
+    private static string? LastLine(string text) => text.Split(['\n', '\r'],StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).LastOrDefault(l => l.Length > 0);
+
+    public async Task<UnityInstallResult> InstallEditorAsync(string version, string? changeset, IEnumerable<string>? modules, string? hubOverride = null, CancellationToken ct = default)
+    {
+        if (FindCliPath() is { } cli)
+        {
+            return await RunCliAsync(cli, CliInstallArguments(version, changeset, modules, UnityEditorLocator.NativeArchitecture), ct).ConfigureAwait(false);
+        }
         var hub = RunnableHub(hubOverride);
-        var args = HubArguments(Platform.Current, "install", "--version", version, "--changeset", changeset);
+        var args = HubArguments(Platform.Current, "install", "--version", version, "--changeset", changeset ?? "");
         if (Platform.Current == OSPlatform.OSX) args.AddRange(new[] { "-a", UnityEditorLocator.NativeArchitecture });
         if (modules is not null)
         {
@@ -173,12 +321,15 @@ public sealed partial class UnityHubService
         }
         if (args.Contains("-m")) args.Add("--childModules");
 
-        var (code, _, _) = await RunAsync(hub, args, ct).ConfigureAwait(false);
-        return code;
+        return await RunHubInstallAsync(hub, args, ct).ConfigureAwait(false);
     }
 
-    public async Task<int> InstallModulesAsync(string version, IEnumerable<string> modules, string? hubOverride = null, CancellationToken ct = default, string? architecture = null)
+    public async Task<UnityInstallResult> InstallModulesAsync(string version, IEnumerable<string> modules, string? hubOverride = null, CancellationToken ct = default, string? architecture = null)
     {
+        if (FindCliPath() is { } cli)
+        {
+            return await RunCliAsync(cli, CliInstallModulesArguments(version, modules, architecture ?? UnityEditorLocator.NativeArchitecture), ct).ConfigureAwait(false);
+        }
         var hub = RunnableHub(hubOverride);
         var args = HubArguments(Platform.Current, "install-modules", "--version", version);
         if (Platform.Current == OSPlatform.OSX) args.AddRange(new[] { "-a", architecture ?? UnityEditorLocator.NativeArchitecture });
@@ -189,13 +340,34 @@ public sealed partial class UnityHubService
         }
         args.Add("--childModules");
 
-        var (code, _, _) = await RunAsync(hub, args, ct).ConfigureAwait(false);
-        return code;
+        return await RunHubInstallAsync(hub, args, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<UnityInstallResult> RunCliAsync(string cli, List<string> args, CancellationToken ct)
+    {
+        var (code, stdout, stderr) = await RunAsync(cli, args, ct).ConfigureAwait(false);
+        if (code == 0)
+        {
+            return new UnityInstallResult(0, null, false);
+        }
+        DiagnosticLog.Write($"Unity CLI {string.Join(" ", args)} exited with {code}", new InvalidOperationException(stdout + stderr));
+        return new UnityInstallResult(code, ParseCliError(stdout) ?? LastErrorLine(stdout, stderr), false);
+    }
+
+    private static async Task<UnityInstallResult> RunHubInstallAsync(string hub, List<string> args, CancellationToken ct)
+    {
+        var (code, stdout, stderr) = await RunAsync(hub, args, ct).ConfigureAwait(false);
+        if (code == 0)
+        {
+            return new UnityInstallResult(0, null, false);
+        }
+        DiagnosticLog.Write($"Unity Hub {string.Join(" ", args)} exited with {code}", new InvalidOperationException(stdout + stderr));
+        return HubWantsCli(stdout + stderr) ? new UnityInstallResult(code, null, true) : new UnityInstallResult(code, LastErrorLine(stdout, stderr), false);
     }
 
     private string RunnableHub(string? hubOverride)
     {
-        var hub = FindHubPath(hubOverride) ?? throw new InvalidOperationException("Unity Hub not found.");
+        var hub = FindHubPath(hubOverride) ?? throw new InvalidOperationException("Neither the Unity CLI nor Unity Hub was found.");
         if (!HeadlessAvailable) throw new InvalidOperationException("Unity Hub needs a desktop session on Linux. Run this from your desktop, or start it with xvfb-run.");
         return hub;
     }
@@ -242,4 +414,9 @@ public sealed partial class UnityHubService
 
     [GeneratedRegex(@"^(?<ver>\S+)\s*(?:\((?<arch>[^)]+)\))?\s*,?\s*installed at\s+(?<path>.+)$")]
     private static partial Regex HubLineRegex();
+}
+
+public sealed record UnityInstallResult(int ExitCode, string? Error, bool HubNeedsCli)
+{
+    public bool Succeeded => ExitCode == 0;
 }

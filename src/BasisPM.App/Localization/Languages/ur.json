@@ -251,6 +251,14 @@
       "value": "Unity {0} انسٹال نہیں ہے — Unity Hub کھول دیا تاکہ آپ اسے شامل کر سکیں۔"
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Unity {0} انسٹال کریں؟"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} کو Unity {1} درکار ہے، جو انسٹال نہیں ہے۔ ابھی انسٹال کریں؟ ڈاؤن لوڈ کئی GB کا ہے، اور مکمل ہونے پر پروجیکٹ کھل جائے گا۔"
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "آپ تازہ ترین ورژن پر ہیں۔"
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Basis کلون کریں"
+      "value": "نیا پروجیکٹ"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "تازہ ترین"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "پہلے مکمل BasisVR/Basis ریپوزٹری کلون کریں، پھر اس پروجیکٹ کے لیے اضافی پیکجز انسٹال اور منظم کریں۔"
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "انسٹال خرابی: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "انسٹال ناکام (exit code {0})۔"
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "{0} کے لیے Unity Hub کے ذریعے انسٹال شروع کر دیا گیا۔"
+      "key": "unity.status.installed",
+      "value": "Unity {0} انسٹال ہو گیا ہے۔"
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "انسٹال ناکام رہا: {0} (ایگزٹ کوڈ {1})۔"
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "یہ Unity Hub اب دوسری ایپس کے لیے ایڈیٹر انسٹال نہیں کرتا۔ Unity CLI (docs.unity3d.com/hub/unity-cli) انسٹال کریں، پھر دوبارہ کوشش کریں۔"
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "{0} سے بلڈ شدہ"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "سرور Basis Server/BasisServerConsole/bin/Release/net10.0 میں بلڈ ہوتا ہے اور پیکج مینیجر کے اندر چلتا ہے۔ چلنے کے دوران اس کی آؤٹ پٹ اور ایک کمانڈ لائن نیچے ظاہر ہوتی ہیں۔"
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Basis کلون کریں"
+      "value": "نیا پروجیکٹ"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Basis کلون کریں"
+      "value": "نیا پروجیکٹ"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "سرور کنکشن آرگیومنٹ کے ساتھ Steam کے ذریعے Basis Labs لانچ کرتا ہے۔"
+      "value": "Steam کے ذریعے Basis Labs کھولتا ہے اور آپ کو سیدھا اس سرور سے جوڑ دیتا ہے۔"
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis فیچرز"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Basis کے وہ حصے بند کریں جو یہ ایپ استعمال نہیں کرتی، مثلاً جب اس کا اپنا مینو ہو۔ جب تک آپ یہاں بند نہ کریں، سب کچھ آن رہتا ہے۔"
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "ترتیبات کی ڈیفالٹ قدریں"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings ابھی میل نہیں کھاتیں ({0})۔ لاگو کرنے کے لیے محفوظ کریں۔"
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "یہ کوئی ایسا Basis فیچر نہیں جسے یہ ورژن جانتا ہو۔ آپ کا اپنا پیکج پھر بھی اسے پڑھ سکتا ہے۔"
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "مین مینو"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Basis مینو، اس کا ہاٹ بار اور وہ پرامپٹس جو اسے کھولتے ہیں۔"
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "نیم پلیٹس"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "دوسرے کھلاڑیوں کے اوپر نیم پلیٹس اور چیٹ ببلز۔"
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "لوڈنگ بار"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "مواد ڈاؤن لوڈ ہوتے وقت دکھایا جانے والا بار۔"
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "شامل ہونے اور جانے کے پیغامات"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "جب کوئی شامل ہو یا چلا جائے تو دکھایا جانے والا پیغام۔"
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "آن اسکرین کنٹرولز"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "فونز اور ٹیبلٹس پر ٹچ کنٹرولز۔"
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "مائیکروفون"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "اس کھلاڑی کی آواز۔ بند ہونے پر کوئی انہیں نہیں سنتا۔"
     },
     {
       "key": "dialog.setup.tooltip.productName",

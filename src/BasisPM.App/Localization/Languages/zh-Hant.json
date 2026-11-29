@@ -251,6 +251,14 @@
       "value": "尚未安裝 Unity {0} — 已開啟 Unity Hub 讓你新增它。"
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "安裝 Unity {0}?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} 需要 Unity {1},但尚未安裝。要立即安裝嗎?下載大小為數 GB,完成後會開啟專案。"
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "你目前使用的是最新版本。"
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "複製 Basis"
+      "value": "新增專案"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "已是最新"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "請先複製完整的 BasisVR/Basis 儲存庫，然後為該專案安裝並管理其他套件。"
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub：{0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI：{0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "安裝錯誤：{0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "安裝失敗（結束碼 {0}）。"
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "已透過 Unity Hub 開始安裝 {0}。"
+      "key": "unity.status.installed",
+      "value": "Unity {0} 已安裝。"
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "安裝失敗:{0}(結束代碼 {1})。"
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "此 Unity Hub 不再為其他應用程式安裝編輯器。請安裝 Unity CLI(docs.unity3d.com/hub/unity-cli)後再試一次。"
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "建置來源：{0}"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "伺服器會建置到 Basis Server/BasisServerConsole/bin/Release/net10.0，並在套件管理器內執行。執行期間，其輸出與命令列會顯示在下方。"
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "複製 Basis"
+      "value": "新增專案"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "複製 Basis"
+      "value": "新增專案"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "透過 Steam 啟動 Basis Labs，並附帶伺服器連線參數。"
+      "value": "透過 Steam 開啟 Basis Labs，並直接加入此伺服器。"
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis 功能"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "關閉此應用程式用不到的 Basis 部分，例如它有自己的選單時。除非你在這裡關閉，否則所有功能都會開啟。"
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "設定預設值"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings 尚不相符（{0}）。儲存即可套用。"
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "不是此版本已知的 Basis 功能。你自己的套件仍可讀取它。"
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "主選單"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Basis 選單、它的快捷列，以及開啟它的提示。"
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "名牌"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "其他玩家頭上的名牌與聊天泡泡。"
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "載入列"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "下載內容時顯示的進度列。"
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "加入與離開訊息"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "有人加入或離開時顯示的訊息。"
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "螢幕控制項"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "手機與平板電腦上的觸控控制項。"
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "麥克風"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "此玩家的語音。關閉後，沒有人聽得到他們。"
     },
     {
       "key": "dialog.setup.tooltip.productName",

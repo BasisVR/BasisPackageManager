@@ -41,6 +41,16 @@ public sealed class ProjectCheckService
 
     public PackageCheckStore Store => _store;
 
+    // Unity resolves git and registry packages into Library/PackageCache during the compile, so a scan taken
+    // before it can miss a dependency that was only just added to the manifest.
+    public static bool PackagesChanged(string project, ProjectInventory inventory)
+    {
+        static string Key(ProjectPackageRef p) => p.Id + "|" + Path.TrimEndingDirectorySeparator(p.Root);
+        var before = inventory.Packages.Where(p => p.Ref.Id != UnityPackageMap.AssetsId).Select(p => Key(p.Ref)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var after = UnityPackageMap.List(project, includeAssets: false).Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return !before.SetEquals(after);
+    }
+
     public async Task<ProjectCheckReport> RunAsync(ProjectCheckRequest request, Action<string>? progress = null, CancellationToken ct = default)
     {
         var started = DateTimeOffset.UtcNow;
@@ -57,7 +67,8 @@ public sealed class ProjectCheckService
         progress?.Invoke("Looking for conflicts between packages…");
         var editor = UnityCompileCheckService.EditorExecutable(UnityCompileCheckService.FindEditor(request.Editors, unity)?.Path);
         var inventory = await _analyzer.ScanProjectAsync(project, EditorFolder(editor), ct).ConfigureAwait(false);
-        var issues = _analyzer.Analyze(inventory, new PackageAnalyzerOptions { Focus = focus, Installable = request.Installable }).ToList();
+        var analyzerOptions = new PackageAnalyzerOptions { Focus = focus, Installable = request.Installable };
+        var issues = _analyzer.Analyze(inventory, analyzerOptions).ToList();
 
         CompileCheckResult? compile = null;
         List<AppliedApiUpgrade>? upgrades = null;
@@ -75,6 +86,12 @@ public sealed class ProjectCheckService
             compile = await _compiler.RunAsync(compileRequest, progress, ct).ConfigureAwait(false);
             if (request.UpgradeApis && compile.Status == CompileCheckStatus.Failed)
                 (compile, upgrades) = await UpgradeApisAsync(compileRequest, compile, project, unity, progress, ct).ConfigureAwait(false);
+            if (compile.Status is CompileCheckStatus.Passed or CompileCheckStatus.Failed or CompileCheckStatus.PackagesFailed && PackagesChanged(project, inventory))
+            {
+                progress?.Invoke("Unity fetched packages, looking for conflicts again…");
+                inventory = await _analyzer.ScanProjectAsync(project, EditorFolder(editor), ct).ConfigureAwait(false);
+                issues = _analyzer.Analyze(inventory, analyzerOptions).ToList();
+            }
             issues.AddRange(ToIssues(compile, focus));
         }
         ct.ThrowIfCancellationRequested();

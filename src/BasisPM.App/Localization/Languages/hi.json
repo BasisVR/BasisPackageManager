@@ -251,6 +251,14 @@
       "value": "Unity {0} इंस्टॉल नहीं है — Unity Hub खोल दिया गया ताकि आप इसे जोड़ सकें।"
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Unity {0} इंस्टॉल करें?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} को Unity {1} चाहिए, जो इंस्टॉल नहीं है। अभी इंस्टॉल करें? डाउनलोड कई GB का है, और पूरा होने पर प्रोजेक्ट खुल जाएगा।"
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "आप नवीनतम संस्करण पर हैं।"
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Basis क्लोन करें"
+      "value": "नया प्रोजेक्ट"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "अद्यतित"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "पहले पूरी BasisVR/Basis रिपॉज़िटरी क्लोन करें, फिर उस प्रोजेक्ट के लिए अतिरिक्त पैकेज इंस्टॉल और प्रबंधित करें।"
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "इंस्टॉल त्रुटि: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "इंस्टॉल विफल (एग्ज़िट कोड {0})।"
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "{0} के लिए Unity Hub के माध्यम से इंस्टॉल शुरू किया गया।"
+      "key": "unity.status.installed",
+      "value": "Unity {0} इंस्टॉल हो गया है।"
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "इंस्टॉल विफल रहा: {0} (एग्ज़िट कोड {1})।"
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "यह Unity Hub अब दूसरे ऐप्स के लिए एडिटर इंस्टॉल नहीं करता। Unity CLI (docs.unity3d.com/hub/unity-cli) इंस्टॉल करें, फिर दोबारा कोशिश करें।"
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "{0} से बिल्ड किया गया"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "सर्वर Basis Server/BasisServerConsole/bin/Release/net10.0 में बिल्ड होता है और पैकेज प्रबंधक के अंदर चलता है। इसके चलते समय, इसका आउटपुट और एक कमांड लाइन नीचे दिखाई देते हैं।"
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Basis क्लोन करें"
+      "value": "नया प्रोजेक्ट"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Basis क्लोन करें"
+      "value": "नया प्रोजेक्ट"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "सर्वर कनेक्शन आर्ग्युमेंट के साथ Steam के माध्यम से Basis Labs शुरू करता है।"
+      "value": "Steam के ज़रिए Basis Labs खोलता है और आपको सीधे इस सर्वर से जोड़ देता है।"
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis फ़ीचर"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Basis के जो हिस्से यह ऐप इस्तेमाल नहीं करता, उन्हें बंद करें, जैसे जब इसका अपना मेनू हो। जब तक आप यहाँ बंद न करें, सब कुछ चालू रहता है।"
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "सेटिंग्स के डिफ़ॉल्ट मान"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings अभी मेल नहीं खाता ({0})। लागू करने के लिए सहेजें।"
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "यह ऐसा Basis फ़ीचर नहीं है जिसे यह संस्करण जानता हो। आपका अपना पैकेज फिर भी इसे पढ़ सकता है।"
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "मुख्य मेनू"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Basis मेनू, उसका हॉटबार और उसे खोलने वाले प्रॉम्प्ट।"
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "नेमप्लेट"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "दूसरे खिलाड़ियों के ऊपर नेमप्लेट और चैट बबल।"
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "लोडिंग बार"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "कंटेंट डाउनलोड होते समय दिखने वाला बार।"
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "आने और जाने के संदेश"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "किसी के आने या जाने पर दिखने वाला संदेश।"
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "ऑन-स्क्रीन कंट्रोल"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "फ़ोन और टैबलेट पर टच कंट्रोल।"
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "माइक्रोफ़ोन"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "इस खिलाड़ी की आवाज़। बंद होने पर कोई उन्हें नहीं सुनता।"
     },
     {
       "key": "dialog.setup.tooltip.productName",

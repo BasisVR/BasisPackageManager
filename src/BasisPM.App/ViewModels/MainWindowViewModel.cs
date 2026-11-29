@@ -843,7 +843,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Opens an install's Unity project in the matching editor (or Unity Hub if that version isn't installed).</summary>
-    public async Task OpenProjectInUnityAsync(BasisInstall install)
+    public async Task OpenProjectInUnityAsync(BasisInstall install, bool offerInstall = true)
     {
         if (install is null || !install.HasUnityProject) { SetStatus(L.Tr("shell.status.noUnityProject"), StatusKind.Error); return; }
         SetStatus(L.Tr("shell.status.openingInUnity", install.DisplayName));
@@ -855,6 +855,21 @@ public sealed class MainWindowViewModel : ObservableObject
             {
                 SetStatus(L.Tr("shell.status.openedInUnity", install.DisplayName, install.UnityVersion), StatusKind.Success);
                 await InstallsVM.MarkOpenedAsync(install);
+                return;
+            }
+            if (offerInstall && UnityVersion.TryParse(install.UnityVersion, out _) && _hubService.CanInstallEditors(settings.UnityHubPath))
+            {
+                if (!await BasisPM.App.Services.Dialogs.ConfirmAsync(L.Tr("shell.dialog.installUnityTitle", install.UnityVersion), L.Tr("shell.dialog.installUnityMessage", install.DisplayName, install.UnityVersion)))
+                {
+                    SetStatus(L.Tr("shell.status.unityNotInstalled", install.UnityVersion), StatusKind.Info);
+                    return;
+                }
+                UnityVM.SetRequiredVersion(install.UnityVersion);
+                CurrentPage = NavPage.Unity;
+                if (await UnityVM.InstallRequiredEditorAsync(install.UnityVersion))
+                {
+                    await OpenProjectInUnityAsync(install, false);
+                }
                 return;
             }
             if (_hubService.OpenHub(settings.UnityHubPath))

@@ -251,6 +251,14 @@
       "value": "Unity {0} не установлен — открыт Unity Hub, чтобы вы могли его добавить."
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Установить Unity {0}?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "Для {0} нужен Unity {1}, но он не установлен. Установить сейчас? Загрузка занимает несколько ГБ, а после неё откроется проект."
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "У вас установлена последняя версия."
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Клонировать Basis"
+      "value": "Новый проект"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "актуально"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "Сначала клонируйте полный репозиторий BasisVR/Basis, а затем устанавливайте дополнительные пакеты для этого проекта и управляйте ими."
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "Ошибка установки: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "Установка не удалась (код выхода {0})."
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "Установка {0} запущена через Unity Hub."
+      "key": "unity.status.installed",
+      "value": "Unity {0} установлен."
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "Не удалось установить: {0} (код выхода {1})."
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "Этот Unity Hub больше не устанавливает редакторы для других приложений. Установите Unity CLI (docs.unity3d.com/hub/unity-cli) и повторите попытку."
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "Собирается из {0}"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "Сервер собирается в Basis Server/BasisServerConsole/bin/Release/net10.0 и работает внутри менеджера пакетов. Пока он работает, ниже отображаются его вывод и командная строка."
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Клонировать Basis"
+      "value": "Новый проект"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Клонировать Basis"
+      "value": "Новый проект"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "Запускает Basis Labs через Steam с аргументом подключения к серверу."
+      "value": "Открывает Basis Labs через Steam и сразу подключает вас к этому серверу."
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Функции Basis"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Отключите части Basis, которые это приложение не использует, например если у него своё меню. Всё включено, пока вы не отключите это здесь."
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "Настройки по умолчанию"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings пока не совпадает ({0}). Сохраните, чтобы применить."
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "Эта версия не знает такой функции Basis. Ваш собственный пакет всё равно может её прочитать."
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "Главное меню"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Меню Basis, его панель быстрого доступа и подсказки, которые его открывают."
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "Таблички с именами"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "Таблички с именами и облачка чата над другими игроками."
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "Полоса загрузки"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "Полоса, которая показывается во время загрузки контента."
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "Сообщения о входе и выходе"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "Сообщение, которое показывается, когда кто-то входит или выходит."
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "Экранное управление"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "Сенсорное управление на телефонах и планшетах."
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "Микрофон"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "Голос этого игрока. Если выключено, его никто не слышит."
     },
     {
       "key": "dialog.setup.tooltip.productName",

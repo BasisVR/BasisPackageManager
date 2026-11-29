@@ -251,6 +251,14 @@
       "value": "Unity {0} n'est pas installé — Unity Hub a été ouvert pour que vous puissiez l'ajouter."
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Installer Unity {0} ?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} a besoin de Unity {1}, qui n'est pas installé. L'installer maintenant ? Le téléchargement fait plusieurs Go, et le projet s'ouvrira une fois terminé."
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "Vous disposez de la dernière version."
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Cloner Basis"
+      "value": "Nouveau projet"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "à jour"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "Clonez d'abord le dépôt BasisVR/Basis complet, puis installez et gérez des paquets supplémentaires pour ce projet."
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub : {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI : {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "Erreur d'installation : {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "Échec de l'installation (code de sortie {0})."
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "Installation lancée via Unity Hub pour {0}."
+      "key": "unity.status.installed",
+      "value": "Unity {0} est installé."
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "Échec de l'installation : {0} (code de sortie {1})."
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "Ce Unity Hub n'installe plus d'éditeurs pour d'autres applications. Installez la Unity CLI (docs.unity3d.com/hub/unity-cli), puis réessayez."
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "Compilé à partir de {0}"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "Le serveur est compilé dans Basis Server/BasisServerConsole/bin/Release/net10.0 et s'exécute dans le gestionnaire de paquets. Pendant son exécution, sa sortie et une ligne de commande apparaissent ci-dessous."
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Cloner Basis"
+      "value": "Nouveau projet"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Cloner Basis"
+      "value": "Nouveau projet"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "Lance Basis Labs via Steam avec l'argument de connexion au serveur."
+      "value": "Ouvre Basis Labs via Steam et vous connecte directement à ce serveur."
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Fonctionnalités Basis"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Désactivez les parties de Basis que cette app n'utilise pas, par exemple si elle a son propre menu. Tout est activé sauf ce que vous désactivez ici."
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "Valeurs par défaut des paramètres"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings ne correspond pas encore ({0}). Enregistrez pour l'appliquer."
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "Fonctionnalité Basis inconnue de cette version. Un paquet à vous peut quand même la lire."
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "Menu principal"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Le menu Basis, sa barre rapide et les invites qui l'ouvrent."
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "Plaques de nom"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "Plaques de nom et bulles de discussion au-dessus des autres joueurs."
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "Barre de chargement"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "La barre affichée pendant le téléchargement du contenu."
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "Messages d'arrivée et de départ"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "Le message affiché quand quelqu'un arrive ou part."
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "Commandes à l'écran"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "Les commandes tactiles sur téléphones et tablettes."
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "Microphone"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "La voix de ce joueur. Désactivé, personne ne l'entend."
     },
     {
       "key": "dialog.setup.tooltip.productName",

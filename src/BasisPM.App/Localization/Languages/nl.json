@@ -251,6 +251,14 @@
       "value": "Unity {0} is niet geïnstalleerd — Unity Hub is geopend zodat je het kunt toevoegen."
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Unity {0} installeren?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} heeft Unity {1} nodig, maar dat is niet geïnstalleerd. Nu installeren? De download is enkele GB en het project opent zodra het klaar is."
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "Je hebt de nieuwste versie."
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Basis klonen"
+      "value": "Nieuw project"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "up-to-date"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "Kloon eerst de volledige BasisVR/Basis-repository en installeer en beheer daarna extra pakketten voor dat project."
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "Installatiefout: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "Installatie mislukt (afsluitcode {0})."
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "Installatie gestart via Unity Hub voor {0}."
+      "key": "unity.status.installed",
+      "value": "Unity {0} is geïnstalleerd."
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "Installatie mislukt: {0} (afsluitcode {1})."
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "Deze Unity Hub installeert geen editors meer voor andere apps. Installeer de Unity CLI (docs.unity3d.com/hub/unity-cli) en probeer het opnieuw."
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "Gebouwd vanuit {0}"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "De server wordt gebouwd in Basis Server/BasisServerConsole/bin/Release/net10.0 en draait binnen Basis Package Manager. Terwijl hij draait, verschijnen de uitvoer en een opdrachtregel hieronder."
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Basis klonen"
+      "value": "Nieuw project"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Basis klonen"
+      "value": "Nieuw project"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "Start Basis Labs via Steam met het argument voor de serververbinding."
+      "value": "Opent Basis Labs via Steam en verbindt je meteen met deze server."
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis-functies"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Zet de onderdelen van Basis uit die deze app niet gebruikt, bijvoorbeeld als de app een eigen menu heeft. Alles staat aan, tenzij je het hier uitzet."
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "Standaardinstellingen"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings komt nog niet overeen ({0}). Sla op om het toe te passen."
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "Geen Basis-functie die deze versie kent. Een eigen pakket kan hem nog steeds lezen."
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "Hoofdmenu"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Het Basis-menu, de snelbalk en de meldingen die het openen."
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "Naambordjes"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "Naambordjes en chatballonnen boven andere spelers."
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "Laadbalk"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "De balk die wordt getoond terwijl content wordt gedownload."
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "Meldingen bij komen en gaan"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "De melding die wordt getoond als iemand binnenkomt of vertrekt."
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "Bediening op het scherm"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "De aanraakbediening op telefoons en tablets."
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "Microfoon"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "De stem van deze speler. Als dit uit staat, hoort niemand hem."
     },
     {
       "key": "dialog.setup.tooltip.productName",

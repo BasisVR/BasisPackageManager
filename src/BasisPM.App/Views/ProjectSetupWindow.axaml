@@ -109,17 +109,13 @@
 
                 <StackPanel Spacing="8">
                     <TextBlock Text="{loc:Tr dialog.setup.featuresHeading}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{loc:Tr dialog.setup.featuresIntro}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
                     <Border Classes="card" Padding="0" ClipToBounds="True">
                         <ItemsControl ItemsSource="{Binding Features}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SetupFeatureRow">
                                     <Border Padding="14,8" BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="0,0,0,1">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{Binding Detail}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
-                                            </StackPanel>
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                             <ToggleSwitch Grid.Column="1" Margin="12,0,0,0" IsChecked="{Binding IsOn}" OnContent="" OffContent=""
                                                           VerticalAlignment="Center" ToolTip.Tip="{loc:Tr dialog.setup.tooltip.feature}"/>
                                         </Grid>

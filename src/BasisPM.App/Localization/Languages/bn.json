@@ -251,6 +251,14 @@
       "value": "Unity {0} ইনস্টল করা নেই — আপনি যাতে এটি যোগ করতে পারেন সেজন্য Unity Hub খোলা হয়েছে।"
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Unity {0} ইনস্টল করবেন?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0}-এর জন্য Unity {1} প্রয়োজন, যা ইনস্টল করা নেই। এখনই ইনস্টল করবেন? ডাউনলোড কয়েক GB, শেষ হলে প্রজেক্টটি খুলবে।"
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "আপনি সর্বশেষ সংস্করণে আছেন।"
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Basis ক্লোন করুন"
+      "value": "নতুন প্রকল্প"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "হালনাগাদ"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "প্রথমে সম্পূর্ণ BasisVR/Basis রিপোজিটরি ক্লোন করুন, তারপর সেই প্রকল্পের জন্য অতিরিক্ত প্যাকেজ ইনস্টল ও পরিচালনা করুন।"
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "ইনস্টল ত্রুটি: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "ইনস্টল ব্যর্থ হয়েছে (exit code {0})।"
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "{0}-এর জন্য Unity Hub-এর মাধ্যমে ইনস্টল শুরু হয়েছে।"
+      "key": "unity.status.installed",
+      "value": "Unity {0} ইনস্টল করা হয়েছে।"
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "ইনস্টল ব্যর্থ হয়েছে: {0} (এক্সিট কোড {1})।"
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "এই Unity Hub আর অন্য অ্যাপের জন্য এডিটর ইনস্টল করে না। Unity CLI (docs.unity3d.com/hub/unity-cli) ইনস্টল করুন, তারপর আবার চেষ্টা করুন।"
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "{0} থেকে বিল্ড হয়"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "সার্ভারটি Basis Server/BasisServerConsole/bin/Release/net10.0-এ বিল্ড হয় এবং প্যাকেজ ম্যানেজারের ভেতরেই চলে। এটি চলার সময় এর আউটপুট এবং একটি কমান্ড লাইন নিচে দেখা যায়।"
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Basis ক্লোন করুন"
+      "value": "নতুন প্রকল্প"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Basis ক্লোন করুন"
+      "value": "নতুন প্রকল্প"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "সার্ভার সংযোগের আর্গুমেন্টসহ Steam-এর মাধ্যমে Basis Labs চালু করে।"
+      "value": "Steam-এর মাধ্যমে Basis Labs খোলে এবং আপনাকে সরাসরি এই সার্ভারে যুক্ত করে।"
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis ফিচার"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Basis-এর যে অংশগুলো এই অ্যাপ ব্যবহার করে না সেগুলো বন্ধ করুন, যেমন যখন এর নিজস্ব মেনু থাকে। এখানে বন্ধ না করলে সবকিছু চালু থাকে।"
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "সেটিংসের ডিফল্ট মান"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings এখনও মেলেনি ({0})। প্রয়োগ করতে সংরক্ষণ করুন।"
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "এই সংস্করণের জানা কোনো Basis ফিচার নয়। আপনার নিজের কোনো প্যাকেজ তবুও এটি পড়তে পারে।"
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "প্রধান মেনু"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "Basis মেনু, এর হটবার এবং যে প্রম্পটগুলো এটি খোলে।"
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "নামফলক"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "অন্য খেলোয়াড়দের উপরে নামফলক ও চ্যাট বাবল।"
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "লোডিং বার"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "কনটেন্ট ডাউনলোডের সময় দেখানো বার।"
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "যোগদান ও প্রস্থানের বার্তা"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "কেউ যোগ দিলে বা চলে গেলে দেখানো বার্তা।"
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "স্ক্রিনের নিয়ন্ত্রণ"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "ফোন ও ট্যাবলেটে টাচ নিয়ন্ত্রণ।"
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "মাইক্রোফোন"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "এই খেলোয়াড়ের কণ্ঠ। বন্ধ থাকলে কেউ তাদের শুনতে পায় না।"
     },
     {
       "key": "dialog.setup.tooltip.productName",

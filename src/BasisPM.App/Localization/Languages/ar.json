@@ -251,6 +251,14 @@
       "value": "Unity {0} غير مثبّت — تم فتح Unity Hub لتتمكن من إضافته."
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "تثبيت Unity {0}؟"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "يحتاج {0} إلى Unity {1}، وهو غير مثبّت. هل تريد تثبيته الآن؟ حجم التنزيل عدة غيغابايت، وسيُفتح المشروع عند الانتهاء."
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "أنت على أحدث إصدار."
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "استنساخ Basis"
+      "value": "مشروع جديد"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "محدّث"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "استنسخ مستودع BasisVR/Basis الكامل أولًا، ثم ثبّت حزمًا إضافية لذلك المشروع وأدِرها."
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "خطأ في التثبيت: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "فشل التثبيت (رمز الخروج {0})."
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "بدأ التثبيت عبر Unity Hub لـ {0}."
+      "key": "unity.status.installed",
+      "value": "تم تثبيت Unity {0}."
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "فشل التثبيت: {0} (رمز الخروج {1})."
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "لم يعد Unity Hub هذا يثبّت المحررات للتطبيقات الأخرى. ثبّت Unity CLI (docs.unity3d.com/hub/unity-cli) ثم حاول مرة أخرى."
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "مبنية من {0}"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "يُبنى الخادم في Basis Server/BasisServerConsole/bin/Release/net10.0 ويعمل داخل مدير الحزم. وأثناء تشغيله، تظهر مخرجاته وسطر أوامر أدناه."
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "استنساخ Basis"
+      "value": "مشروع جديد"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "استنساخ Basis"
+      "value": "مشروع جديد"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "يشغّل Basis Labs عبر Steam مع وسيطة الاتصال بالخادم."
+      "value": "يفتح Basis Labs عبر Steam وينضم إلى هذا الخادم تلقائيًا."
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "ميزات Basis"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "أوقف أجزاء Basis التي لا يستخدمها هذا التطبيق، مثلًا عندما تكون له قائمته الخاصة. كل شيء مفعّل ما لم توقفه هنا."
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "القيم الافتراضية للإعدادات"
     },
@@ -8239,56 +8247,28 @@
       "value": "لا يتطابق ProjectSettings بعد ({0}). احفظ لتطبيقه."
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "ليست ميزة من ميزات Basis التي يعرفها هذا الإصدار. لا يزال بإمكان حزمة خاصة بك قراءتها."
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "القائمة الرئيسية"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "قائمة Basis وشريطها السريع والتنبيهات التي تفتحها."
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "لافتات الأسماء"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "لافتات الأسماء وفقاعات الدردشة فوق اللاعبين الآخرين."
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "شريط التحميل"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "الشريط الذي يظهر أثناء تنزيل المحتوى."
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "رسائل الانضمام والمغادرة"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "الرسالة التي تظهر عندما ينضم أحد أو يغادر."
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "عناصر التحكم على الشاشة"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "عناصر التحكم باللمس على الهواتف والأجهزة اللوحية."
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "الميكروفون"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "صوت هذا اللاعب. عند إيقافه لا يسمعه أحد."
     },
     {
       "key": "dialog.setup.tooltip.productName",

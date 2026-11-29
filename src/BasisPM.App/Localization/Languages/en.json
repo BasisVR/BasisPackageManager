@@ -251,6 +251,14 @@
       "value": "Unity {0} isn't installed — opened Unity Hub so you can add it."
     },
     {
+      "key": "shell.dialog.installUnityTitle",
+      "value": "Install Unity {0}?"
+    },
+    {
+      "key": "shell.dialog.installUnityMessage",
+      "value": "{0} needs Unity {1}, which isn't installed. Install it now? It's a download of several GB, and the project opens once it's done."
+    },
+    {
       "key": "shell.status.upToDate",
       "value": "You're on the latest version."
     },
@@ -1272,7 +1280,7 @@
     },
     {
       "key": "installs.button.newProject",
-      "value": "Clone Basis"
+      "value": "New Project"
     },
     {
       "key": "installs.button.open",
@@ -1361,10 +1369,6 @@
     {
       "key": "installs.git.upToDate",
       "value": "up to date"
-    },
-    {
-      "key": "installs.hero.subtitle",
-      "value": "Clone the complete BasisVR/Basis repository first, then install and manage additional packages for that project."
     },
     {
       "key": "installs.hero.tagline",
@@ -2059,6 +2063,10 @@
       "value": "Unity Hub: {0}"
     },
     {
+      "key": "unity.status.cliPath",
+      "value": "Unity CLI: {0}"
+    },
+    {
       "key": "unity.status.installError",
       "value": "Install error: {0}"
     },
@@ -2067,8 +2075,16 @@
       "value": "Install failed (exit code {0})."
     },
     {
-      "key": "unity.status.installKickedOff",
-      "value": "Install kicked off via Unity Hub for {0}."
+      "key": "unity.status.installed",
+      "value": "Unity {0} is installed."
+    },
+    {
+      "key": "unity.status.installFailedWhy",
+      "value": "Install failed: {0} (exit code {1})."
+    },
+    {
+      "key": "unity.status.hubNeedsCli",
+      "value": "This Unity Hub no longer installs editors for other apps. Install the Unity CLI (docs.unity3d.com/hub/unity-cli), then try again."
     },
     {
       "key": "unity.status.installing",
@@ -3945,10 +3961,6 @@
     {
       "key": "server.packages.builtFrom",
       "value": "Built from {0}"
-    },
-    {
-      "key": "server.runtime.intro",
-      "value": "The server is built into Basis Server/BasisServerConsole/bin/Release/net10.0 and runs inside the package manager. While it runs, its output and a command line appear below."
     },
     {
       "key": "server.button.run",
@@ -6024,11 +6036,11 @@
     },
     {
       "key": "dialog.cloneBasis.title",
-      "value": "Clone Basis"
+      "value": "New Project"
     },
     {
       "key": "dialog.cloneBasis.heading",
-      "value": "Clone Basis"
+      "value": "New Project"
     },
     {
       "key": "dialog.cloneBasis.intro",
@@ -6396,7 +6408,7 @@
     },
     {
       "key": "server.client.body",
-      "value": "Launches Basis Labs through Steam with the server connection argument."
+      "value": "Opens Basis Labs through Steam and joins this server for you."
     },
     {
       "key": "server.client.host",
@@ -8179,10 +8191,6 @@
       "value": "Basis features"
     },
     {
-      "key": "dialog.setup.featuresIntro",
-      "value": "Turn off the parts of Basis this app doesn't use, for example when it has its own menu. Everything is on unless you turn it off here."
-    },
-    {
       "key": "dialog.setup.settingsHeading",
       "value": "Setting defaults"
     },
@@ -8239,56 +8247,28 @@
       "value": "ProjectSettings doesn't match yet ({0}). Save to apply it."
     },
     {
-      "key": "dialog.setup.featureCustom",
-      "value": "Not a Basis feature this version knows. A package of your own can still read it."
-    },
-    {
       "key": "dialog.setup.feature.mainMenu",
       "value": "Main menu"
-    },
-    {
-      "key": "dialog.setup.featureDetail.mainMenu",
-      "value": "The Basis menu, its hotbar and the prompts that open it."
     },
     {
       "key": "dialog.setup.feature.nameplates",
       "value": "Nameplates"
     },
     {
-      "key": "dialog.setup.featureDetail.nameplates",
-      "value": "Nameplates and chat bubbles over other players."
-    },
-    {
       "key": "dialog.setup.feature.loadingBar",
       "value": "Loading bar"
-    },
-    {
-      "key": "dialog.setup.featureDetail.loadingBar",
-      "value": "The bar shown while content downloads."
     },
     {
       "key": "dialog.setup.feature.joinLeaveMessages",
       "value": "Join and leave messages"
     },
     {
-      "key": "dialog.setup.featureDetail.joinLeaveMessages",
-      "value": "The message shown when someone joins or leaves."
-    },
-    {
       "key": "dialog.setup.feature.onScreenControls",
       "value": "On-screen controls"
     },
     {
-      "key": "dialog.setup.featureDetail.onScreenControls",
-      "value": "The touch controls on phones and tablets."
-    },
-    {
       "key": "dialog.setup.feature.microphone",
       "value": "Microphone"
-    },
-    {
-      "key": "dialog.setup.featureDetail.microphone",
-      "value": "Voice from this player. When off, nobody hears them."
     },
     {
       "key": "dialog.setup.tooltip.productName",
