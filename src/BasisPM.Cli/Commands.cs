@@ -228,7 +228,7 @@ internal sealed partial class ConsoleApplication
             Summary = "Install registry packages and their dependencies",
             Usage = new[] { "install-package <package-id>... [--version <ref>] [--no-deps] [--yes]" },
             Details = "Each package is cloned into the project as an editable working copy, pinned to its newest stable release that works with the project's Unity and Basis, "
-                + "and its registry dependencies are added to manifest.json. Packages its package.json needs (dependencies, vpmDependencies or gitDependencies) that the project "
+                + "and the registry packages it depends on are installed first, the same way. Packages its package.json needs (dependencies, vpmDependencies or gitDependencies) that the project "
                 + "doesn't have are installed after it unless you pass --no-deps. Without git it becomes a manifest dependency instead. Installing a package that is already there "
                 + "moves its working copy to the newest release, or to the --version you name, in place: your edits are kept when they don't clash. Packages that ship with Basis are skipped. A package from a catalog you added, or a version the Basis registry hasn't checked, is "
                 + "checked for risky code and shown to you before Unity can load it. Packages the registry has pulled are refused.",

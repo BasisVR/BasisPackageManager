@@ -232,9 +232,11 @@ internal sealed partial class ConsoleApplication
         if (failed > 0) _exitCode = 1;
     }
 
-    private async Task<bool> InstallCatalogPackageAsync(BasisInstall install, Catalog catalog, CatalogPackageVersion entry, string? version, bool assumeYes, ShippedPackages shipped)
+    private async Task<bool> InstallCatalogPackageAsync(BasisInstall install, Catalog catalog, CatalogPackageVersion entry, string? version, bool assumeYes, ShippedPackages shipped, HashSet<string>? installing = null)
     {
         await RefuseAdvisedAsync(entry.Name, entry.Url, entry.DisplayName);
+        installing ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        installing.Add(entry.Name);
         if (shipped.IsIncluded(entry.Name))
         {
             Out.Success($"{entry.DisplayName} ships with Basis, so it's already in {install.DisplayName}.");
@@ -255,15 +257,23 @@ internal sealed partial class ConsoleApplication
         if (!resolution.Resolved.TryGetValue(entry.Name, out var main) && string.IsNullOrWhiteSpace(entry.Url) && !SemVer.TryParse(entry.Version, out _))
             throw new InvalidOperationException($"{entry.DisplayName} has neither a version nor a repository to install from.");
         var (url, latest) = await InstallUrlAsync(entry, main, version, current);
+        foreach (var (name, resolved) in resolution.Resolved)
+        {
+            if (name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase) || installing.Contains(name)) continue;
+            await RefuseAdvisedAsync(name, resolved.Url, resolved.DisplayName);
+        }
         var added = 0;
         foreach (var (name, resolved) in resolution.Resolved)
         {
-            if (name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name)) continue;
-            await RefuseAdvisedAsync(name, resolved.Url, resolved.DisplayName);
-            install.Manifest.Dependencies[name] = PackageTrust.PinnedUrl(resolved) ?? resolved.Version;
-            added++;
+            await ReloadManifestAsync(install);
+            if (name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase) || installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name)) continue;
+            Out.Say(new Span($"{entry.DisplayName} needs {resolved.DisplayName}; installing it first.", Tone.Dim));
+            if (await InstallCatalogPackageAsync(install, catalog, resolved, null, assumeYes, shipped, installing))
+            {
+                added++;
+            }
         }
-        if (added > 0) await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, install.Manifest);
+        await ReloadManifestAsync(install);
 
         var dependencyNote = added > 0 ? $" with {Plural(added, "dependency", "dependencies")}" : "";
         if (string.IsNullOrWhiteSpace(url))
@@ -477,8 +487,17 @@ internal sealed partial class ConsoleApplication
         var added = 0;
         if (package.Dependencies is { Count: > 0 } dependencies)
         {
-            added = AddCatalogDependencies(install, catalog, dependencies.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value)), shipped);
-            if (added > 0) await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, install.Manifest);
+            var installing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
+            foreach (var (name, resolved) in new DependencyResolver(_catalogs).Resolve(catalog, dependencies.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value))).Resolved)
+            {
+                await ReloadManifestAsync(install);
+                if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name)) continue;
+                if (await InstallCatalogPackageAsync(install, catalog, resolved, null, assumeYes, shipped, installing))
+                {
+                    added++;
+                }
+            }
+            await ReloadManifestAsync(install);
         }
         Out.Success($"{(existed ? "Updated" : "Added")} {label} ({manifestUrl}) as an editable working copy{(added > 0 ? $" and {Plural(added, "registry dependency", "registry dependencies")}" : "")}.");
         if (!noDeps) await InstallMissingDependenciesAsync(install, catalog, id, assumeYes, shipped, 0);

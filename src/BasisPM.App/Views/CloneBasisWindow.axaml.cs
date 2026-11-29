@@ -12,6 +12,21 @@ public partial class CloneBasisWindow : Window
 {
     public CloneBasisWindow() => InitializeComponent();
 
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is CloneBasisViewModel model)
+        {
+            model.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName is nameof(CloneBasisViewModel.OnChoose) or nameof(CloneBasisViewModel.OnReview))
+                {
+                    Footer.InvalidateMeasure();
+                }
+            };
+        }
+    }
+
     private void OnCreate(object? sender, RoutedEventArgs e)
     {
         if (DataContext is CloneBasisViewModel { CanCreate: true } model)

@@ -1161,11 +1161,31 @@ public sealed partial class PackagesViewModel : ObservableObject
         }
     }
 
-    private async Task InstallCuratedAsync(BasisInstall target, CatalogPackageVersion entry)
+    private async Task<int> InstallCatalogDependenciesAsync(BasisInstall target, string dependent, IEnumerable<(string Name, string Range)> requested, HashSet<string> installing)
+    {
+        var added = 0;
+        foreach (var (name, ver) in new DependencyResolver(_catalogService).Resolve(_catalog, requested).Resolved)
+        {
+            if (string.Equals(name, dependent, StringComparison.OrdinalIgnoreCase) || installing.Contains(name) || target.Manifest.Dependencies.ContainsKey(name) || IsPackagePresentInSource(target, name))
+            {
+                continue;
+            }
+            await InstallCuratedAsync(target, ver, installing);
+            await ReloadManifestAsync(target);
+            NoteInstalled(target, ver);
+            added++;
+        }
+        return added;
+    }
+
+    private async Task InstallCuratedAsync(BasisInstall target, CatalogPackageVersion entry, HashSet<string>? installing = null)
     {
         if (target is null || !target.HasUnityProject) return;
         if (RefuseAdvised(target, entry.Name, entry.Url, entry.DisplayName)) return;
+        installing ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        installing.Add(entry.Name);
 
+        var wasBusy = IsBusy;
         IsBusy = true;
         try
         {
@@ -1190,15 +1210,15 @@ public sealed partial class PackagesViewModel : ObservableObject
             }
 
             if (result.Resolved.Values.FirstOrDefault(v => !string.Equals(v.Name, entry.Name, StringComparison.OrdinalIgnoreCase) && RefuseAdvised(target, v.Name, v.Url, v.DisplayName)) is not null) return;
-            // Add every registry dependency (but NOT the requested package itself — it's cloned below);
-            // anything not in the catalog (e.g. com.unity.*) is left for Unity to resolve at import.
-            foreach (var (name, ver) in result.Resolved)
-                if (!string.Equals(name, entry.Name, StringComparison.OrdinalIgnoreCase) && !target.Manifest.Dependencies.ContainsKey(name) && !IsPackagePresentInSource(target, name))
-                    target.Manifest.Dependencies[name] = PackageTrust.PinnedUrl(ver) ?? ver.Version;
-            await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
+            // Registry dependencies install first, exactly as their own Install button would (cloned into
+            // .basisdev/); anything not in the catalog (e.g. com.unity.*) is left for Unity to resolve at import.
+            if (SemVer.TryParse(entry.Version, out _))
+            {
+                await InstallCatalogDependenciesAsync(target, entry.Name, new[] { (entry.Name, $"^{entry.Version}") }, installing);
+            }
 
             // Install the requested package by cloning its repo into .basisdev/ (an editable mount),
-            // pinned to its latest published release. Its registry deps stay as manifest git URLs.
+            // pinned to its latest published release.
             var latest = mainVer?.Url is { } mainUrl ? await ResolveInstallUrlAsync(target, entry, mainUrl) : null;
             var url = latest ?? mainVer?.Url ?? entry.Url;
             if (string.IsNullOrWhiteSpace(url))
@@ -1232,7 +1252,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             SetStatus(L.Tr("packages.status.installError", ex.Message), StatusKind.Error, target.DisplayName,
                 ex is NotAPackageException ? null : () => RetryInstall(entry, target), QueueKey(target, entry.Name));
         }
-        finally { IsBusy = false; }
+        finally { IsBusy = wasBusy; }
     }
 
     /// <summary>Opens the version picker for a package and installs the chosen release/tag/branch.</summary>
@@ -1287,7 +1307,7 @@ public sealed partial class PackagesViewModel : ObservableObject
 
                 var versionUrl = loc.ToManifestUrl(chosen.Ref, loc.Path);
                 await ReloadManifestAsync(target);
-                AddCatalogDependencies(target, new[] { (entry.Name, "*") });   // pull in its registry deps too
+                await InstallCatalogDependenciesAsync(target, entry.Name, new[] { (entry.Name, "*") }, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entry.Name });
                 target.Manifest.Dependencies.Remove(entry.Name);              // cloned below, not added as a git-URL dep
                 await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
 
@@ -1393,10 +1413,10 @@ public sealed partial class PackagesViewModel : ObservableObject
                 if (!await InstallFromUrlNowAsync(target, pkg.Name, label, manifestUrl, listed is null ? InstallOrigin.GitUrl : OriginOf(listed), listed)) return;
                 await ReloadManifestAsync(target);
                 // Pull in the package's registry dependencies too (Unity resolves com.unity.* itself).
-                var deps = pkg.Dependencies is { Count: > 0 }
-                    ? AddCatalogDependencies(target, pkg.Dependencies.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value)))
+                var needs = (pkg.Dependencies ?? new Dictionary<string, string>()).Concat((pkg.VpmDependencies ?? new Dictionary<string, string>()).Where(v => pkg.Dependencies?.ContainsKey(v.Key) != true)).ToList();
+                var deps = needs.Count > 0
+                    ? await InstallCatalogDependenciesAsync(target, pkg.Name, needs.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value)), new HashSet<string>(StringComparer.OrdinalIgnoreCase) { pkg.Name })
                     : 0;
-                if (deps > 0) await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
 
                 var depNote = deps > 0 ? L.Tr("packages.status.depNote", deps, deps == 1 ? "" : "s") : "";
                 SetStatus(L.Tr("packages.status.addedFromGitHub", existed ? L.Tr("packages.status.updated") : L.Tr("packages.status.added"), pkg.Name, depNote),

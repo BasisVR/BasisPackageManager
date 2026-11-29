@@ -37,7 +37,7 @@
             <TextBlock Text="{Binding Folder}" Classes="dim" FontSize="12" TextTrimming="CharacterEllipsis" IsVisible="{Binding !OnChoose}" ToolTip.Tip="{Binding Folder}"/>
         </StackPanel>
 
-        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
+        <Grid Name="Footer" DockPanel.Dock="Bottom" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
             <Button Click="OnCancel" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.cancel}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <PathIcon Classes="leadingIcon" Data="{StaticResource IconClose}" VerticalAlignment="Center"/>

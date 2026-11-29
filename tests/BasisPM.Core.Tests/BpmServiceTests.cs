@@ -58,6 +58,7 @@ public sealed class BpmServiceTests
         var locked = BpmStore.ReadLock(w.Project);
         Assert.Equal(new[] { "com.basis.a", "com.basis.b", "com.unity.render-pipelines.universal" }, locked.Packages.Keys.Order());
         Assert.Equal("checkout:Basis", locked.Packages["com.unity.render-pipelines.universal"].Version);
+        Assert.Equal("developer", BpmStore.ReadManifest(w.Project).Checkouts!["Basis"].Branch);
         Assert.Equal(0, locked.Packages["com.basis.a"].Depth);
         Assert.Equal(1, locked.Packages["com.basis.b"].Depth);
         Assert.Equal("checkout:Basis", locked.Packages["com.basis.b"].Version);
@@ -294,6 +295,27 @@ public sealed class BpmServiceTests
         Assert.False(Directory.Exists(Path.Combine(w.Project, ".basisdev", "Basis", "Basis", "Packages", "com.basis.c")));
         Assert.False(BpmService.Embed(w.Project, "com.basis.c").Ok);
         Assert.Contains((await w.Bpm.StatusAsync(w.Project)).Issues, i => i.Subject == "com.basis.c" && i.Message.Contains(w.First, StringComparison.Ordinal));
+    }
+
+    [GitFact]
+    public async Task Setting_up_clones_a_git_package_that_basis_lists_by_url_before_mounting_it()
+    {
+        using var w = new World();
+        var valve = w.CreateDir("valve");
+        GitSandbox.Run(valve, "init", "-q", "-b", "main");
+        GitSandbox.Run(valve, "config", "core.autocrlf", "false");
+        var valveCommit = GitSandbox.Commit(valve, "utils", ("com.valve.utils/package.json", """{ "name": "com.valve.utils", "version": "1.2.0" }"""));
+        GitSandbox.Commit(w.Upstream, "url package",
+            ("Basis/Packages/manifest.json", $$"""{ "dependencies": { "com.unity.ugui": "2.0.0", "com.valve.utils": "{{valve.Replace('\\', '/')}}?path=com.valve.utils#{{valveCommit}}" } }"""),
+            ("Basis/Packages/com.basis.c/package.json", """{ "name": "com.basis.c", "version": "1.0.0", "dependencies": { "com.valve.utils": "1.2.0" } }"""));
+
+        var result = await w.Bpm.InitAsync(w.Project, followsTemplate: false, w.Upstream, "developer", new[] { "com.basis.c" }, copyTemplate: false);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Equal(BpmVersionKind.Git, BpmVersion.Parse(BpmStore.ReadLock(w.Project).Packages["com.valve.utils"].Version).Kind);
+        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.valve.utils", "com.valve.utils", "package.json")));
+        Assert.Equal("file:../.basisdev/com.valve.utils/com.valve.utils", w.Mounts()["com.valve.utils"]);
+        Assert.DoesNotContain((await w.Bpm.RestoreAsync(w.Project)).Done, d => d.StartsWith("Cloned", StringComparison.Ordinal));
     }
 
     [Fact]

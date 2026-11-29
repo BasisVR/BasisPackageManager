@@ -296,7 +296,64 @@ public sealed class BpmService
             if (BpmVersion.Parse(package.Version) is not { Kind: BpmVersionKind.File } file) continue;
             if (!File.Exists(Path.Combine(projectPath, file.Value, "package.json"))) issues.Add(new(BpmIssueLevel.Error, id, $"{id} should be in {file.Value}, which has no package.json."));
         }
+        var overridden = BpmStore.LocalProject(BpmStore.ReadLocal(BasisDevRoot(projectPath)), BasisDevRoot(projectPath), projectPath).Overrides ?? new Dictionary<string, string>();
+        foreach (var (id, package) in locked.Packages.OrderBy(p => p.Key, StringComparer.Ordinal))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (overridden.ContainsKey(id) || BpmVersion.Parse(package.Version) is not { Kind: BpmVersionKind.Git } git) continue;
+            var cloned = await RestoreCloneAsync(projectPath, id, git, progress, ct).ConfigureAwait(false);
+            if (cloned.Problem is not null) issues.Add(cloned.Problem);
+            if (cloned.Done is not null) done.Add(cloned.Done);
+        }
         return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
+    }
+
+    private async Task<(BpmIssue? Problem, string? Done)> RestoreCloneAsync(string projectPath, string id, BpmVersion git, Action<string>? progress, CancellationToken ct)
+    {
+        var folder = BasisDevStore.CloneFolder(projectPath, id);
+        if (MountService.IsWorkingClone(folder))
+        {
+            return (null, null);
+        }
+        if (!BasisDevStore.IsValidId(id) || git.Url is null || !GitUrlPolicy.IsSafeRef(git.Ref) || !GitUrlPolicy.IsSafeSubPath(git.SubPath) || !_git.CanFetch(git.Url))
+        {
+            return (new(BpmIssueLevel.Error, id, $"{git.Value} isn't a git source BPM will fetch."), null);
+        }
+        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
+        {
+            return (new(BpmIssueLevel.Error, id, $"{folder} already exists and isn't a git clone, so {id} wasn't cloned into it."), null);
+        }
+        progress?.Invoke($"Cloning {id}…");
+        Directory.CreateDirectory(BasisDevRoot(projectPath));
+        var clone = await _git.CloneAsync(git.Url, folder, null, progress, ct).ConfigureAwait(false);
+        if (clone.Ok && git.Ref is { } wanted)
+        {
+            var moved = await _git.CheckoutDetachedAsync(folder, wanted, ct).ConfigureAwait(false);
+            if (!moved.Ok)
+            {
+                clone = new GitResult(false, moved.Code, $"Cloned, but couldn't check out {Short(wanted)}: {moved.Output}");
+            }
+        }
+        if (!clone.Ok)
+        {
+            try
+            {
+                if (Directory.Exists(folder))
+                {
+                    await BasisInstallService.DeleteFolderAsync(folder).ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLog.Write($"Cleaning up the failed clone {folder}", ex);
+            }
+            return (new(BpmIssueLevel.Error, id, $"Couldn't clone {id} from {git.Url}: {clone.Output}"), null);
+        }
+        if (BasisDevStore.PackageRoot(folder, git.SubPath) is not { } root || !File.Exists(Path.Combine(root, "package.json")))
+        {
+            return (new(BpmIssueLevel.Error, id, $"Cloned {id}, but {git.SubPath ?? "its root"} has no package.json."), null);
+        }
+        return (null, $"Cloned {id} at {Short(git.Ref)}.");
     }
 
     public static IReadOnlyList<BpmIssue> SharedBranchIssues(BpmManifest manifest)
@@ -870,6 +927,7 @@ public sealed class BpmService
         var commit = await FindCommitAsync(bare, wanted, progress, ct).ConfigureAwait(false);
         if (commit is null) return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, wanted, $"{wanted} isn't in {url}.") }, done);
         checkout.Commit = commit;
+        checkout.Branch = !BpmVersion.IsCommitHash(wanted) && await _git.ResolveCommitAsync(bare, "refs/heads/" + wanted, ct).ConfigureAwait(false) == commit ? wanted : null;
         var index = await IndexFromGitAsync(bare, commit, checkout.PackagesFolder, ct).ConfigureAwait(false);
         var chosen = packages is { Count: > 0 } ? packages.ToList() : index.Keys.Order(StringComparer.Ordinal).ToList();
         var manifest = new BpmManifest
