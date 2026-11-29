@@ -167,7 +167,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(IsCommunity));
 
                 if (value == NavPage.Community) _ = MarkAnnouncementsSeenAsync();
-                if (value == NavPage.Settings) RefreshBlockers();
+                if (value is NavPage.Settings or NavPage.Installs) RefreshBlockers();
             }
         }
     }
@@ -316,12 +316,19 @@ public sealed class MainWindowViewModel : ObservableObject
         if (ServerVM.NeedsDotNet10Sdk)
             Blockers.Add(new BlockerItem(ActiveInstall?.DisplayName, L.Tr("settings.activity.blocker.dotnet"), L.Tr("settings.activity.blocker.getDotNet"),
                 ServerVM.OpenDotNetDownloadCommand, ActionTip: L.Tr("settings.tooltip.blockerGetDotNet")));
-        foreach (var failure in Enumerable.Reverse(_failures))
-            Blockers.Add(failure.Fix is null
+        var failed = Enumerable.Reverse(_failures).Select(failure => failure.Fix is null
                 ? new BlockerItem(failure.Project, failure.Message, L.Tr("shell.status.retry"), new RelayCommand(() => Retry(failure)),
                     new RelayCommand(() => DismissFailure(failure)), L.Tr("shell.status.retryTooltip"))
                 : new BlockerItem(failure.Project, failure.Message, L.Tr("shell.status.fix"), new RelayCommand(() => Fix(failure)),
-                    new RelayCommand(() => DismissFailure(failure)), failure.FixTip ?? L.Tr("shell.status.fixTooltip")));
+                    new RelayCommand(() => DismissFailure(failure)), failure.FixTip ?? L.Tr("shell.status.fixTooltip"))).ToList();
+        foreach (var item in failed)
+        {
+            Blockers.Add(item);
+        }
+        foreach (var row in InstallsVM.Installs)
+        {
+            row.SetProblems(failed.Where(b => b.Project == row.Name));
+        }
         OnPropertyChanged(nameof(HasBlockers));
     }
 

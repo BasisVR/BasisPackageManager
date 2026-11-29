@@ -9,31 +9,42 @@
              Name="Root">
 
     <UserControl.Resources>
-        <!-- A package row's one action: Install when it isn't in the project, Uninstall when it is. Packages mounted for
-             editing or included with Basis show their state instead; the detail panel has the rest. -->
+        <!-- A package row's state and action side by side: a pill that says where an installed package came from
+             (From Basis, From checkout, Added by you, Included with Basis), then Install, Uninstall or Turn off.
+             The detail panel has the rest. -->
         <DataTemplate x:Key="PackageActions" DataType="vm:PackageRow">
             <StackPanel Spacing="4">
-                <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Padding="12,6"
-                        IsVisible="{Binding IsAvailableToInstall}" IsEnabled="{Binding CanClickInstall}"
-                        Command="{Binding #Root.((vm:PackagesViewModel)DataContext).InstallCommand}"
-                        CommandParameter="{Binding Entry}"
-                        ToolTip.Tip="{loc:Tr packages.tooltip.install}">
-                    <TextBlock Text="{Binding InstallButtonLabel}" TextTrimming="CharacterEllipsis"/>
-                </Button>
-                <Button Classes="danger" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Padding="12,6"
-                        IsVisible="{Binding IsManageable}" IsEnabled="{Binding IsIdle}"
-                        Command="{Binding #Root.((vm:PackagesViewModel)DataContext).RemoveCommand}"
-                        CommandParameter="{Binding Entry}"
-                        ToolTip.Tip="{loc:Tr packages.tooltip.remove}">
-                    <TextBlock Text="{loc:Tr packages.button.uninstall}"/>
-                </Button>
-                <Border Classes="versionPill" HorizontalAlignment="Center" IsVisible="{Binding IsMounted}"
-                        Background="#263B82F6" BorderBrush="#803B82F6" ToolTip.Tip="{Binding MountedHint}">
-                    <TextBlock Text="{loc:Tr packages.badge.mounted}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BasisBlueBrush}"/>
-                </Border>
-                <Border Classes="versionPill" HorizontalAlignment="Center" IsVisible="{Binding IsIncluded}" ToolTip.Tip="{loc:Tr packages.tooltip.included}">
-                    <TextBlock Text="{loc:Tr packages.badge.included}" FontSize="11" Classes="brand" TextTrimming="CharacterEllipsis"/>
-                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" MinHeight="32">
+                    <Border Classes="versionPill" VerticalAlignment="Center" IsVisible="{Binding ShowsFromBasis}"
+                            Background="#263B82F6" BorderBrush="#803B82F6" ToolTip.Tip="{loc:Tr packages.tooltip.fromBasis}">
+                        <TextBlock Text="{loc:Tr packages.badge.fromBasis}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BasisBlueBrush}"/>
+                    </Border>
+                    <Border Classes="versionPill" VerticalAlignment="Center" IsVisible="{Binding ShowsFromCheckout}"
+                            Background="#263B82F6" BorderBrush="#803B82F6" ToolTip.Tip="{loc:Tr packages.tooltip.fromCheckout}">
+                        <TextBlock Text="{loc:Tr packages.badge.fromCheckout}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BasisBlueBrush}"/>
+                    </Border>
+                    <Border Classes="versionPill" VerticalAlignment="Center" IsVisible="{Binding ShowsAddedByYou}"
+                            Background="#2622C55E" BorderBrush="#8022C55E" ToolTip.Tip="{Binding AddedByYouHint}">
+                        <TextBlock Text="{loc:Tr packages.badge.addedByYou}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BasisSuccessBrush}"/>
+                    </Border>
+                    <Border Classes="versionPill" VerticalAlignment="Center" IsVisible="{Binding ShowsIncluded}" ToolTip.Tip="{loc:Tr packages.tooltip.included}">
+                        <TextBlock Text="{loc:Tr packages.badge.included}" FontSize="11" Classes="brand" TextTrimming="CharacterEllipsis"/>
+                    </Border>
+                    <Button Classes="primary" MinWidth="104" HorizontalContentAlignment="Center" FontSize="12" Padding="12,6" VerticalAlignment="Center"
+                            IsVisible="{Binding IsAvailableToInstall}" IsEnabled="{Binding CanClickInstall}"
+                            Command="{Binding #Root.((vm:PackagesViewModel)DataContext).InstallCommand}"
+                            CommandParameter="{Binding Entry}"
+                            ToolTip.Tip="{loc:Tr packages.tooltip.install}">
+                        <TextBlock Text="{Binding InstallButtonLabel}" TextTrimming="CharacterEllipsis"/>
+                    </Button>
+                    <Button Classes="danger" MinWidth="104" HorizontalContentAlignment="Center" FontSize="12" Padding="12,6" VerticalAlignment="Center"
+                            IsVisible="{Binding CanRemove}" IsEnabled="{Binding IsIdle}"
+                            Command="{Binding #Root.((vm:PackagesViewModel)DataContext).RemoveCommand}"
+                            CommandParameter="{Binding Entry}"
+                            ToolTip.Tip="{Binding RemoveTip}">
+                        <TextBlock Text="{Binding RemoveLabel}"/>
+                    </Button>
+                </StackPanel>
                 <ProgressBar IsVisible="{Binding IsWorking}" IsIndeterminate="True" Height="3" CornerRadius="2"/>
             </StackPanel>
         </DataTemplate>
@@ -328,7 +339,7 @@
                                     <DataTemplate DataType="vm:PackageRow">
                                         <Border Classes="glass interactive" Classes.edited="{Binding IsChanged}" Padding="14,8" Margin="16,3" Cursor="Hand" Tapped="OnRowTapped"
                                                 ToolTip.Tip="{loc:Tr packages.tooltip.viewDetails}">
-                                            <Grid ColumnDefinitions="*,170,150,120" VerticalAlignment="Center">
+                                            <Grid ColumnDefinitions="*,150,140,260" VerticalAlignment="Center">
                                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
                                                     <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource BasisBrandGradient}">
                                                         <TextBlock Text="{Binding TileGlyph}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"
@@ -681,10 +692,10 @@
                                 IsVisible="{Binding CanRemove}" IsEnabled="{Binding IsIdle}"
                                 Command="{Binding #Root.((vm:PackagesViewModel)DataContext).RemoveCommand}"
                                 CommandParameter="{Binding Entry}"
-                                ToolTip.Tip="{loc:Tr packages.tooltip.remove}">
+                                ToolTip.Tip="{Binding RemoveTip}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <PathIcon Classes="leadingIcon" Data="{StaticResource IconDelete}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{loc:Tr packages.button.remove}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding RemoveLabel}" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button Classes="link" HorizontalAlignment="Center" Margin="0,4,0,0"

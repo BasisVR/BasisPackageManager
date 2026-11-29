@@ -371,12 +371,20 @@
       "value": "更改分支"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "分支：{0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "分支：{0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "项目分支"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis 分支"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "无法检查 {0} 的远程仓库：{1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "无法获取 {0} 的远程仓库“{1}”({2}):{3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "已挂载"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "来自 Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "此包随项目的 Basis 检出提供，Basis 更新时会随之变化。“关闭”会将其从 Packages/manifest.json 中移除但保留文件，“安装”可将其恢复。"
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "来自检出"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM 从项目的某个检出中挂载此包，因此它随该检出变化，不能单独安装或移除。"
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "由你添加"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "你将此包添加到了项目中。“卸载”会将其移除。"
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "关闭"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "将此 Basis 包从 Packages/manifest.json 中移除。其文件保留在 Basis 检出中，“安装”可将其恢复。"
+    },
+    {
       "key": "packages.state.mounted",
       "value": "已本地挂载"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "已移除 {0}。"
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "已移除 {0}，以及只有它需要的 {1}。"
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} 只为 {1} 而安装，但它有本地修改，因此保留，并改为视作直接添加。"
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "选择一个 Unity 6 版本和所需的模块，然后通过 Unity Hub 安装。"
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "最近一个仍在运行的任务及其进度。切换页面时此卡片会一直显示，所有任务完成后会消失。"
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "此任务所操作的项目。"
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "正在逐个安装的软件包，以及仍在排队的数量。切换页面时此卡片会一直显示。"
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "显示阻止拉取的已编辑文件，并选择保留你的版本还是使用远程版本。你的版本会先备份。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "按文件选择"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "我的"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "远程的"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "按这些选择拉取"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Unity 常自行改写的文件默认选“远程的”。无论如何每个文件都会先备份。"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "为每个文件分别选择你的版本或远程版本，而不是统一选择。"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "备份这些文件并拉取，然后把设为“我的”的文件恢复为你的版本。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "拉取后把此文件恢复为你的版本。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "此文件使用远程版本。你的版本保留在备份文件夹中。"
     },
     {
       "key": "installs.tooltip.setup",

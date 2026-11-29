@@ -371,12 +371,20 @@
       "value": "Branch wijzigen"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "Branch: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "Branch: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "Projectbranch"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis-branch"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "Kon de remote van {0} niet controleren: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "Kon remote \"{1}\" van {0} ({2}) niet ophalen: {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "GEKOPPELD"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Uit Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "Dit pakket hoort bij de Basis-checkout van het project en verandert wanneer Basis wordt bijgewerkt. Uitzetten haalt het uit Packages/manifest.json maar houdt de bestanden, en Installeren zet het terug."
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "Uit checkout"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM koppelt dit pakket vanuit een van de checkouts van het project, dus het verandert met die checkout en wordt niet los geïnstalleerd of verwijderd."
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "Door jou toegevoegd"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "Je hebt dit pakket aan het project toegevoegd. Verwijderen haalt het er weer uit."
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "Uitzetten"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "Haalt dit Basis-pakket uit Packages/manifest.json. De bestanden blijven in de Basis-checkout, en Installeren zet het terug."
+    },
+    {
       "key": "packages.state.mounted",
       "value": "Lokaal gekoppeld"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} verwijderd."
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "{0} verwijderd, samen met {1}, dat alleen daarvoor nodig was."
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} stond er alleen voor {1}, maar heeft lokale wijzigingen. Het blijft staan en telt nu als direct toegevoegd."
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "Kies een Unity 6-release en de modules die je nodig hebt, en installeer die daarna via Unity Hub."
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "De meest recente taak die nog loopt, met de voortgang. Deze kaart blijft in beeld terwijl je van pagina wisselt en verdwijnt zodra alle taken klaar zijn."
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "Het project waaraan deze taak werkt."
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "Pakketten die een voor een worden geïnstalleerd, met het aantal dat nog in de wachtrij staat. Deze kaart blijft in beeld terwijl je van pagina wisselt."
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "Toon de bewerkte bestanden die de pull blokkeren en kies of je de jouwe houdt of die van de remote neemt. Je versies krijgen eerst een back-up."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "Per bestand kiezen"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "Mijne"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "Hunne"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "Pullen met deze keuzes"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Bestanden die Unity meestal zelf herschrijft, staan eerst op Hunne. Elk bestand wordt hoe dan ook geback-upt."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "Kies per bestand jouw versie of die van de remote, in plaats van één keuze voor allemaal."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "Maak een back-up van deze bestanden, pull en zet dan jouw versie terug van elk bestand op Mijne."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "Zet jouw versie van dit bestand terug na de pull."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "Gebruik de versie van de remote voor dit bestand. De jouwe blijft in de back-upmap."
     },
     {
       "key": "installs.tooltip.setup",

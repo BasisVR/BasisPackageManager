@@ -46,9 +46,10 @@ public sealed class PackageRowTests
         Assert.True(row.IsInstalled);
         Assert.True(row.IsEmbedded);
         Assert.False(row.IsAvailableToInstall);
-        Assert.False(row.IsManageable);
-        Assert.False(row.CanUpdate);
         Assert.False(row.CanRemove);
+        Assert.False(row.CanUpdate);
+        Assert.False(row.ShowsAddedByYou);
+        Assert.True(row.ShowsIncluded || row.IsEmbedded);
         Assert.False(row.CanChooseVersion);
         Assert.Equal("1.2.3", row.InstalledLabel);
     }
@@ -62,9 +63,10 @@ public sealed class PackageRowTests
         Assert.True(row.IsIncluded);
         Assert.False(row.IsEmbedded);
         Assert.True(row.IsInstalled);
-        Assert.False(row.IsManageable);
-        Assert.False(row.CanUpdate);
         Assert.False(row.CanRemove);
+        Assert.False(row.CanUpdate);
+        Assert.False(row.ShowsAddedByYou);
+        Assert.True(row.ShowsIncluded || row.IsEmbedded);
         Assert.False(row.CanMountToEdit);
         Assert.False(row.CanChooseVersion);
         Assert.True(row.HasGitUrl);
@@ -135,19 +137,23 @@ public sealed class PackageRowTests
         var row = new PackageRow(Entry(), installedVersion: null, isUnofficial: false, isMounted: true);
         Assert.True(row.IsMounted);
         Assert.False(row.IsAvailableToInstall);
-        Assert.False(row.IsManageable);
+        Assert.True(row.CanRemove);
+        Assert.True(row.ShowsAddedByYou);
         Assert.Equal("Locally mounted", row.MountedLabel);
     }
 
-    // A subfolder mount keeps a "file:" manifest line (IsInstalled is true) but is still mounted, so it
-    // shows "Locally mounted" rather than the Manage / Update path.
+    // A subfolder mount keeps a "file:" manifest line (IsInstalled is true) and is still mounted. The user added it,
+    // so the row says so and offers Uninstall.
     [AvaloniaFact]
-    public void File_mounted_row_is_mounted_not_manageable()
+    public void File_mounted_row_is_added_by_the_user_and_removable()
     {
         var row = new PackageRow(Entry(), installedVersion: "file:../pkg", isUnofficial: false, isMounted: true);
         Assert.True(row.IsInstalled);
         Assert.True(row.IsMounted);
-        Assert.False(row.IsManageable);
+        Assert.True(row.CanRemove);
+        Assert.True(row.ShowsAddedByYou);
+        Assert.False(row.ShowsFromBasis);
+        Assert.Equal("Uninstall", row.RemoveLabel);
         Assert.False(row.IsAvailableToInstall);
     }
 
@@ -196,7 +202,8 @@ public sealed class PackageRowTests
 
         Assert.True(row.IsMounted);
         Assert.Equal(folder, row.MountFolder);
-        Assert.False(row.IsManageable);
+        Assert.True(row.ShowsFromCheckout);
+        Assert.False(row.ShowsAddedByYou);
         Assert.False(row.CanRemove);
         Assert.False(row.CanUpdate);
         Assert.False(row.CanMountToEdit);
@@ -210,8 +217,11 @@ public sealed class PackageRowTests
         var mounted = new PackageRow(Entry(), installedVersion: "file:../.basisdev/Basis/Basis/Packages/com.basis.sdk", isMounted: true, mountFolder: "H:/Testing/.basisdev/Basis/Basis/Packages/com.basis.sdk", fromCheckout: true, isBasisPackage: true);
         var removed = new PackageRow(Entry(), installedVersion: null, isBasisPackage: true);
 
-        Assert.True(mounted.IsManageable);
         Assert.True(mounted.CanRemove);
+        Assert.True(mounted.ShowsFromBasis);
+        Assert.False(mounted.ShowsFromCheckout);
+        Assert.False(mounted.ShowsAddedByYou);
+        Assert.Equal("Turn off", mounted.RemoveLabel);
         Assert.False(mounted.IsAvailableToInstall);
         Assert.False(mounted.CanUpdate);
         Assert.False(mounted.CanChooseVersion);
@@ -246,11 +256,13 @@ public sealed class PackageRowTests
     {
         var notInstalled = new PackageRow(Entry(), installedVersion: null);
         Assert.True(notInstalled.IsAvailableToInstall);
-        Assert.False(notInstalled.IsManageable);
+        Assert.False(notInstalled.CanRemove);
+        Assert.False(notInstalled.ShowsAddedByYou);
         Assert.False(notInstalled.IsMounted);
 
         var installed = new PackageRow(Entry(), installedVersion: "https://github.com/x/x.git");
-        Assert.True(installed.IsManageable);
+        Assert.True(installed.CanRemove);
+        Assert.True(installed.ShowsAddedByYou);
         Assert.False(installed.IsAvailableToInstall);
     }
 

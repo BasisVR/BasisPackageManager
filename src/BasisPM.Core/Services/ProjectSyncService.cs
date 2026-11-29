@@ -5,6 +5,9 @@ namespace BasisPM.Core.Services;
 public sealed record ProjectSyncResult(bool Ok, string Message)
 {
     public bool Pulled { get; init; }
+    /// <summary>The git half finished: the pull went through, or there was nothing to pull. Ok can still be false
+    /// when a package restore after the pull failed.</summary>
+    public bool PullDone { get; init; }
     public int Commits { get; init; }
     public IReadOnlyList<string> Conflicts { get; init; } = Array.Empty<string>();
     public bool HasConflicts => Conflicts.Count > 0;
@@ -68,7 +71,7 @@ public sealed class ProjectSyncService
 
         var packages = await _basisDev.RestoreAllAsync(install, switchListed: true, onProgress, ct).ConfigureAwait(false);
         var pullText = pulled ? $"Pulled {commits} commit{(commits == 1 ? "" : "s")}." : pullNote ?? "Already up to date with the remote.";
-        return new ProjectSyncResult(packages.Ok, pullText + " " + packages.Message) { Pulled = pulled, Commits = commits, Packages = packages };
+        return new ProjectSyncResult(packages.Ok, pullText + " " + packages.Message) { Pulled = pulled, Commits = commits, Packages = packages, PullDone = true };
     }
 
     public static bool IsOverwriteRefusal(string output) => output.Contains("would be overwritten", StringComparison.OrdinalIgnoreCase);
@@ -82,9 +85,9 @@ public sealed class ProjectSyncService
         return (await _git.GetChangesAsync(repoRoot, ct).ConfigureAwait(false)).Select(c => c.Path).Where(incoming.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>Backs up the files that blocked a pull, clears them so the pull can go through, pulls, then either
-    /// puts the copies back (keepMine) or leaves the incoming versions. Copies stay in the backup folder either way.</summary>
-    public async Task<ProjectSyncResult> SyncSettingAsideAsync(BasisInstall install, IReadOnlyList<string> paths, bool keepMine, Action<string>? onProgress = null, CancellationToken ct = default)
+    /// <summary>Backs up the files that blocked a pull, clears them so the pull can go through, pulls, then puts the
+    /// copies in keepMine back and leaves the incoming version of the rest. Copies stay in the backup folder either way.</summary>
+    public async Task<ProjectSyncResult> SyncSettingAsideAsync(BasisInstall install, IReadOnlyList<string> paths, IReadOnlyCollection<string> keepMine, Action<string>? onProgress = null, CancellationToken ct = default)
     {
         if (paths.Count == 0) return await SyncAsync(install, onProgress, ct).ConfigureAwait(false);
         if (paths.Any(p => !GitUrlPolicy.IsSafeSubPath(p))) return new ProjectSyncResult(false, "One of the files has a path BPM won't touch.");
@@ -130,19 +133,24 @@ public sealed class ProjectSyncService
         var result = await SyncAsync(install, onProgress, ct).ConfigureAwait(false);
         var after = await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false);
         var moved = before is not null && after is not null && before != after;
-        if (keepMine || !moved)
+        var mine = new HashSet<string>(keepMine, StringComparer.Ordinal);
+        var restore = moved ? mine : new HashSet<string>(paths, StringComparer.Ordinal);
+        PutBack(root, backup, present.Where(restore.Contains));
+        foreach (var path in gone.Where(restore.Contains))
         {
-            PutBack(root, backup, present);
-            foreach (var path in gone)
+            var file = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(file))
             {
-                var file = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
-                if (File.Exists(file)) File.Delete(file);
+                File.Delete(file);
             }
         }
+        var kept = paths.Count(mine.Contains);
+        var taken = paths.Count - kept;
         var note = !moved ? $" Your {paths.Count} file(s) are back as they were."
-            : keepMine ? $" Your version of {paths.Count} file(s) is back in place; git shows how it differs from the new commit. Copies are in {backup}."
-            : $" {paths.Count} file(s) now match the remote. Your versions are saved in {backup}.";
-        return new ProjectSyncResult(result.Ok, result.Message + note) { Pulled = result.Pulled, Commits = result.Commits, Packages = result.Packages, Conflicts = result.Conflicts, Blocking = result.Blocking, Upstream = result.Upstream, BackupFolder = backup };
+            : taken == 0 ? $" Your version of {paths.Count} file(s) is back in place; git shows how it differs from the new commit. Copies are in {backup}."
+            : kept == 0 ? $" {paths.Count} file(s) now match the remote. Your versions are saved in {backup}."
+            : $" Your version of {kept} file(s) is back in place and {taken} now match the remote. Copies of all of them are in {backup}.";
+        return new ProjectSyncResult(result.Ok, result.Message + note) { Pulled = result.Pulled, Commits = result.Commits, Packages = result.Packages, Conflicts = result.Conflicts, Blocking = result.Blocking, Upstream = result.Upstream, BackupFolder = backup, PullDone = result.PullDone };
     }
 
     private static void PutBack(string root, string backup, IEnumerable<string> paths)

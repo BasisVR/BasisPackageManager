@@ -386,6 +386,23 @@ public sealed class BpmServiceTests
     }
 
     [GitFact]
+    public async Task Init_without_git_still_writes_a_unity_gitignore_that_covers_basisdev()
+    {
+        using var w = new World();
+
+        var result = await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false);
+
+        Assert.True(result.Ok, result.Summary);
+        var ignore = File.ReadAllText(Path.Combine(w.Project, ".gitignore"));
+        Assert.StartsWith(BasisGitDefaults.UnityIgnore, ignore);
+        Assert.EndsWith("/.basisdev/\n", ignore);
+
+        GitSandbox.Run(w.Project, "init", "-q");
+        Assert.Empty(BpmIgnore.Ensure(Path.Combine(w.Project, ".basisdev")));
+        Assert.Equal("", GitSandbox.Run(w.Project, "ls-files", "--others", "--exclude-standard", "--", ".basisdev", "Library"));
+    }
+
+    [GitFact]
     public async Task A_fork_working_tree_replaces_upstream_packages_and_is_flagged_when_behind_the_pin()
     {
         using var w = new World();

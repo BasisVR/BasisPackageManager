@@ -181,10 +181,9 @@
                     <Border Classes="reveal" IsVisible="{Binding IsActivityVisible}"
                             Padding="16,13" CornerRadius="12"
                             Background="{StaticResource BasisSurfaceBrush}"
-                            BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="1"
-                            ToolTip.Tip="{loc:Tr shell.tooltip.activityCard}">
+                            BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="1">
                         <StackPanel Spacing="9">
-                            <Border Classes="versionPill" HorizontalAlignment="Left" IsVisible="{Binding CurrentActivity.HasProject}" ToolTip.Tip="{loc:Tr shell.tooltip.activityProject}">
+                            <Border Classes="versionPill" HorizontalAlignment="Left" IsVisible="{Binding CurrentActivity.HasProject}" IsHitTestVisible="False">
                                 <TextBlock Text="{Binding CurrentActivity.Project}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                             </Border>
                             <Grid ColumnDefinitions="Auto,*,Auto">

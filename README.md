@@ -153,7 +153,9 @@ deletes anything there.
 `.basisdev` is found by walking up from the project, so `Basis/` and `Basis Server/` in a Basis
 clone share the one at the clone root. It holds the checkouts and `bpm-local.json`, this machine's
 local overrides and the mount lines BPM wrote. A working tree in it can hold unpushed commits, so
-BPM never removes one without checking first. `init-project` adds `.basisdev/` to the project's
+BPM never removes one without checking first. `init-project` writes Basis's Unity `.gitignore`,
+with `.basisdev/` in it, when the project has none, even outside git, so a project put in git later
+starts with Unity's caches left out. It also adds `.basisdev/` to an existing
 `.gitignore`, Plastic `ignore.conf` or `.p4ignore` when it finds one of those version controls, and
 `manifest` warns when nothing ignores it.
 

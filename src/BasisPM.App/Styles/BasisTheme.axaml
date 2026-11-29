@@ -523,6 +523,17 @@
         <Setter Property="Padding" Value="10,3"/>
     </Style>
 
+    <Style Selector="Border.headerChip">
+        <Setter Property="Background" Value="{StaticResource BasisSurfaceMutedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BasisBorderBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Padding" Value="14,9"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextElement.FontSize" Value="13"/>
+        <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
+    </Style>
+
     <!-- Buttons that sit on the action-gradient update banner -->
     <Style Selector="Button.bannerPrimary">
         <Setter Property="Background" Value="#FFFFFF"/>

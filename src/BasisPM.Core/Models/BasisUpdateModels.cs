@@ -121,7 +121,7 @@ public sealed record BasisBaseMatch(string Sha, string ShortSha, DateTimeOffset 
 public sealed record BasisConflict(string Path, ConflictKind Kind, bool IsUnityAsset);
 
 public sealed record BasisUpdateCheck(BasisUpdateStatus Status, string BasisBranch, string? RemoteSha, int? Behind, bool InProgress, string? Detail = null,
-    BasisOperation Operation = BasisOperation.Merge);
+    BasisOperation Operation = BasisOperation.Merge, string? BaseSha = null);
 
 public sealed class BasisUpdateState
 {

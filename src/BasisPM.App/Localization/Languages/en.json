@@ -371,12 +371,20 @@
       "value": "Change branch"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "Branch: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "Branch: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "Project branch"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis branch"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "Couldn't check {0}'s remote: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "Couldn't fetch {0}'s remote \"{1}\" ({2}): {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "MOUNTED"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "From Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "This package comes with the project's Basis checkout and changes when Basis updates. Turn off takes it out of Packages/manifest.json but keeps its files, and Install puts it back."
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "From checkout"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM mounts this package from one of the project's checkouts, so it changes when that checkout changes and isn't installed or removed on its own."
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "Added by you"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "You added this package to the project. Uninstall takes it back out."
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "Turn off"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "Take this Basis package out of Packages/manifest.json. Its files stay in the Basis checkout, and Install puts it back."
+    },
+    {
       "key": "packages.state.mounted",
       "value": "Locally mounted"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "Removed {0}."
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "Removed {0}, and {1}, which only it needed."
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} was only there for {1}, but it has local edits, so it stays and now counts as added directly."
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "Pick a Unity 6 release and the modules you need, then install it through Unity Hub."
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "The most recent task that is still running, with its progress. This card stays on screen while you switch pages and goes away when every task has finished."
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "The project this task is working on."
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "Packages being installed one at a time, with how many are still queued. This card stays on screen while you switch pages."
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "Show the edited files that block the pull and choose whether to keep yours or take the remote's. Your versions are backed up first."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "Choose per file"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "Mine"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "Theirs"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "Pull with these choices"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Files Unity usually rewrites on its own start on Theirs. Every file is backed up either way."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "Pick your version or the remote's for each file instead of one choice for all of them."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "Back up these files, pull, then put back your version of each file set to Mine."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "Put your version of this file back after the pull."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "Use the remote's version of this file. Yours stays in the backup folder."
     },
     {
       "key": "installs.tooltip.setup",

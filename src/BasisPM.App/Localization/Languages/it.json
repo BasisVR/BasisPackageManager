@@ -371,12 +371,20 @@
       "value": "Cambia branch"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "Branch: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "Branch: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "Branch del progetto"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Branch di Basis"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "Impossibile verificare il remoto di {0}: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "Impossibile recuperare il remoto \"{1}\" di {0} ({2}): {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "MONTATO"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Da Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "Questo pacchetto arriva con il checkout di Basis del progetto e cambia quando Basis si aggiorna. Disattiva lo toglie da Packages/manifest.json ma ne tiene i file, e Installa lo rimette."
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "Dal checkout"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM monta questo pacchetto da uno dei checkout del progetto, quindi cambia con quel checkout e non si installa né si rimuove da solo."
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "Aggiunto da te"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "Hai aggiunto questo pacchetto al progetto. Disinstalla lo toglie."
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "Disattiva"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "Toglie questo pacchetto di Basis da Packages/manifest.json. I suoi file restano nel checkout di Basis, e Installa lo rimette."
+    },
+    {
       "key": "packages.state.mounted",
       "value": "Montato localmente"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} rimosso."
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "Rimosso {0}, insieme a {1}, che serviva solo a lui."
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} c'era solo per {1}, ma ha modifiche locali, quindi resta e ora conta come aggiunto direttamente."
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "Scegli una release di Unity 6 e i moduli che ti servono, poi installala tramite Unity Hub."
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "L'operazione più recente ancora in corso, con il suo avanzamento. Questa scheda resta sullo schermo mentre cambi pagina e scompare quando tutte le operazioni sono terminate."
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "Il progetto su cui sta lavorando questa operazione."
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "I pacchetti in fase di installazione, uno alla volta, con quanti sono ancora in coda. Questa scheda resta sullo schermo mentre cambi pagina."
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "Mostra i file modificati che bloccano il pull e scegli se mantenere i tuoi o usare quelli del remoto. Prima viene fatto il backup delle tue versioni."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "Scegli per file"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "Mie"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "Loro"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "Pull con queste scelte"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "I file che Unity di solito riscrive da solo partono su Loro. Ogni file viene comunque salvato."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "Scegli la tua versione o quella remota per ogni file invece di un'unica scelta per tutti."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "Salva questi file, esegue il pull, poi rimette la tua versione di ogni file impostato su Mie."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "Rimettere la tua versione di questo file dopo il pull."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "Usare la versione remota di questo file. La tua resta nella cartella di backup."
     },
     {
       "key": "installs.tooltip.setup",

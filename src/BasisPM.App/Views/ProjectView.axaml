@@ -40,35 +40,74 @@
                         <TextBlock Text="{Binding Projects.ActiveRow.Name, FallbackValue=''}" Classes="h2" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Projects.ActiveRow.RepoRoot, FallbackValue=''}" Classes="dim" FontSize="12"
                                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Projects.ActiveRow.RepoRoot, FallbackValue=''}"/>
-                        <WrapPanel Margin="0,5,0,0">
+                        <WrapPanel Margin="0,6,0,0">
                             <WrapPanel.Styles>
-                                <Style Selector="WrapPanel > Border"><Setter Property="Margin" Value="0,0,8,0"/></Style>
+                                <Style Selector="WrapPanel > StackPanel"><Setter Property="Margin" Value="0,0,20,6"/></Style>
+                                <Style Selector="WrapPanel > StackPanel > TextBlock.dim"><Setter Property="FontSize" Value="12"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
                             </WrapPanel.Styles>
-                            <Border Classes="versionPill" ToolTip.Tip="{loc:Tr installs.tooltip.unityVersion}"
-                                    IsVisible="{Binding Projects.ActiveRow, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                <TextBlock Text="{Binding Projects.ActiveRow.UnityVersionLabel, FallbackValue=''}" FontSize="11" Foreground="{StaticResource BasisAccentBrush}"/>
-                            </Border>
-                            <Button IsVisible="{Binding Projects.ActiveRow.CanChangeBranch, FallbackValue=False}" Margin="0,0,8,0" VerticalAlignment="Center"
-                                    Command="{Binding Projects.ChangeBranchCommand}" CommandParameter="{Binding Projects.ActiveRow}"
-                                    ToolTip.Tip="{Binding Projects.ActiveRow.ChangeBranchTooltip, FallbackValue=''}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <PathIcon Classes="leadingIcon" Data="{StaticResource IconBranch}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding Projects.ActiveRow.BranchLabel, FallbackValue=''}"
-                                               MaxWidth="360" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Border Classes="versionPill" IsVisible="{Binding Projects.ActiveRow.BasisUpdateAvailable, FallbackValue=False}"
-                                    Background="#264F46E5" BorderBrush="#806366F1"
-                                    ToolTip.Tip="{Binding Projects.ActiveRow.BasisPillTooltip, FallbackValue=''}">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <PathIcon Width="11" Height="11" Data="{StaticResource IconUpdate}" Foreground="{StaticResource BasisActionTextHoverBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding Projects.ActiveRow.BasisPillText, FallbackValue=''}" FontSize="11" FontWeight="SemiBold"
-                                               Foreground="{StaticResource BasisActionTextHoverBrush}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Border>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Projects.ActiveRow, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        ToolTip.Tip="{loc:Tr installs.tooltip.unityVersion}">
+                                <TextBlock Classes="dim" Text="{loc:Tr installs.header.unity}"/>
+                                <Border Classes="headerChip">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconUnity}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Projects.ActiveRow.UnityVersionValue, FallbackValue=''}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Projects.ActiveRow.ShowsBasisVersion, FallbackValue=False}"
+                                        ToolTip.Tip="{Binding Projects.ActiveRow.BasisPillTooltip, FallbackValue=''}">
+                                <TextBlock Classes="dim" Text="{loc:Tr installs.header.basis}"/>
+                                <Border Classes="headerChip">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconTag}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Projects.ActiveRow.BasisVersionText, FallbackValue=''}" MaxWidth="360" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="headerChip" IsVisible="{Binding Projects.ActiveRow.BasisUpdateAvailable, FallbackValue=False}"
+                                        Background="#264F46E5" BorderBrush="#806366F1">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Width="13" Height="13" Data="{StaticResource IconUpdate}" Foreground="{StaticResource BasisActionTextHoverBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Projects.ActiveRow.BasisPillText, FallbackValue=''}" Foreground="{StaticResource BasisActionTextHoverBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Projects.ActiveRow.CanChangeBranch, FallbackValue=False}">
+                                <TextBlock Classes="dim" Text="{Binding Projects.ActiveRow.BranchCaption, FallbackValue=''}"/>
+                                <Button VerticalAlignment="Center" Padding="14,9"
+                                        Command="{Binding Projects.ChangeBranchCommand}" CommandParameter="{Binding Projects.ActiveRow}"
+                                        ToolTip.Tip="{Binding Projects.ActiveRow.ChangeBranchTooltip, FallbackValue=''}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <PathIcon Classes="leadingIcon" Data="{StaticResource IconBranch}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Projects.ActiveRow.BranchCommit, FallbackValue=''}"
+                                                   MaxWidth="360" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                         </WrapPanel>
                     </StackPanel>
                 </Grid>
+
+                <!-- This project's failed tasks, with Try again, so they don't only show in Settings. -->
+                <ItemsControl DataContext="{Binding Projects.ActiveRow}" x:DataType="vm:InstallRow" ItemsSource="{Binding Problems}" IsVisible="{Binding HasProblems, FallbackValue=False}" Margin="0,-4,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BlockerItem">
+                            <Border Classes="card" Padding="12,8" Margin="0,0,0,6">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                    <PathIcon Width="14" Height="14" Data="{StaticResource IconWarning}" Margin="0,0,10,0"
+                                              Foreground="{StaticResource BasisWarningBrush}" VerticalAlignment="Center"/>
+                                    <SelectableTextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" VerticalAlignment="Center"/>
+                                    <Button Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="12" Padding="10,4" Command="{Binding Action}"
+                                            Content="{Binding ActionLabel}" IsVisible="{Binding HasAction}" ToolTip.Tip="{Binding ActionTip}"/>
+                                    <Button Grid.Column="3" Classes="iconBtn sm" Margin="8,0,0,0" VerticalAlignment="Center" Command="{Binding Dismiss}"
+                                            IsVisible="{Binding HasDismiss}" ToolTip.Tip="{loc:Tr settings.tooltip.dismissBlocker}">
+                                        <PathIcon Width="13" Height="13" Data="{StaticResource IconClose}"/>
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- The project's own tools, in one row with Open in Unity. -->
                 <WrapPanel DataContext="{Binding Projects.ActiveRow}" Margin="0,0,0,-8"

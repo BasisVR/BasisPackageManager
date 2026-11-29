@@ -1256,12 +1256,18 @@ public sealed partial class PackagesViewModel : ObservableObject
         var added = 0;
         foreach (var (name, ver) in new DependencyResolver(_catalogService).Resolve(_catalog, requested).Resolved)
         {
-            if (string.Equals(name, dependent, StringComparison.OrdinalIgnoreCase) || installing.Contains(name) || target.Manifest.Dependencies.ContainsKey(name) || IsPackagePresentInSource(target, name))
+            if (string.Equals(name, dependent, StringComparison.OrdinalIgnoreCase))
             {
+                continue;
+            }
+            if (installing.Contains(name) || target.Manifest.Dependencies.ContainsKey(name) || IsPackagePresentInSource(target, name))
+            {
+                BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: false);
                 continue;
             }
             await InstallCuratedAsync(target, ver, installing);
             await ReloadManifestAsync(target);
+            BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: true);
             NoteInstalled(target, ver);
             added++;
         }
@@ -1286,6 +1292,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             return;
         }
         if (RefuseAdvised(target, entry.Name, entry.Url, entry.DisplayName)) return;
+        var direct = installing is null;
         installing ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         installing.Add(entry.Name);
 
@@ -1341,6 +1348,10 @@ public sealed partial class PackagesViewModel : ObservableObject
                     ? L.Tr("packages.status.installedDefaultBranch", entry.DisplayName, UpmGitUrl.Parse(url)?.Ref ?? "", target.DisplayName)
                     : L.Tr(mounted ? "packages.status.installedCloned" : "packages.status.installed", entry.DisplayName, target.DisplayName);
                 ReportWithServerSide(message, entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => RetryInstall(entry, target));
+                if (direct)
+                {
+                    BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                }
                 OfferDependencies(target, entry.Name);
             }
             RefreshInstalled();
@@ -1420,6 +1431,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                 var (_, installedUrl) = await CloneInstallAsync(target, entry.Name, versionUrl, review: ReviewGate(target, origin, entry), reviewRequired: origin != InstallOrigin.Registry);
                 ReportWithServerSide(L.Tr("packages.status.installedVersion", entry.DisplayName, chosen.Ref ?? L.Tr("packages.status.defaultBranch"), target.DisplayName),
                     entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => InstallVersionAsync(target, entry, chosen));
+                BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
                 RefreshInstalled();
                 OfferDependencies(target, entry.Name);
             }
@@ -1476,8 +1488,27 @@ public sealed partial class PackagesViewModel : ObservableObject
                 var removed = await _mountService.RemoveAsync(target, name);
                 if (!removed.Ok) { SetStatus(removed.Error ?? L.Tr("develop.status.swapBackFailed"), StatusKind.Error, target.DisplayName, Retry, key); return; }
                 var serverProblem = await RemoveServerSideAsync(target, name, mountedRoot);
-                if (serverProblem is null) SetStatus(L.Tr("packages.status.removed", displayName), StatusKind.Success, target.DisplayName, key: key);
-                else SetStatus(L.Tr("packages.status.serverRemoveFailed", serverProblem), StatusKind.Error, target.DisplayName, Retry, key);
+                var (unneeded, kept, problems) = await RemoveUnneededAsync(target, name);
+                if (serverProblem is not null)
+                {
+                    SetStatus(L.Tr("packages.status.serverRemoveFailed", serverProblem), StatusKind.Error, target.DisplayName, Retry, key);
+                }
+                else if (unneeded.Count > 0)
+                {
+                    SetStatus(L.Tr("packages.status.removedWithUnneeded", displayName, string.Join(", ", unneeded.Select(DisplayNameOf))), StatusKind.Success, target.DisplayName, key: key);
+                }
+                else
+                {
+                    SetStatus(L.Tr("packages.status.removed", displayName), StatusKind.Success, target.DisplayName, key: key);
+                }
+                if (kept.Count > 0)
+                {
+                    SetStatus(L.Tr("packages.status.keptEditedDependency", string.Join(", ", kept.Select(DisplayNameOf)), displayName), StatusKind.Info, target.DisplayName);
+                }
+                if (problems.Count > 0)
+                {
+                    SetStatus(string.Join("\n", problems), StatusKind.Error, target.DisplayName);
+                }
                 RefreshInstalled();
             }
             catch (Exception ex)
@@ -1486,6 +1517,42 @@ public sealed partial class PackagesViewModel : ObservableObject
                 SetStatus(L.Tr("packages.status.removeError", displayName, ex.Message), StatusKind.Error, target.DisplayName, Retry, key);
             }
         });
+
+    /// <summary>Removes the dependencies only <paramref name="removedId"/> needed, then theirs in turn. One with local
+    /// edits stays and counts as added directly from then on.</summary>
+    private async Task<(List<string> Removed, List<string> Kept, List<string> Problems)> RemoveUnneededAsync(BasisInstall target, string removedId)
+    {
+        var removed = new List<string>();
+        var kept = new List<string>();
+        var problems = new List<string>();
+        var pending = new Queue<string>(BasisPackagesStore.ReleaseNeededBy(target.UnityProjectPath, removedId));
+        while (pending.TryDequeue(out var id))
+        {
+            if (WorkingCloneMount(target, id) is { } mount && await _mountService.HasLocalWorkAsync(mount.FolderPath))
+            {
+                BasisPackagesStore.MarkDirect(target.UnityProjectPath, id);
+                kept.Add(id);
+                continue;
+            }
+            var root = MountedPackageRoot(target, id);
+            var result = await _mountService.RemoveAsync(target, id);
+            if (!result.Ok)
+            {
+                problems.Add(L.Tr("packages.status.removeError", DisplayNameOf(id), result.Error ?? ""));
+                continue;
+            }
+            if (await RemoveServerSideAsync(target, id, root) is { } serverProblem)
+            {
+                problems.Add(DisplayNameOf(id) + ": " + L.Tr("packages.status.serverRemoveFailed", serverProblem));
+            }
+            removed.Add(id);
+            foreach (var next in BasisPackagesStore.ReleaseNeededBy(target.UnityProjectPath, id))
+            {
+                pending.Enqueue(next);
+            }
+        }
+        return (removed, kept, problems);
+    }
 
     private async Task AddFromGitHubAsync()
     {
@@ -2144,13 +2211,13 @@ public sealed partial class PackageRow : ObservableObject
     public bool MountedHasEdits
     {
         get => _mountedHasEdits;
-        set { if (SetField(ref _mountedHasEdits, value)) { OnPropertyChanged(nameof(IsChanged)); OnPropertyChanged(nameof(MountedStateLabel)); OnPropertyChanged(nameof(MountedHint)); } }
+        set { if (SetField(ref _mountedHasEdits, value)) { OnPropertyChanged(nameof(IsChanged)); OnPropertyChanged(nameof(MountedStateLabel)); OnPropertyChanged(nameof(MountedHint)); OnPropertyChanged(nameof(AddedByYouHint)); } }
     }
     private string? _mountedEditsSummary;
     public string? MountedEditsSummary
     {
         get => _mountedEditsSummary;
-        set { if (SetField(ref _mountedEditsSummary, value)) OnPropertyChanged(nameof(MountedHint)); }
+        set { if (SetField(ref _mountedEditsSummary, value)) { OnPropertyChanged(nameof(MountedHint)); OnPropertyChanged(nameof(AddedByYouHint)); } }
     }
     private bool _hasDrift;
     public bool HasDrift
@@ -2193,8 +2260,17 @@ public sealed partial class PackageRow : ObservableObject
     // package that's neither shows the Install button. A mounted clone also offers Open folder / Submit PR
     // and goes amber once it has local edits.
     public bool IsAvailableToInstall => !IsInstalled && !IsMounted;
-    public bool IsManageable => IsInstalled && !IsMounted && !IsReadOnly || CanTurnOff;
     private bool IsReadOnly => IsEmbedded || IsIncluded || FromCheckout;
+
+    // Where an installed package came from, shown as one pill on the row: Basis's own checkout, another BPM checkout,
+    // or the user (a git dependency or an editable clone). Packages included with Basis keep their own pill.
+    public bool ShowsFromBasis => CanTurnOff;
+    public bool ShowsFromCheckout => FromCheckout && !IsBasisPackage;
+    public bool ShowsAddedByYou => !IsReadOnly && (IsInstalled || IsMounted);
+    public bool ShowsIncluded => IsIncluded && !CanTurnOff;
+    public string AddedByYouHint => IsMounted ? MountedHint : L.Tr("packages.tooltip.addedByYou");
+    public string RemoveLabel => CanTurnOff ? L.Tr("packages.button.turnOff") : L.Tr("packages.button.uninstall");
+    public string RemoveTip => CanTurnOff ? L.Tr("packages.tooltip.turnOff") : L.Tr("packages.tooltip.remove");
 
     // Install-queue state (set by the VM): a queued/installing row keeps its Install button visible but
     // disabled, relabels it "Queued…" / "Installing…", and shows a progress bar — so pressing Install on

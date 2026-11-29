@@ -254,6 +254,10 @@ internal sealed partial class ConsoleApplication
         if (root is null) return;
         await ReloadManifestAsync(install);
         var gaps = PackageDependencies.AnalyzeInstalled(install.UnityProjectPath, root, install.Manifest, catalog);
+        foreach (var dependency in gaps.Where(d => d.State == DependencyState.Present))
+        {
+            BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, dependency.Id, packageId, installedForIt: false);
+        }
         foreach (var dependency in gaps.Where(d => d.State == DependencyState.Missing))
             Out.Warning($"{packageId} needs {dependency.Id}, which isn't in the package registry or the project. Add it with '{Prefix}add-git <url>'.");
         foreach (var dependency in gaps.Where(d => d.CanInstall && !shipped.IsIncluded(d.Id)))
@@ -264,12 +268,16 @@ internal sealed partial class ConsoleApplication
                 {
                     Out.Say(new Span($"{packageId} needs {dependency.Id}; installing it.", Tone.Dim));
                     if (await InstallCatalogPackageAsync(install, catalog, entry, null, assumeYes, shipped))
+                    {
+                        BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, entry.Name, packageId, installedForIt: true);
                         await InstallMissingDependenciesAsync(install, catalog, entry.Name, assumeYes, shipped, depth + 1);
+                    }
                 }
                 else if (dependency.GitUrl is { } url)
                 {
                     Out.Say(new Span($"{packageId} needs {dependency.Id} from {url}.", Tone.Dim));
                     await CloneInstallAsync(install, dependency.Id, url, false, ReviewGate($"{dependency.Id} comes from a git URL in {packageId}'s package.json, not the Basis registry, so nobody has checked it for you.", null, false, assumeYes), reviewRequired: true, assumeYes: assumeYes);
+                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, dependency.Id, packageId, installedForIt: true);
                     Out.Success($"Installed {dependency.Id}.");
                     await InstallMissingDependenciesAsync(install, catalog, dependency.Id, assumeYes, shipped, depth + 1);
                 }

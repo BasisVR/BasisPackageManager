@@ -219,8 +219,14 @@ internal sealed partial class ConsoleApplication
         {
             try
             {
-                if (await InstallCatalogPackageAsync(install, catalog, entry, version, assumeYes, shipped) && !noDeps)
-                    await InstallMissingDependenciesAsync(install, catalog, entry.Name, assumeYes, shipped, 0);
+                if (await InstallCatalogPackageAsync(install, catalog, entry, version, assumeYes, shipped))
+                {
+                    BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                    if (!noDeps)
+                    {
+                        await InstallMissingDependenciesAsync(install, catalog, entry.Name, assumeYes, shipped, 0);
+                    }
+                }
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException && options.Count > 1)
             {
@@ -266,10 +272,19 @@ internal sealed partial class ConsoleApplication
         foreach (var (name, resolved) in resolution.Resolved)
         {
             await ReloadManifestAsync(install);
-            if (name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase) || installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name)) continue;
+            if (name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name))
+            {
+                BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, entry.Name, installedForIt: false);
+                continue;
+            }
             Out.Say(new Span($"{entry.DisplayName} needs {resolved.DisplayName}; installing it first.", Tone.Dim));
             if (await InstallCatalogPackageAsync(install, catalog, resolved, null, assumeYes, shipped, installing))
             {
+                BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, entry.Name, installedForIt: true);
                 added++;
             }
         }
@@ -442,6 +457,39 @@ internal sealed partial class ConsoleApplication
         var serverProblem = await RemoveServerSideAsync(install, key ?? id, mountedRoot);
         Out.Success($"Removed {key ?? id} from {install.DisplayName}.");
         if (serverProblem is not null) Out.Warning($"Its Basis Server side couldn't be removed: {serverProblem}");
+        await RemoveUnneededAsync(install, key ?? id);
+    }
+
+    /// <summary>Removes the dependencies only <paramref name="removedId"/> needed, then theirs in turn. One with local
+    /// edits stays and counts as added directly from then on.</summary>
+    private async Task RemoveUnneededAsync(BasisInstall install, string removedId)
+    {
+        var pending = new Queue<(string Id, string For)>(BasisPackagesStore.ReleaseNeededBy(install.UnityProjectPath, removedId).Select(u => (u, removedId)));
+        while (pending.TryDequeue(out var next))
+        {
+            var (id, neededFor) = next;
+            if (WorkingCloneMount(install, id) is { } mount && await HasUnsavedWorkAsync(mount))
+            {
+                BasisPackagesStore.MarkDirect(install.UnityProjectPath, id);
+                Out.Warning($"Kept {id}: only {neededFor} needed it, but it has local edits in {RelativeTo(install.UnityProjectPath, mount.FolderPath)}. It now counts as added directly.");
+                continue;
+            }
+            var root = MountedPackageRoot(install, id);
+            var result = await _mounts.RemoveAsync(install, id);
+            if (!result.Ok)
+            {
+                Out.Error($"Couldn't remove {id}, which only {neededFor} needed: {result.Error}");
+                _exitCode = 1;
+                continue;
+            }
+            var serverProblem = await RemoveServerSideAsync(install, id, root);
+            Out.Success($"Removed {id}, which only {neededFor} needed.");
+            if (serverProblem is not null) Out.Warning($"Its Basis Server side couldn't be removed: {serverProblem}");
+            foreach (var unneeded in BasisPackagesStore.ReleaseNeededBy(install.UnityProjectPath, id))
+            {
+                pending.Enqueue((unneeded, id));
+            }
+        }
     }
 
     private async Task AddGitAsync(List<string> values)
@@ -483,6 +531,7 @@ internal sealed partial class ConsoleApplication
             Out.Warning($"Left {label} uninstalled.");
             return;
         }
+        BasisPackagesStore.MarkDirect(install.UnityProjectPath, id);
         await ReloadManifestAsync(install);
         var added = 0;
         if (package.Dependencies is { Count: > 0 } dependencies)
@@ -491,9 +540,14 @@ internal sealed partial class ConsoleApplication
             foreach (var (name, resolved) in new DependencyResolver(_catalogs).Resolve(catalog, dependencies.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value))).Resolved)
             {
                 await ReloadManifestAsync(install);
-                if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name)) continue;
+                if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name))
+                {
+                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, id, installedForIt: false);
+                    continue;
+                }
                 if (await InstallCatalogPackageAsync(install, catalog, resolved, null, assumeYes, shipped, installing))
                 {
+                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, id, installedForIt: true);
                     added++;
                 }
             }

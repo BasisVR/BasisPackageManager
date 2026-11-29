@@ -193,11 +193,11 @@ public sealed class BasisUpdateService
         var on = source == BasisBranchSource.Saved ? (await FindBasisBranchAsync(root, heads, false, ct).ConfigureAwait(false)).Branch : branch;
         var basis = await FindBasisBaseAsync(root, on, on == branch && have ? tip : null, true, ct).ConfigureAwait(false);
         if (basis is null) return new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, branch, tip, null, false);
-        if (basis.Sha == tip) return new BasisUpdateCheck(BasisUpdateStatus.UpToDate, branch, tip, 0, false);
+        if (basis.Sha == tip) return new BasisUpdateCheck(BasisUpdateStatus.UpToDate, branch, tip, 0, false, BaseSha: tip);
         int? behind = have && await _git.IsAncestorAsync(root, basis.Sha, tip, ct).ConfigureAwait(false)
             ? await _git.CountCommitsAsync(root, $"{basis.Sha}..{tip}", FolderOrNull(basis.Layout), ct).ConfigureAwait(false)
             : null;
-        return new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, branch, tip, behind, false);
+        return new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, branch, tip, behind, false, BaseSha: basis.Sha);
     }
 
     public async Task<BasisUpdatePlan> PlanAsync(string repoRoot, string? basisBranch = null, Action<string>? progress = null, CancellationToken ct = default)

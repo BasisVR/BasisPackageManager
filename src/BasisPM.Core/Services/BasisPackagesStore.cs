@@ -39,7 +39,7 @@ public static class BasisPackagesStore
             Remove(locked.Packages, packageId);
             var extra = entry.Extra ?? existing?.Extra;
             var requested = BpmVersion.Git(url, entry.Path, Blank(entry.Ref));
-            manifest.Packages[packageId] = new BpmManifestPackage { Version = requested, Enabled = existing?.Enabled, CopiedFrom = existing?.CopiedFrom, ForkOf = Blank(entry.ForkOf), Extra = extra };
+            manifest.Packages[packageId] = new BpmManifestPackage { Version = requested, Enabled = existing?.Enabled, CopiedFrom = existing?.CopiedFrom, ForkOf = Blank(entry.ForkOf), NeededBy = existing?.NeededBy, Extra = extra };
             locked.Packages[packageId] = new BpmLockPackage
             {
                 Version = BpmVersion.Git(url, entry.Path, Blank(entry.Commit) ?? Blank(entry.Ref)),
@@ -62,6 +62,77 @@ public static class BasisPackagesStore
             Remove(locked.Packages, packageId);
         });
         return removed;
+    }
+
+    /// <summary>Records that <paramref name="dependent"/> needs <paramref name="packageId"/>. A package listed without
+    /// neededBy was added directly and stays that way unless <paramref name="installedForIt"/> says this install put it there.</summary>
+    public static void MarkNeededBy(string unityProjectPath, string packageId, string dependent, bool installedForIt)
+    {
+        if (string.Equals(packageId, dependent, StringComparison.OrdinalIgnoreCase) || !Exists(unityProjectPath))
+        {
+            return;
+        }
+        BpmStore.Update(unityProjectPath, (manifest, locked) =>
+        {
+            if (Find(manifest.Packages, packageId) is not { } package || package.NeededBy is null && !installedForIt)
+            {
+                return;
+            }
+            package.NeededBy ??= new List<string>();
+            if (!package.NeededBy.Contains(dependent, StringComparer.OrdinalIgnoreCase))
+            {
+                package.NeededBy.Add(dependent);
+            }
+            if (Find(locked.Packages, packageId) is { } lockedPackage)
+            {
+                lockedPackage.Depth = Math.Max(lockedPackage.Depth, 1);
+            }
+        });
+    }
+
+    /// <summary>Marks a package as added directly, so removing the packages that needed it leaves it alone.</summary>
+    public static void MarkDirect(string unityProjectPath, string packageId)
+    {
+        if (!Exists(unityProjectPath))
+        {
+            return;
+        }
+        BpmStore.Update(unityProjectPath, (manifest, locked) =>
+        {
+            if (Find(manifest.Packages, packageId) is { } package)
+            {
+                package.NeededBy = null;
+            }
+            if (Find(locked.Packages, packageId) is { } lockedPackage)
+            {
+                lockedPackage.Depth = 0;
+            }
+        });
+    }
+
+    /// <summary>Takes a removed package out of every neededBy list and returns the dependencies nothing needs any more.</summary>
+    public static IReadOnlyList<string> ReleaseNeededBy(string unityProjectPath, string removedId)
+    {
+        var unneeded = new List<string>();
+        if (!Exists(unityProjectPath))
+        {
+            return unneeded;
+        }
+        BpmStore.Update(unityProjectPath, (manifest, _) =>
+        {
+            foreach (var (id, package) in manifest.Packages)
+            {
+                if (package.NeededBy is not { } needers || needers.RemoveAll(n => string.Equals(n, removedId, StringComparison.OrdinalIgnoreCase)) == 0)
+                {
+                    continue;
+                }
+                if (needers.Count == 0)
+                {
+                    unneeded.Add(id);
+                }
+            }
+        });
+        return unneeded;
     }
 
     internal static BasisPackageEntry? ToEntry(BpmManifestPackage package, BpmLockPackage? locked)
@@ -149,6 +220,8 @@ public static class BasisPackagesStore
     private static T? Find<T>(Dictionary<string, T> map, string packageId) where T : class => Key(map, packageId) is { } key ? map[key] : null;
 
     private static bool Remove<T>(Dictionary<string, T> map, string packageId) => Key(map, packageId) is { } key && map.Remove(key);
+
+    private static bool Exists(string unityProjectPath) => File.Exists(FilePath(unityProjectPath)) || File.Exists(BpmStore.LegacyPath(unityProjectPath));
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

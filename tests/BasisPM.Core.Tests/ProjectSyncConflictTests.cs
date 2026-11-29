@@ -46,7 +46,26 @@ public sealed class ProjectSyncConflictTests
     [GitFact]
     public Task Edits_that_block_a_pull_are_backed_up_and_replaced() => BlockedPull(keepMine: false);
 
-    private static async Task BlockedPull(bool keepMine)
+    [GitFact]
+    public Task Edits_that_block_a_pull_can_be_kept_per_file() => BlockedPull(new[] { "Proj/a.asset", "Proj/gone.asset" }, (project, result) =>
+    {
+        Assert.Equal("mine\n", File.ReadAllText(Path.Combine(project, "Proj", "a.asset")));
+        Assert.False(File.Exists(Path.Combine(project, "Proj", "gone.asset")));
+        Assert.Equal("new\n", File.ReadAllText(Path.Combine(project, "Proj", "new.asset")));
+        Assert.True(result.PullDone);
+        Assert.Contains("Your version of 2 file(s) is back in place and 1 now match the remote", result.Message);
+    });
+
+    private static Task BlockedPull(bool keepMine) => BlockedPull(keepMine ? null : Array.Empty<string>(), (project, result) =>
+    {
+        Assert.Equal(keepMine ? "mine\n" : "theirs\n", File.ReadAllText(Path.Combine(project, "Proj", "a.asset")));
+        Assert.Equal(keepMine ? "my new\n" : "new\n", File.ReadAllText(Path.Combine(project, "Proj", "new.asset")));
+        Assert.Equal(!keepMine, File.Exists(Path.Combine(project, "Proj", "gone.asset")));
+        Assert.True(result.PullDone);
+    });
+
+    /// <summary>keepMine null keeps every blocking file.</summary>
+    private static async Task BlockedPull(IReadOnlyList<string>? keepMine, Action<string, ProjectSyncResult> check)
     {
         using var t = new TempDir("sync-blocked");
         var remote = t.CreateDir("remote");
@@ -72,13 +91,11 @@ public sealed class ProjectSyncConflictTests
         Assert.True(blocked.IsBlocked, blocked.Message);
         Assert.Equal(new[] { "Proj/a.asset", "Proj/gone.asset", "Proj/new.asset" }, blocked.Blocking);
 
-        var result = await sync.SyncSettingAsideAsync(install, blocked.Blocking, keepMine);
+        var result = await sync.SyncSettingAsideAsync(install, blocked.Blocking, keepMine ?? blocked.Blocking);
 
         Assert.Equal(tip, GitSandbox.Run(project, "rev-parse", "HEAD"));
         Assert.Equal("mine b\n", File.ReadAllText(Path.Combine(project, "Proj", "b.asset")));
-        Assert.Equal(keepMine ? "mine\n" : "theirs\n", File.ReadAllText(Path.Combine(project, "Proj", "a.asset")));
-        Assert.Equal(keepMine ? "my new\n" : "new\n", File.ReadAllText(Path.Combine(project, "Proj", "new.asset")));
-        Assert.Equal(!keepMine, File.Exists(Path.Combine(project, "Proj", "gone.asset")));
+        check(project, result);
         Assert.Equal("mine\n", File.ReadAllText(Path.Combine(result.BackupFolder!, "Proj", "a.asset")));
         Assert.Equal("my new\n", File.ReadAllText(Path.Combine(result.BackupFolder!, "Proj", "new.asset")));
     }

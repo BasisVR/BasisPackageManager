@@ -52,7 +52,7 @@ public sealed class UnityViewModelTests
         }, false);
 
         unity.SelectedRelease = Row("6000.7.0b4", "android", "windows-coreclr", "linux-coreclr", "linux-il2cpp", "ios");
-        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "android", "linux-il2cpp" }, unity.ModuleOptions.Select(m => m.Name));
+        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "android", "ios", "linux-il2cpp" }, unity.ModuleOptions.Select(m => m.Name));
         Assert.Equal(new[] { "windows-coreclr", "linux-coreclr" }, unity.ModuleOptions.Where(m => m.Selected).Select(m => m.Name));
 
         unity.ModuleOptions.Single(m => m.Name == "linux-coreclr").Selected = false;

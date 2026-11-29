@@ -25,6 +25,7 @@ public sealed class UnityViewModel : ObservableObject
     private string _requiredVersion = "";
     private bool _editorsListed;
     private InstalledEditor? _selectedEditor;
+    private string? _editorOptionsVersion;
 
     public ObservableCollection<InstalledEditor> InstalledEditors { get; } = new();
     public ObservableCollection<ModuleOption> ModuleOptions { get; } = new();
@@ -291,7 +292,7 @@ public sealed class UnityViewModel : ObservableObject
     {
         var editor = SelectedEditor;
         if (editor is null || editor.IsManual) return;
-        var modules = EditorModuleOptions.Where(m => m.Selected).Select(m => m.Name).ToList();
+        var modules = EditorModuleOptions.Where(m => m.Selected && !m.Installed).Select(m => m.Name).ToList();
         if (modules.Count == 0)
         {
             _shell.SetStatus(L.Tr("unity.status.noModulesSelected"), StatusKind.Error);
@@ -317,7 +318,7 @@ public sealed class UnityViewModel : ObservableObject
             if (result.Succeeded)
             {
                 _shell.SetStatus(L.Tr("unity.status.modulesInstalled", version), StatusKind.Success, null, key: key);
-                foreach (var m in EditorModuleOptions) m.Selected = false;
+                _editorOptionsVersion = null;
             }
             else
                 _shell.SetStatus(result.HubNeedsCli ? L.Tr("unity.status.hubNeedsCli") : string.IsNullOrWhiteSpace(result.Error) ? L.Tr("unity.status.modulesFailed", result.ExitCode) : L.Tr("unity.status.installFailedWhy", result.Error, result.ExitCode), StatusKind.Error, null, Retry, key);
@@ -345,7 +346,17 @@ public sealed class UnityViewModel : ObservableObject
     {
         var version = _selectedEditor?.Version;
         var release = version is null ? null : _allReleases.FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase));
-        SetOptions(EditorModuleOptions, release is null ? UnityBuildModules.Fallback(Platform.Current, version) : UnityBuildModules.OfferedFor(release, Platform.Current, RuntimeInformation.OSArchitecture), Array.Empty<string>());
+        var offered = release is null ? UnityBuildModules.Fallback(Platform.Current, version) : UnityBuildModules.OfferedFor(release, Platform.Current, RuntimeInformation.OSArchitecture);
+        var installed = _selectedEditor is { IsManual: false } editor ? UnityBuildModules.InstalledFor(editor.Path).ToHashSet(StringComparer.Ordinal) : new HashSet<string>(StringComparer.Ordinal);
+        var kept = string.Equals(_editorOptionsVersion, version, StringComparison.OrdinalIgnoreCase)
+            ? EditorModuleOptions.Where(o => o.Selected && !o.Installed).Select(o => o.Name).ToHashSet(StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+        _editorOptionsVersion = version;
+        EditorModuleOptions.Clear();
+        foreach (var id in offered)
+        {
+            EditorModuleOptions.Add(new ModuleOption(id, kept.Contains(id), installed.Contains(id)));
+        }
     }
 
     private static void SetOptions(ObservableCollection<ModuleOption> options, IReadOnlyList<string> offered, IReadOnlyList<string> ticked)
@@ -437,6 +448,8 @@ public sealed class ModuleOption : ObservableObject
 {
     private bool _selected;
     public string Name { get; }
+    public bool Installed { get; }
+    public bool CanChange => !Installed;
     public bool Selected { get => _selected; set => SetField(ref _selected, value); }
-    public ModuleOption(string name, bool selected) { Name = name; _selected = selected; }
+    public ModuleOption(string name, bool selected, bool installed = false) { Name = name; Installed = installed; _selected = selected || installed; }
 }

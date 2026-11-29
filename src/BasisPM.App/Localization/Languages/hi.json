@@ -371,12 +371,20 @@
       "value": "ब्रांच बदलें"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "ब्रांच: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "ब्रांच: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "प्रोजेक्ट ब्रांच"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis ब्रांच"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "{0} का रिमोट जाँचा नहीं जा सका: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "{0} का रिमोट \"{1}\" ({2}) फ़ेच नहीं हो सका: {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "माउंट किया गया"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Basis से"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "यह पैकेज प्रोजेक्ट के Basis चेकआउट के साथ आता है और Basis अपडेट होने पर बदलता है। बंद करें इसे Packages/manifest.json से हटाता है लेकिन इसकी फ़ाइलें रखता है, और इंस्टॉल इसे वापस लाता है।"
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "चेकआउट से"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM इस पैकेज को प्रोजेक्ट के किसी चेकआउट से माउंट करता है, इसलिए यह उस चेकआउट के साथ बदलता है और अलग से इंस्टॉल या हटाया नहीं जाता।"
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "आपने जोड़ा"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "आपने यह पैकेज प्रोजेक्ट में जोड़ा है। अनइंस्टॉल इसे फिर से हटा देता है।"
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "बंद करें"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "इस Basis पैकेज को Packages/manifest.json से हटाता है। इसकी फ़ाइलें Basis चेकआउट में रहती हैं, और इंस्टॉल इसे वापस लाता है।"
+    },
+    {
       "key": "packages.state.mounted",
       "value": "स्थानीय रूप से माउंट किया गया"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} हटाया गया।"
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "{0} हटाया गया, साथ में {1} भी, जिसकी ज़रूरत सिर्फ़ इसे थी।"
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} सिर्फ़ {1} के लिए था, लेकिन इसमें लोकल बदलाव हैं, इसलिए यह रहेगा और अब सीधे जोड़ा गया माना जाएगा।"
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "एक Unity 6 रिलीज़ और अपनी ज़रूरत के मॉड्यूल चुनें, फिर उसे Unity Hub के माध्यम से इंस्टॉल करें।"
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "सबसे हाल का कार्य जो अभी भी चल रहा है, उसकी प्रगति के साथ। पेज बदलते समय यह कार्ड स्क्रीन पर बना रहता है और सभी कार्य पूरे होने पर हट जाता है।"
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "वह प्रोजेक्ट जिस पर यह कार्य चल रहा है।"
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "एक-एक करके इंस्टॉल किए जा रहे पैकेज, और कितने अभी कतार में हैं। पेज बदलते समय यह कार्ड स्क्रीन पर बना रहता है।"
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "पुल रोकने वाली संपादित फ़ाइलें दिखाएँ और चुनें कि अपनी रखें या रिमोट की लें। आपके संस्करणों का पहले बैकअप लिया जाता है।"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "हर फ़ाइल के लिए चुनें"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "मेरा"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "उनका"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "इन विकल्पों से पुल करें"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "जिन फ़ाइलों को Unity अक्सर खुद दोबारा लिखता है, वे पहले उनका पर रहती हैं। हर फ़ाइल का बैकअप वैसे भी बनता है।"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "सभी फ़ाइलों के लिए एक विकल्प के बजाय हर फ़ाइल के लिए अपना या रिमोट का संस्करण चुनें।"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "इन फ़ाइलों का बैकअप लें, पुल करें, फिर मेरा पर सेट हर फ़ाइल में अपना संस्करण वापस रखें।"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "पुल के बाद इस फ़ाइल में अपना संस्करण वापस रखें।"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "इस फ़ाइल के लिए रिमोट का संस्करण इस्तेमाल करें। आपका संस्करण बैकअप फ़ोल्डर में रहता है।"
     },
     {
       "key": "installs.tooltip.setup",

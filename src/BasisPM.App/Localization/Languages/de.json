@@ -371,12 +371,20 @@
       "value": "Branch wechseln"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "Branch: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "Branch: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "Projekt-Branch"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis-Branch"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "Das Remote-Repository von {0} konnte nicht geprüft werden: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "Das Remote „{1}“ von {0} ({2}) konnte nicht abgerufen werden: {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "EINGEBUNDEN"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Aus Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "Dieses Paket kommt mit dem Basis-Checkout des Projekts und ändert sich, wenn Basis aktualisiert wird. Ausschalten nimmt es aus Packages/manifest.json, behält aber seine Dateien, und Installieren holt es zurück."
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "Aus Checkout"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM bindet dieses Paket aus einem der Checkouts des Projekts ein. Es ändert sich mit diesem Checkout und wird nicht einzeln installiert oder entfernt."
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "Von dir hinzugefügt"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "Du hast dieses Paket zum Projekt hinzugefügt. Deinstallieren nimmt es wieder heraus."
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "Ausschalten"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "Nimmt dieses Basis-Paket aus Packages/manifest.json. Seine Dateien bleiben im Basis-Checkout, und Installieren holt es zurück."
+    },
+    {
       "key": "packages.state.mounted",
       "value": "Lokal eingebunden"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} entfernt."
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "{0} entfernt, dazu {1}, das nur dafür gebraucht wurde."
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} war nur für {1} da, hat aber lokale Änderungen. Es bleibt und gilt jetzt als direkt hinzugefügt."
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "Wähle ein Unity-6-Release und die benötigten Module und installiere es dann über Unity Hub."
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "Die neueste noch laufende Aufgabe mit ihrem Fortschritt. Diese Karte bleibt beim Wechseln der Seiten sichtbar und verschwindet, wenn alle Aufgaben abgeschlossen sind."
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "Das Projekt, an dem diese Aufgabe arbeitet."
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "Pakete, die nacheinander installiert werden, und wie viele noch in der Warteschlange sind. Diese Karte bleibt beim Wechseln der Seiten sichtbar."
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "Zeigt die bearbeiteten Dateien, die den Pull blockieren, und lässt dich wählen, ob du deine behältst oder die aus dem Remote-Repository übernimmst. Deine Versionen werden vorher gesichert."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "Pro Datei wählen"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "Meine"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "Ihre"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "Mit dieser Auswahl pullen"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Dateien, die Unity meist selbst neu schreibt, stehen zuerst auf Ihre. Jede Datei wird so oder so gesichert."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "Für jede Datei deine oder die Remote-Version wählen statt einer Wahl für alle."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "Diese Dateien sichern, pullen und dann deine Version jeder Datei auf Meine zurücklegen."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "Deine Version dieser Datei nach dem Pull zurücklegen."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "Die Remote-Version dieser Datei verwenden. Deine bleibt im Sicherungsordner."
     },
     {
       "key": "installs.tooltip.setup",

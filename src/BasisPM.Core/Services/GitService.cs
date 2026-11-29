@@ -186,8 +186,64 @@ public sealed partial class GitService
 
     public async Task<GitResult> FetchAsync(string repoRoot, Action<string>? onProgress = null, CancellationToken ct = default)
     {
-        var (code, _, err) = await RunGitAsync(repoRoot, new[] { "fetch", "--all", "--prune", "--progress" }, onProgress, ct).ConfigureAwait(false);
-        return new GitResult(code == 0, code, err.Trim());
+        var fetched = await FetchRemotesAsync(repoRoot, onProgress, ct).ConfigureAwait(false);
+        if (fetched.Failed.Count == 0)
+        {
+            return new GitResult(fetched.Ok, fetched.Code, fetched.Output);
+        }
+        return new GitResult(false, fetched.Code, string.Join('\n', fetched.Failed.Select(f => $"Couldn't fetch remote \"{f.Remote}\"{(f.Url is null ? "" : $" ({f.Url})")}: {f.Reason}")));
+    }
+
+    // Fetches every remote and names each one that failed, with its URL and git's reason. git's own summary is only
+    // "could not fetch <name>", with the reason printed earlier and, when several remotes fail, not tied to any of them.
+    // These are remotes the project's owner set up, so one on a folder (a local clone used as a fork) is fetched too.
+    public async Task<GitFetchResult> FetchRemotesAsync(string repoRoot, Action<string>? onProgress = null, CancellationToken ct = default)
+    {
+        var (code, _, err) = await RunGitAsync(repoRoot, new[] { "fetch", "--all", "--prune", "--progress" }, onProgress, ct, environment: OwnRemotes).ConfigureAwait(false);
+        if (code == 0)
+        {
+            return new GitFetchResult(true, code, err.Trim(), Array.Empty<GitRemoteFailure>());
+        }
+        var names = err.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith(CouldNotFetch, StringComparison.Ordinal))
+            .Select(l => l[CouldNotFetch.Length..].Trim()).Where(n => n.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        if (names.Count == 0)
+        {
+            // With a single remote git fetches it directly and prints no "could not fetch" line.
+            var (listed, remotes, _) = await RunGitAsync(repoRoot, new[] { "remote" }, null, ct).ConfigureAwait(false);
+            var all = listed == 0 ? remotes.Split('\n',StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : Array.Empty<string>();
+            if (all.Length == 1)
+            {
+                names.Add(all[0]);
+            }
+        }
+        var failed = new List<GitRemoteFailure>();
+        foreach (var name in names)
+        {
+            var reason = FetchReason(err);
+            if (names.Count > 1)
+            {
+                var (_, _, alone) = await RunGitAsync(repoRoot, new[] { "fetch", "--prune", name }, null, ct, environment: OwnRemotes).ConfigureAwait(false);
+                reason = FetchReason(alone);
+            }
+            failed.Add(new GitRemoteFailure(name, await GetRemoteUrlAsync(repoRoot, name, ct).ConfigureAwait(false), reason));
+        }
+        return new GitFetchResult(false, code, err.Trim(), failed);
+    }
+
+    private const string CouldNotFetch = "error: could not fetch ";
+
+    private static readonly IReadOnlyDictionary<string, string> OwnRemotes = new Dictionary<string, string> { ["GIT_ALLOW_PROTOCOL"] = GitUrlPolicy.AllowedGitProtocols + ":file" };
+
+    private static string FetchReason(string err)
+    {
+        var lines = err.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        var fatal = lines.FirstOrDefault(l => l.StartsWith("fatal:", StringComparison.Ordinal))
+            ?? lines.FirstOrDefault(l => l.StartsWith("error:", StringComparison.Ordinal) && !l.StartsWith(CouldNotFetch, StringComparison.Ordinal));
+        if (fatal is not null)
+        {
+            return fatal[(fatal.IndexOf(':') + 1)..].Trim();
+        }
+        return lines.LastOrDefault(l => !l.StartsWith(CouldNotFetch, StringComparison.Ordinal)) ?? "";
     }
 
     public async Task<string> GetBranchAsync(string repoRoot, CancellationToken ct = default)

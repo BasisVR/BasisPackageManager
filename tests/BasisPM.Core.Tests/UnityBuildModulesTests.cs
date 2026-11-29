@@ -15,7 +15,7 @@ public sealed class UnityBuildModulesTests
             { "platform": "LINUX", "architecture": "X86_64", "modules": [ { "id": "android" }, { "id": "ios" }, { "id": "linux-il2cpp" }, { "id": "linux-coreclr" }, { "id": "mac-coreclr" }, { "id": "windows-coreclr" }, { "id": "mac-mono" }, { "id": "windows-mono" }, { "id": "documentation" } ] },
             { "platform": "MAC_OS", "architecture": "ARM64", "modules": [ { "id": "android" }, { "id": "linux-il2cpp" }, { "id": "linux-mono" }, { "id": "windows-coreclr" }, { "id": "mac-coreclr" }, { "id": "linux-coreclr" }, { "id": "mac-il2cpp" }, { "id": "windows-mono" }, { "id": "documentation" } ] },
             { "platform": "MAC_OS", "architecture": "X86_64", "modules": [ { "id": "android" }, { "id": "mac-il2cpp" } ] },
-            { "platform": "WINDOWS", "architecture": "X86_64", "modules": [ { "id": "android" }, { "id": "linux-il2cpp" }, { "id": "linux-mono" }, { "id": "windows-coreclr" }, { "id": "mac-coreclr" }, { "id": "linux-coreclr" }, { "id": "mac-mono" }, { "id": "windows-il2cpp" }, { "id": "documentation" } ] }
+            { "platform": "WINDOWS", "architecture": "X86_64", "modules": [ { "id": "android" }, { "id": "webgl" }, { "id": "ios" }, { "id": "linux-il2cpp" }, { "id": "linux-mono" }, { "id": "windows-coreclr" }, { "id": "mac-coreclr" }, { "id": "linux-coreclr" }, { "id": "mac-mono" }, { "id": "windows-il2cpp" }, { "id": "documentation" } ] }
           ]
         }
         """;
@@ -25,9 +25,9 @@ public sealed class UnityBuildModulesTests
     [Fact]
     public void Coreclr_comes_first_and_only_modules_this_os_offers_are_listed()
     {
-        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr", "android", "windows-il2cpp", "linux-il2cpp", "linux-mono", "mac-mono", "documentation" },
+        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr", "android", "ios", "webgl", "windows-il2cpp", "linux-il2cpp", "linux-mono", "mac-mono", "documentation" },
             UnityBuildModules.OfferedFor(Release(), OSPlatform.Windows, Architecture.X64));
-        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr", "android", "windows-mono", "linux-il2cpp", "mac-mono", "documentation" },
+        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr", "android", "ios", "windows-mono", "linux-il2cpp", "mac-mono", "documentation" },
             UnityBuildModules.OfferedFor(Release(), OSPlatform.Linux, Architecture.X64));
     }
 
@@ -46,7 +46,7 @@ public sealed class UnityBuildModulesTests
     public void Releases_without_download_data_use_the_host_list()
     {
         var release = Release("""{ "version": "6000.3.26f1", "downloads": null }""");
-        Assert.Equal(new[] { "android", "windows-mono", "linux-il2cpp", "linux-mono", "mac-il2cpp", "documentation" }, UnityBuildModules.OfferedFor(release, OSPlatform.OSX, Architecture.Arm64));
+        Assert.Equal(new[] { "android", "ios", "webgl", "windows-mono", "linux-il2cpp", "linux-mono", "mac-il2cpp", "documentation" }, UnityBuildModules.OfferedFor(release, OSPlatform.OSX, Architecture.Arm64));
     }
 
     [Theory]
@@ -61,17 +61,45 @@ public sealed class UnityBuildModulesTests
     [Fact]
     public void Each_host_falls_back_to_modules_it_can_install()
     {
-        Assert.Equal(new[] { "android", "windows-il2cpp", "linux-il2cpp", "linux-mono", "mac-mono", "documentation" }, UnityBuildModules.Fallback(OSPlatform.Windows, "6000.3.1f1"));
-        Assert.Equal(new[] { "android", "windows-mono", "linux-il2cpp", "mac-mono", "documentation" }, UnityBuildModules.Fallback(OSPlatform.Linux, null));
-        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr", "android", "windows-mono", "linux-il2cpp", "linux-mono", "mac-il2cpp", "documentation" }, UnityBuildModules.Fallback(OSPlatform.OSX, "6000.7.1f1"));
+        Assert.Equal(new[] { "android", "ios", "webgl", "windows-il2cpp", "linux-il2cpp", "linux-mono", "mac-mono", "documentation" }, UnityBuildModules.Fallback(OSPlatform.Windows, "6000.3.1f1"));
+        Assert.Equal(new[] { "android", "ios", "webgl", "windows-mono", "linux-il2cpp", "mac-mono", "documentation" }, UnityBuildModules.Fallback(OSPlatform.Linux, null));
+        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr", "android", "ios", "webgl", "windows-mono", "linux-il2cpp", "linux-mono", "mac-il2cpp", "documentation" }, UnityBuildModules.Fallback(OSPlatform.OSX, "6000.7.1f1"));
     }
 
     [Fact]
-    public void Coreclr_for_windows_linux_and_the_host_is_ticked_by_default()
+    public void Installed_modules_are_the_selected_entries_of_modules_json()
+    {
+        Assert.Equal(new[] { "android", "windows-coreclr" }, UnityBuildModules.ParseInstalled("""
+            [ { "id": "visualstudio", "selected": false }, { "id": "android", "selected": true, "visible": true }, { "id": "windows-coreclr", "selected": true }, { "id": "linux-mono" }, { "selected": true } ]
+            """));
+        Assert.Empty(UnityBuildModules.ParseInstalled("not json"));
+        Assert.Empty(UnityBuildModules.ParseInstalled("""{ "id": "android" }"""));
+    }
+
+    [Fact]
+    public void Installed_modules_are_read_from_the_editor_version_folder()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "bpm-modules-" + Guid.NewGuid().ToString("N"));
+        var editor = Path.Combine(root, "6000.7.0b11", "Editor");
+        Directory.CreateDirectory(editor);
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "6000.7.0b11", "modules.json"), """[ { "id": "webgl", "selected": true } ]""");
+            Assert.Equal(new[] { "webgl" }, UnityBuildModules.InstalledFor(Path.Combine(editor, "Unity.exe")));
+            Assert.Empty(UnityBuildModules.InstalledFor(null));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void Every_offered_coreclr_module_is_ticked_by_default()
     {
         var offered = UnityBuildModules.Fallback(OSPlatform.OSX, "6000.7.0b4");
         Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr" }, UnityBuildModules.Preselected(OSPlatform.OSX, offered));
-        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr" }, UnityBuildModules.Preselected(OSPlatform.Windows, UnityBuildModules.Fallback(OSPlatform.Windows, "6000.7.0b4")));
+        Assert.Equal(new[] { "windows-coreclr", "linux-coreclr", "mac-coreclr" }, UnityBuildModules.Preselected(OSPlatform.Windows, UnityBuildModules.Fallback(OSPlatform.Windows, "6000.7.0b4")));
         Assert.Empty(UnityBuildModules.Preselected(OSPlatform.Linux, UnityBuildModules.Fallback(OSPlatform.Linux, "6000.6.0f1")));
     }
 }

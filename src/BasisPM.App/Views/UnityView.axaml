@@ -87,7 +87,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="vm:ModuleOption">
-                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,0,16,8" ToolTip.Tip="{loc:Tr unity.tooltip.module}"/>
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" IsEnabled="{Binding CanChange}" Margin="0,0,16,8" ToolTip.Tip="{loc:Tr unity.tooltip.module}"/>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

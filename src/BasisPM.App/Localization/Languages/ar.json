@@ -371,12 +371,20 @@
       "value": "تغيير الفرع"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "الفرع: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "الفرع: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "فرع المشروع"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "فرع Basis"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "تعذّر فحص المستودع البعيد لـ {0}: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "تعذّر جلب المستودع البعيد \"{1}\" الخاص بـ {0} ({2}): {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "مُركّبة"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "من Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "تأتي هذه الحزمة مع نسخة Basis في المشروع وتتغير عند تحديث Basis. يزيلها «إيقاف» من Packages/manifest.json لكنه يحتفظ بملفاتها، ويعيدها «تثبيت»."
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "من نسخة مسحوبة"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "يركّب BPM هذه الحزمة من إحدى النسخ المسحوبة في المشروع، لذا تتغير مع تلك النسخة ولا تُثبَّت أو تُزال وحدها."
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "أضفتها أنت"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "أضفت هذه الحزمة إلى المشروع. يزيلها «إلغاء التثبيت»."
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "إيقاف"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "يزيل حزمة Basis هذه من Packages/manifest.json. تبقى ملفاتها في نسخة Basis، ويعيدها «تثبيت»."
+    },
+    {
       "key": "packages.state.mounted",
       "value": "مُركّبة محليًا"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "تمت إزالة {0}."
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "أُزيلت {0}، ومعها {1} التي لم يكن يحتاجها غيرها."
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "كانت {0} موجودة من أجل {1} فقط، لكن فيها تعديلات محلية، لذا تبقى وتُعدّ الآن مضافة مباشرة."
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "اختر إصدار Unity 6 والوحدات التي تحتاجها، ثم ثبّته عبر Unity Hub."
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "أحدث مهمة لا تزال قيد التشغيل، مع تقدّمها. تبقى هذه البطاقة على الشاشة أثناء تنقّلك بين الصفحات، وتختفي عند انتهاء كل المهام."
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "المشروع الذي تعمل عليه هذه المهمة."
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "الحزم التي تُثبَّت واحدة تلو الأخرى، مع عدد ما لا يزال في قائمة الانتظار. تبقى هذه البطاقة على الشاشة أثناء تنقّلك بين الصفحات."
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "يعرض الملفات المعدّلة التي تمنع السحب ويتيح لك اختيار الاحتفاظ بنسخك أو اعتماد نسخ المستودع البعيد. تُنسخ نسخك احتياطيًا أولًا."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "الاختيار لكل ملف"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "نسختي"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "نسختهم"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "السحب بهذه الاختيارات"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "الملفات التي يعيد Unity كتابتها عادةً من تلقاء نفسه تبدأ على نسختهم. يُنسخ كل ملف احتياطيًا في الحالتين."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "اختر نسختك أو النسخة البعيدة لكل ملف بدلًا من اختيار واحد للجميع."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "انسخ هذه الملفات احتياطيًا، ثم اسحب، ثم أعد نسختك لكل ملف مضبوط على نسختي."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "أعد نسختك من هذا الملف بعد السحب."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "استخدم النسخة البعيدة من هذا الملف. تبقى نسختك في مجلد النسخ الاحتياطي."
     },
     {
       "key": "installs.tooltip.setup",

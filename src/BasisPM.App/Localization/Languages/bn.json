@@ -371,12 +371,20 @@
       "value": "ব্রাঞ্চ পরিবর্তন করুন"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "শাখা: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "শাখা: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "প্রকল্পের ব্রাঞ্চ"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis ব্রাঞ্চ"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "{0}-এর রিমোট যাচাই করা যায়নি: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "{0}-এর রিমোট \"{1}\" ({2}) থেকে আনা যায়নি: {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "মাউন্ট করা"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Basis থেকে"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "এই প্যাকেজটি প্রজেক্টের Basis চেকআউটের সাথে আসে এবং Basis আপডেট হলে বদলায়। বন্ধ করুন এটিকে Packages/manifest.json থেকে সরায় কিন্তু ফাইলগুলো রাখে, আর ইনস্টল এটিকে ফিরিয়ে আনে।"
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "চেকআউট থেকে"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM এই প্যাকেজটি প্রজেক্টের একটি চেকআউট থেকে মাউন্ট করে, তাই সেই চেকআউটের সাথে এটি বদলায় এবং আলাদাভাবে ইনস্টল বা সরানো হয় না।"
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "আপনি যোগ করেছেন"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "আপনি এই প্যাকেজটি প্রজেক্টে যোগ করেছেন। আনইনস্টল এটিকে আবার সরিয়ে দেয়।"
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "বন্ধ করুন"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "এই Basis প্যাকেজটি Packages/manifest.json থেকে সরায়। এর ফাইলগুলো Basis চেকআউটে থাকে, আর ইনস্টল এটিকে ফিরিয়ে আনে।"
+    },
+    {
       "key": "packages.state.mounted",
       "value": "স্থানীয়ভাবে মাউন্ট করা"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} সরানো হয়েছে।"
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "{0} সরানো হয়েছে, সঙ্গে {1}, যা শুধু এটারই দরকার ছিল।"
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} শুধু {1}-এর জন্য ছিল, কিন্তু এতে লোকাল সম্পাদনা আছে, তাই এটি থাকছে এবং এখন সরাসরি যোগ করা হিসেবে গণ্য হবে।"
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "একটি Unity 6 রিলিজ এবং আপনার প্রয়োজনীয় মডিউলগুলো বেছে নিন, তারপর Unity Hub-এর মাধ্যমে এটি ইনস্টল করুন।"
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "এটি এখনও চলমান সবচেয়ে সাম্প্রতিক কাজ, এর অগ্রগতিসহ। পৃষ্ঠা বদলানোর সময়ও এই কার্ডটি স্ক্রিনে থাকে, এবং সব কাজ শেষ হলে চলে যায়।"
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "এই কাজটি যে প্রকল্পে চলছে, এটি সেই প্রকল্প।"
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "এখানে একে একে ইনস্টল হওয়া প্যাকেজগুলো দেখানো হয়, সাথে কতগুলো এখনও সারিতে আছে। পৃষ্ঠা বদলানোর সময়ও এই কার্ডটি স্ক্রিনে থাকে।"
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "পুল আটকে রাখা সম্পাদিত ফাইলগুলো দেখান এবং আপনারগুলো রাখবেন নাকি রিমোটেরগুলো নেবেন তা বেছে নিন। আপনার সংস্করণগুলোর আগে ব্যাকআপ নেওয়া হয়।"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "প্রতি ফাইলে বেছে নিন"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "আমার"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "ওদের"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "এই পছন্দে পুল করুন"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Unity সাধারণত নিজে থেকে যে ফাইলগুলো আবার লেখে, সেগুলো শুরুতে ওদের-এ থাকে। যেভাবেই হোক প্রতিটি ফাইলের ব্যাকআপ থাকে।"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "সব ফাইলের জন্য একটি পছন্দের বদলে প্রতিটি ফাইলে আপনার বা রিমোটের সংস্করণ বেছে নিন।"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "এই ফাইলগুলোর ব্যাকআপ নিন, পুল করুন, তারপর আমার-এ রাখা প্রতিটি ফাইলে আপনার সংস্করণ ফিরিয়ে দিন।"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "পুলের পরে এই ফাইলে আপনার সংস্করণ ফিরিয়ে দিন।"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "এই ফাইলে রিমোটের সংস্করণ ব্যবহার করুন। আপনারটি ব্যাকআপ ফোল্ডারে থাকে।"
     },
     {
       "key": "installs.tooltip.setup",

@@ -335,16 +335,29 @@ public sealed partial class InstallsViewModel : ObservableObject
     private Task SyncQueuedAsync(InstallRow row) =>
         Queued(row, L.Tr("installs.status.syncing", row.Name), () => SyncAsync(row));
 
-    private async Task<bool> SyncAsync(InstallRow row)
+    /// <summary>Pulls the project's own remote and restores its packages. Returns whether the pull went through, so a
+    /// caller can carry on even when a package restore after it failed (that failure is reported on its own).
+    /// <paramref name="resume"/> runs after a later Fix from the status bar gets a blocked pull through.</summary>
+    private async Task<bool> SyncAsync(InstallRow row, Func<Task>? resume = null)
     {
         var key = "sync|" + row.RepoRoot;
         var activity = _shell.BeginActivity(L.Tr("installs.status.syncing", row.Name), row.Name);
         var ok = false;
+        var pulled = false;
+        ProjectSyncResult? blocked = null;
         try
         {
             var result = await _shell.PackagesVM.SyncProjectAsync(row.Install, line => ReportActivity(activity, line));
-            ok = result.Ok;
-            ReportSync(row, result);
+            ok = result.PullDone;
+            pulled = result.Pulled;
+            if (result.IsBlocked)
+            {
+                blocked = result;
+            }
+            else
+            {
+                ReportSync(row, result, resume);
+            }
         }
         catch (Exception ex)
         {
@@ -352,38 +365,62 @@ public sealed partial class InstallsViewModel : ObservableObject
             _shell.SetStatus(L.Tr("installs.status.syncFailed", row.Name, ex.Message), StatusKind.Error, row.Name, () => SyncQueuedAsync(row), key);
         }
         finally { _shell.EndActivity(activity); }
-        await RefreshGitInfoAsync(row, fetch: false);
+        if (blocked is not null)
+        {
+            return await FixBlockedSyncAsync(row, blocked, resume);
+        }
+        await RefreshAfterSyncAsync(row, pulled);
         return ok;
     }
 
-    private void ReportSync(InstallRow row, ProjectSyncResult result)
+    private Task RefreshAfterSyncAsync(InstallRow row, bool pulled) => pulled ? ReloadRowAsync(row) : RefreshGitInfoAsync(row, fetch: false);
+
+    private void ReportSync(InstallRow row, ProjectSyncResult result, Func<Task>? resume = null)
     {
         var key = "sync|" + row.RepoRoot;
         if (result.Ok) { _shell.SetStatus(L.Tr("installs.status.synced", row.Name, result.Message), StatusKind.Success, row.Name, key: key); return; }
         Func<Task>? fix = result.HasConflicts ? () => Queued(row, L.Tr("installs.status.fixingConflicts", row.Name), () => FixSyncConflictsAsync(row))
-            : result.IsBlocked ? () => Queued(row, L.Tr("installs.status.syncing", row.Name), () => FixBlockedSyncAsync(row, result))
+            : result.IsBlocked ? async () =>
+            {
+                var through = false;
+                await Queued(row, L.Tr("installs.status.syncing", row.Name), async () => through = await FixBlockedSyncAsync(row, result, resume));
+                if (through && resume is not null)
+                {
+                    await resume();
+                }
+            }
             : null;
         _shell.SetStatus(L.Tr("installs.status.syncFailed", row.Name, result.Message), StatusKind.Error, row.Name, () => SyncQueuedAsync(row), key, fix,
             result.IsBlocked ? L.Tr("dialog.syncBlocked.tooltip.fix") : null);
     }
 
-    private async Task FixBlockedSyncAsync(InstallRow row, ProjectSyncResult blocked)
+    private async Task<bool> FixBlockedSyncAsync(InstallRow row, ProjectSyncResult blocked, Func<Task>? resume = null)
     {
         var keepMine = await BasisPM.App.Services.Dialogs.ShowSyncBlockedAsync(new SyncBlockedViewModel(row.Name, blocked.Upstream ?? "", blocked.Blocking));
         if (keepMine is null)
         {
-            ReportSync(row, blocked);
-            return;
+            ReportSync(row, blocked, resume);
+            await RefreshGitInfoAsync(row, fetch: false);
+            return false;
         }
+        var ok = false;
+        var pulled = false;
         var activity = _shell.BeginActivity(L.Tr("installs.status.syncing", row.Name), row.Name);
-        try { ReportSync(row, await _shell.PackagesVM.SyncProjectSettingAsideAsync(row.Install, blocked.Blocking, keepMine.Value, line => ReportActivity(activity, line))); }
+        try
+        {
+            var result = await _shell.PackagesVM.SyncProjectSettingAsideAsync(row.Install, blocked.Blocking, keepMine, line => ReportActivity(activity, line));
+            ok = result.PullDone;
+            pulled = result.Pulled;
+            ReportSync(row, result, resume);
+        }
         catch (Exception ex)
         {
             DiagnosticLog.Write($"Syncing {row.RepoRoot} with edits set aside", ex);
             _shell.SetStatus(L.Tr("installs.status.syncFailed", row.Name, ex.Message), StatusKind.Error, row.Name, () => SyncQueuedAsync(row), "sync|" + row.RepoRoot);
         }
         finally { _shell.EndActivity(activity); }
-        await RefreshGitInfoAsync(row, fetch: false);
+        await RefreshAfterSyncAsync(row, pulled);
+        return ok;
     }
 
     private async Task BackupQueuedAsync(InstallRow row)
@@ -406,9 +443,14 @@ public sealed partial class InstallsViewModel : ObservableObject
             if (fetch)
             {
                 row.GitSummary = L.Tr("installs.git.checkingRemote");
-                var fetched = await _git.FetchAsync(row.RepoRoot, line => ReportActivity(activity, line), cancel);
+                var fetched = await _git.FetchRemotesAsync(row.RepoRoot, line => ReportActivity(activity, line), cancel);
                 if (fetchFailed = !fetched.Ok)
-                    _shell.SetStatus(L.Tr("installs.status.fetchFailed", row.Name, Tail(fetched.Output)), StatusKind.Error, row.Name, () => CheckRemoteQueuedAsync(row), "fetch|" + row.RepoRoot);
+                {
+                    var message = fetched.Failed.Count == 0
+                        ? L.Tr("installs.status.fetchFailed", row.Name, Tail(fetched.Output))
+                        : string.Join('\n', fetched.Failed.Select(f => L.Tr("installs.status.remoteFetchFailed", row.Name, f.Remote, f.Url ?? f.Remote, f.Reason)));
+                    _shell.SetStatus(message, StatusKind.Error, row.Name, () => CheckRemoteQueuedAsync(row), "fetch|" + row.RepoRoot);
+                }
                 else _shell.ClearFailure("fetch|" + row.RepoRoot);
             }
             var status = await _git.GetStatusAsync(row.RepoRoot);
@@ -567,6 +609,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             _shell.SetStatus(L.Tr("installs.status.bpmSwitchFailed", row.Name, string.Join(" ", result.Issues.Where(i => i.Level == BpmIssueLevel.Error).Select(i => i.Message))), StatusKind.Error, row.Name, () => MoveBpmPinAsync(row, checkoutName, branch), key);
             return;
         }
+        await ReloadRowAsync(row);
         var kept = result.Issues.Count(i => i.Level == BpmIssueLevel.Warning);
         _shell.SetStatus(kept > 0 ? L.Tr("installs.status.bpmMovedKept", row.Name, branch, row.Commit, kept) : L.Tr("installs.status.bpmMoved", row.Name, branch, row.Commit), StatusKind.Success, row.Name, key: key);
     }
@@ -808,7 +851,7 @@ public sealed partial class InstallsViewModel : ObservableObject
                 {
                     return;
                 }
-                if (!await SyncAsync(row))
+                if (!await SyncAsync(row, () => UpdateBasisQueuedAsync(row, basisBranch)))
                 {
                     return;
                 }
@@ -1860,6 +1903,20 @@ public sealed class InstallRow : ObservableObject
 
     public InstallRow(BasisInstall install) => Install = install;
 
+    // This project's failed tasks and fixes from Needs attention, so they show on the project and not only in Settings.
+    public System.Collections.ObjectModel.ObservableCollection<BlockerItem> Problems { get; } = new();
+    public bool HasProblems => Problems.Count > 0;
+
+    public void SetProblems(IEnumerable<BlockerItem> problems)
+    {
+        Problems.Clear();
+        foreach (var problem in problems)
+        {
+            Problems.Add(problem);
+        }
+        OnPropertyChanged(nameof(HasProblems));
+    }
+
     public DateTimeOffset Added { get; init; }
     public DateTimeOffset? LastOpened { get; set; }
 
@@ -1889,11 +1946,12 @@ public sealed class InstallRow : ObservableObject
         }
     }
     public string UnityVersionLabel => Install.HasUnityProject ? L.Tr("installs.row.unityVersion", Install.UnityVersion) : L.Tr("installs.row.noUnityProject");
+    public string UnityVersionValue => Install.HasUnityProject ? Install.UnityVersion : L.Tr("installs.row.noUnityProject");
 
     public string Branch { get => _branch; set { if (SetField(ref _branch, value)) RaiseBranch(); } }
     public string Commit { get => _commit; set { if (SetField(ref _commit, value)) RaiseBranch(); } }
     public string BranchCommit => string.IsNullOrEmpty(_commit) ? _branch : $"{_branch} · {_commit}";
-    public string BranchLabel => string.IsNullOrEmpty(_commit) ? L.Tr("installs.row.branchLabelNoCommit", _branch) : L.Tr("installs.row.branchLabel", _branch, _commit);
+    public string BranchCaption => L.Tr(ShowsBpmPin ? "installs.header.basisBranch" : "installs.header.projectBranch");
     public string BranchTooltip => ShowsBpmPin ? L.Tr("installs.tooltip.bpmBranch", BranchCommit) : IsGitRepo ? L.Tr("installs.tooltip.branch", BranchCommit) : L.Tr("installs.tooltip.branchNoGit");
     public string GitSummary { get => _gitSummary; set => SetField(ref _gitSummary, value); }
     public int ChangeCount { get => _changeCount; set { if (SetField(ref _changeCount, value)) OnPropertyChanged(nameof(HasLocalChanges)); } }
@@ -1946,6 +2004,8 @@ public sealed class InstallRow : ObservableObject
     public bool HighlightUpdates => BasisUpdateAvailable || BasisUpdateInProgress || TeamHasUpdates;
     public bool BasisPillMuted => !BasisUpdateAvailable && !BasisUpdateInProgress && (_isCheckingBasis || _basisCheck?.Status is BasisUpdateStatus.UpToDate or BasisUpdateStatus.Error);
     public string? BasisRemoteSha => _basisCheck?.RemoteSha;
+    public bool ShowsBasisVersion => ShowsBasisChanges && !ShowsBpmPin && _basisCheck is { Status: BasisUpdateStatus.UpToDate or BasisUpdateStatus.UpdateAvailable } && _basisCheck.BasisBranch.Length > 0;
+    public string BasisVersionText => _basisCheck?.BaseSha is { Length: > 0 } sha ? $"{_basisCheck.BasisBranch} · {sha[..Math.Min(7, sha.Length)]}" : _basisCheck?.BasisBranch ?? "";
     public int? BasisBehind => _basisCheck?.Behind;
 
     public string BasisPillText
@@ -1993,6 +2053,8 @@ public sealed class InstallRow : ObservableObject
         OnPropertyChanged(nameof(HighlightUpdates));
         OnPropertyChanged(nameof(BasisPillMuted));
         OnPropertyChanged(nameof(BasisRemoteSha));
+        OnPropertyChanged(nameof(ShowsBasisVersion));
+        OnPropertyChanged(nameof(BasisVersionText));
         OnPropertyChanged(nameof(BasisBehind));
         OnPropertyChanged(nameof(BasisPillText));
         OnPropertyChanged(nameof(BasisPillTooltip));
@@ -2005,7 +2067,6 @@ public sealed class InstallRow : ObservableObject
     private void RaiseBranch()
     {
         OnPropertyChanged(nameof(BranchCommit));
-        OnPropertyChanged(nameof(BranchLabel));
         OnPropertyChanged(nameof(BranchTooltip));
     }
 
@@ -2015,10 +2076,14 @@ public sealed class InstallRow : ObservableObject
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(UnityVersion));
         OnPropertyChanged(nameof(UnityVersionLabel));
+        OnPropertyChanged(nameof(UnityVersionValue));
         OnPropertyChanged(nameof(HasUnityProject));
         OnPropertyChanged(nameof(IsGitRepo));
         OnPropertyChanged(nameof(CanChangeBranch));
         OnPropertyChanged(nameof(ChangeBranchTooltip));
+        OnPropertyChanged(nameof(BranchCaption));
+        OnPropertyChanged(nameof(ShowsBasisChanges));
+        OnPropertyChanged(nameof(ShowsBasisVersion));
         RaiseBranch();
     }
 }

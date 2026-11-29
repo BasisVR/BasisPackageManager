@@ -190,10 +190,10 @@ public static class Dialogs
         return owner is null ? null : await new SharePackageWindow(model).ShowDialog<SharePackageDraft?>(owner);
     }
 
-    public static async Task<bool?> ShowSyncBlockedAsync(SyncBlockedViewModel model)
+    public static async Task<IReadOnlyList<string>?> ShowSyncBlockedAsync(SyncBlockedViewModel model)
     {
         var owner = Owner;
-        return owner is null ? null : await new SyncBlockedWindow { DataContext = model }.ShowDialog<bool?>(owner);
+        return owner is null ? null : await new SyncBlockedWindow { DataContext = model }.ShowDialog<IReadOnlyList<string>?>(owner);
     }
 
     public static async Task<object?> ShowNeedsYouAsync(NeedsYouViewModel model)

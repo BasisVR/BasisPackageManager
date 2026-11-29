@@ -55,6 +55,9 @@ public sealed class BpmManifestPackage
     public string? Enabled { get; set; }
     public string? CopiedFrom { get; set; }
     public string? ForkOf { get; set; }
+    /// <summary>The packages that pulled this one in as a dependency. Null means it was added directly, so it stays
+    /// until removed by name; a dependency goes when the last package in this list is removed.</summary>
+    public List<string>? NeededBy { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
     [JsonIgnore] public bool IsEnabled => !string.Equals(Enabled?.Trim(), "no", StringComparison.OrdinalIgnoreCase);

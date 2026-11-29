@@ -109,7 +109,7 @@ public sealed class BpmService
         foreach (var (id, package) in manifest.Packages)
         {
             if (!BasisDevStore.IsValidId(id)) { issues.Add(new(BpmIssueLevel.Error, id, $"\"{id}\" isn't a valid package name.")); continue; }
-            if (package.IsEnabled) queue.Enqueue((id, package.Version, 0, null));
+            if (package.IsEnabled) queue.Enqueue((id, package.Version, package.NeededBy is { Count: > 0 } ? 1 : 0, package.NeededBy is { Count: > 0 } needers ? needers[0] : null));
         }
         var disabled = manifest.Packages.Where(p => !p.Value.IsEnabled).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var embedded = IndexFromDisk(projectPath, "Packages").Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -1075,11 +1075,34 @@ public sealed class BpmService
         var mounted = await MountAsync(projectPath, ct).ConfigureAwait(false);
         done.AddRange(mounted.Done);
         issues.AddRange(mounted.Issues);
-        EnsureIgnored(root, done, issues);
+        var gitReady = WriteStarterGitIgnore(projectPath, done, issues);
+        EnsureIgnored(root, done, issues, gitReady);
         return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
     }
 
-    private static void EnsureIgnored(string root, List<string> done, List<BpmIssue> issues)
+    // A project gets Basis's Unity .gitignore, with .basisdev in it, even when it isn't in git, so anyone who puts it in git
+    // later keeps Unity's caches and the checkouts out of the first commit. An existing .gitignore is left to EnsureIgnored.
+    private static bool WriteStarterGitIgnore(string projectPath, List<string> done, List<BpmIssue> issues)
+    {
+        var path = Path.Combine(projectPath, ".gitignore");
+        if (File.Exists(path))
+        {
+            return false;
+        }
+        try
+        {
+            File.WriteAllText(path, BasisGitDefaults.UnityIgnore + $"\n# Basis Package Manager's checkouts, restored from {BpmStore.LockFileName}\n/{BasisDevStore.FolderName}/\n");
+            done.Add($"Added Basis's Unity .gitignore, which also leaves out {BasisDevStore.FolderName}.");
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            issues.Add(new(BpmIssueLevel.Warning, ".gitignore", $"Couldn't write the project's .gitignore: {ex.Message}"));
+            return false;
+        }
+    }
+
+    private static void EnsureIgnored(string root, List<string> done, List<BpmIssue> issues, bool gitReady = false)
     {
         try
         {
@@ -1090,7 +1113,8 @@ public sealed class BpmService
             }
             if (ignoreFiles.Count == 0)
             {
-                issues.Add(new(BpmIssueLevel.Info, BasisDevStore.FolderName, $"No version control was found here. If you add one, ignore {BasisDevStore.FolderName} and commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName} and Packages/manifest.json."));
+                var start = gitReady ? "No version control was found here. The .gitignore is ready if you start using git; with another one," : "No version control was found here. If you add one,";
+                issues.Add(new(BpmIssueLevel.Info, BasisDevStore.FolderName, $"{start} ignore {BasisDevStore.FolderName} and commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName} and Packages/manifest.json."));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

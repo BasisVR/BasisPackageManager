@@ -30,6 +30,10 @@ public sealed record AheadBehind(bool HasUpstream, int Ahead, int Behind, string
 
 public sealed record GitResult(bool Ok, int Code, string Output);
 
+public sealed record GitRemoteFailure(string Remote, string? Url, string Reason);
+
+public sealed record GitFetchResult(bool Ok, int Code, string Output, IReadOnlyList<GitRemoteFailure> Failed);
+
 public sealed record GitTreeChange(string OldMode, string NewMode, string OldSha, string NewSha, char Status, string Path);
 
 public sealed record GitPushEstimate(int Commits, long? Bytes);

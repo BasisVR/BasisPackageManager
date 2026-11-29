@@ -22,7 +22,7 @@ internal sealed partial class ConsoleApplication
                 + "Basis expects instead of touching ProjectSettings. --copy-template copies the template once for a new game. --fork carries a fork of Basis: the packages named with --edit come from a working tree of your fork on --branch, rebased onto the pin, and the rest from the pin. "
                 + "--contributor makes a full clone of Basis (or your fork) instead, the project you send PRs from; "
                 + "in an existing clone it writes a manifest for additional packages and leaves the Basis packages embedded. "
-                + "Commit bpm-manifest.json, bpm-lock.json and Packages/manifest.json. .basisdev is added to .gitignore, Plastic's ignore.conf or .p4ignore when the project uses one.",
+                + "Commit bpm-manifest.json, bpm-lock.json and Packages/manifest.json. A project without a .gitignore gets Basis's Unity one, even outside git, so it's ready if you start using git. .basisdev goes in that .gitignore, or in Plastic's ignore.conf or .p4ignore.",
             Options = new[]
             {
                 new CliOption("--content", "Assets, ProjectSettings and the Unity version follow Basis"), new CliOption("--game", "Application developer: the project owns Assets and ProjectSettings (the default)"), new CliOption("--app", "The same as --game"),

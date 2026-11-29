@@ -26,6 +26,49 @@ public sealed class GitServiceTests
         Assert.True(commit.Ok, commit.Output);
     }
 
+    [GitFact]
+    public async Task Fetch_names_each_remote_that_failed_with_its_url_and_reason()
+    {
+        using var t = new TempDir();
+        var (git, upstream) = await InitRepoAsync(t);
+        await CommitFileAsync(git, upstream, "a.txt", "a", "first");
+        using var other = new TempDir();
+        var (_, work) = await InitRepoAsync(other);
+        var missing = Path.Combine(t.Path, "gone").Replace('\\', '/');
+        var alsoMissing = Path.Combine(t.Path, "gone2").Replace('\\', '/');
+        Assert.True((await git.SetRemoteAsync(work, "origin", upstream)).Ok);
+        Assert.True((await git.SetRemoteAsync(work, "fork", missing)).Ok);
+        Assert.True((await git.SetRemoteAsync(work, "other", alsoMissing)).Ok);
+
+        var fetched = await git.FetchRemotesAsync(work);
+
+        Assert.False(fetched.Ok);
+        // origin is a folder too and still fetches: a project's own remotes may point at a local clone.
+        Assert.Equal(new[] { "fork", "other" }, fetched.Failed.Select(f => f.Remote).Order(StringComparer.Ordinal));
+        var fork = fetched.Failed.Single(f => f.Remote == "fork");
+        Assert.Equal(missing, fork.Url);
+        Assert.Contains("gone", fork.Reason);
+        Assert.DoesNotContain("gone2", fork.Reason);
+        Assert.NotNull(await git.ResolveCommitAsync(work, "refs/remotes/origin/" + await git.GetBranchAsync(upstream)));
+        Assert.Contains("Couldn't fetch remote \"fork\" (" + missing + ")", (await git.FetchAsync(work)).Output);
+    }
+
+    [GitFact]
+    public async Task Fetch_with_one_broken_remote_still_names_it()
+    {
+        using var t = new TempDir();
+        var (git, work) = await InitRepoAsync(t);
+        var missing = Path.Combine(t.Path, "gone").Replace('\\', '/');
+        Assert.True((await git.SetRemoteAsync(work, "fork", missing)).Ok);
+
+        var fetched = await git.FetchRemotesAsync(work);
+
+        Assert.False(fetched.Ok);
+        var fork = Assert.Single(fetched.Failed);
+        Assert.Equal("fork", fork.Remote);
+        Assert.Contains("gone", fork.Reason);
+    }
+
     [Fact]
     public void IsGitRepo_is_false_for_a_plain_folder()
     {

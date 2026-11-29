@@ -371,12 +371,20 @@
       "value": "ブランチを変更"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "ブランチ: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "ブランチ: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "プロジェクトのブランチ"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis のブランチ"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "{0} のリモートを確認できませんでした: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "{0} のリモート「{1}」({2}) を取得できませんでした: {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "マウント済み"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Basis 由来"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "このパッケージはプロジェクトの Basis チェックアウトに含まれ、Basis の更新で変わります。「オフにする」は Packages/manifest.json から外しますがファイルは残り、「インストール」で戻せます。"
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "チェックアウト由来"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM がプロジェクトのチェックアウトの一つからこのパッケージをマウントしています。そのチェックアウトと一緒に変わり、単独ではインストールも削除もされません。"
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "自分で追加"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "このパッケージはあなたがプロジェクトに追加しました。「アンインストール」で取り除けます。"
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "オフにする"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "この Basis パッケージを Packages/manifest.json から外します。ファイルは Basis チェックアウトに残り、「インストール」で戻せます。"
+    },
+    {
       "key": "packages.state.mounted",
       "value": "ローカルにマウント済み"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} を削除しました。"
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "{0} を削除し、それだけが必要としていた {1} も削除しました。"
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} は {1} のためだけに入っていましたが、ローカルの編集があるため残し、今後は直接追加したものとして扱います。"
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "Unity 6 のリリースと必要なモジュールを選び、Unity Hub でインストールします。"
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "実行中の最新のタスクとその進行状況です。このカードはページを切り替えても画面に表示され続け、すべてのタスクが完了すると消えます。"
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "このタスクの対象のプロジェクトです。"
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "1 つずつインストール中のパッケージと、待機中のパッケージの数です。このカードはページを切り替えても画面に表示され続けます。"
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "プルをブロックしている編集済みファイルを表示し、自分のものを残すかリモートのものを使うかを選びます。あなたのバージョンは先にバックアップされます。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "ファイルごとに選ぶ"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "自分"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "相手"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "この選択でプル"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Unity が自動で書き換えることの多いファイルは最初「相手」になっています。どちらでも全ファイルはバックアップされます。"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "全ファイルで一つを選ぶ代わりに、ファイルごとに自分のものかリモートのものかを選びます。"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "これらのファイルをバックアップしてプルし、「自分」にしたファイルは自分の版に戻します。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "プル後にこのファイルを自分の版に戻します。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "このファイルはリモートの版を使います。自分の版はバックアップフォルダーに残ります。"
     },
     {
       "key": "installs.tooltip.setup",

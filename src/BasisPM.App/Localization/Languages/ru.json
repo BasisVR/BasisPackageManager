@@ -371,12 +371,20 @@
       "value": "Сменить ветку"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "Ветка: {0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "Ветка: {0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "Ветка проекта"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Ветка Basis"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "Не удалось проверить удалённый репозиторий {0}: {1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "Не удалось получить данные из удалённого репозитория «{1}» проекта {0} ({2}): {3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "ПОДКЛЮЧЁН"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "Из Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "Этот пакет входит в checkout Basis проекта и меняется при обновлении Basis. «Отключить» убирает его из Packages/manifest.json, но оставляет файлы, а «Установить» возвращает его."
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "Из checkout"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM подключает этот пакет из одного из checkout проекта, поэтому он меняется вместе с этим checkout и не устанавливается и не удаляется отдельно."
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "Добавлен вами"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "Вы добавили этот пакет в проект. «Удалить» убирает его обратно."
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "Отключить"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "Убирает этот пакет Basis из Packages/manifest.json. Его файлы остаются в checkout Basis, а «Установить» возвращает его."
+    },
+    {
       "key": "packages.state.mounted",
       "value": "Подключён локально"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "{0} удалён."
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "Удалён {0}, а также {1}, который был нужен только ему."
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} был нужен только для {1}, но в нём есть локальные правки, поэтому он остаётся и теперь считается добавленным напрямую."
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "Выберите релиз Unity 6 и нужные модули, затем установите его через Unity Hub."
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "Последняя из выполняющихся задач и её ход выполнения. Эта карточка остаётся на экране при переключении страниц и исчезает, когда все задачи завершатся."
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "Проект, над которым работает эта задача."
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "Пакеты, устанавливаемые по одному, и сколько ещё осталось в очереди. Эта карточка остаётся на экране при переключении страниц."
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "Показать изменённые файлы, блокирующие получение, и выбрать, оставить ваши или взять удалённые. Сначала ваши версии сохраняются."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "Выбрать для каждого файла"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "Мои"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "Их"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "Получить с этим выбором"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Файлы, которые Unity обычно переписывает сам, сначала стоят на «Их». Резервная копия каждого файла создаётся в любом случае."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "Выберите свою или удалённую версию для каждого файла вместо одного выбора для всех."
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "Сохранить копии этих файлов, получить изменения и вернуть вашу версию каждого файла с выбором «Мои»."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "Вернуть вашу версию этого файла после получения изменений."
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "Взять удалённую версию этого файла. Ваша останется в папке резервных копий."
     },
     {
       "key": "installs.tooltip.setup",

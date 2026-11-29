@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using BasisPM.Core.Models;
 
 namespace BasisPM.Core.Services;
@@ -6,7 +7,7 @@ namespace BasisPM.Core.Services;
 public static class UnityBuildModules
 {
     public static readonly string[] CoreClr = { "windows-coreclr", "linux-coreclr", "mac-coreclr" };
-    private static readonly string[] Offer = CoreClr.Concat(new[] { "android", "windows-il2cpp", "windows-mono", "linux-il2cpp", "linux-mono", "mac-il2cpp", "mac-mono", "documentation" }).ToArray();
+    private static readonly string[] Offer = CoreClr.Concat(new[] { "android", "ios", "webgl", "windows-il2cpp", "windows-mono", "linux-il2cpp", "linux-mono", "mac-il2cpp", "mac-mono", "documentation" }).ToArray();
 
     public static string HostPlatform(OSPlatform os) => os == OSPlatform.Windows ? "WINDOWS" : os == OSPlatform.OSX ? "MAC_OS" : "LINUX";
 
@@ -31,7 +32,7 @@ public static class UnityBuildModules
     public static IReadOnlyList<string> Fallback(OSPlatform os, string? version)
     {
         var host = Own(os);
-        var available = new List<string> { "android", "linux-il2cpp", "documentation" };
+        var available = new List<string> { "android", "ios", "webgl", "linux-il2cpp", "documentation" };
         if (HasCoreClr(version)) available.AddRange(CoreClr);
         available.Add(host == "windows" ? "windows-il2cpp" : "windows-mono");
         available.Add(host == "mac" ? "mac-il2cpp" : "mac-mono");
@@ -39,10 +40,48 @@ public static class UnityBuildModules
         return Offered(available);
     }
 
-    public static IReadOnlyList<string> Preselected(OSPlatform os, IEnumerable<string> offered)
+    public static IReadOnlyList<string> Preselected(OSPlatform os, IEnumerable<string> offered) => offered.Where(CoreClr.Contains).ToList();
+
+    public static IReadOnlyList<string> ParseInstalled(string json)
     {
-        var host = Own(os) + "-coreclr";
-        return offered.Where(m => m is "windows-coreclr" or "linux-coreclr" || m == host).ToList();
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Array)
+            {
+                return Array.Empty<string>();
+            }
+            return document.RootElement.EnumerateArray()
+                .Where(e => e.ValueKind == JsonValueKind.Object && e.TryGetProperty("selected", out var s) && s.ValueKind == JsonValueKind.True && e.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+                .Select(e => e.GetProperty("id").GetString()!)
+                .ToList();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<string>();
+        }
+    }
+
+    public static IReadOnlyList<string> InstalledFor(string? editorPath)
+    {
+        var dir = string.IsNullOrWhiteSpace(editorPath) ? null : Path.GetDirectoryName(editorPath.TrimEnd('/', '\\'));
+        for (var depth = 0; dir is not null && depth < 4; depth++, dir = Path.GetDirectoryName(dir))
+        {
+            var file = Path.Combine(dir, "modules.json");
+            try
+            {
+                if (File.Exists(file))
+                {
+                    return ParseInstalled(File.ReadAllText(file));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticLog.Write("Reading the Unity editor's modules.json", ex);
+                return Array.Empty<string>();
+            }
+        }
+        return Array.Empty<string>();
     }
 
     public static bool HasCoreClr(string? version) => UnityVersion.TryParse(version, out var v) && (v.Major > 6000 || v.Major == 6000 && v.Minor >= 7);

@@ -371,12 +371,20 @@
       "value": "變更分支"
     },
     {
-      "key": "installs.row.branchLabel",
-      "value": "分支：{0} - {1}"
+      "key": "installs.header.unity",
+      "value": "Unity"
     },
     {
-      "key": "installs.row.branchLabelNoCommit",
-      "value": "分支：{0}"
+      "key": "installs.header.basis",
+      "value": "Basis"
+    },
+    {
+      "key": "installs.header.projectBranch",
+      "value": "專案分支"
+    },
+    {
+      "key": "installs.header.basisBranch",
+      "value": "Basis 分支"
     },
     {
       "key": "installs.tooltip.changeBranch",
@@ -413,6 +421,10 @@
     {
       "key": "installs.status.fetchFailed",
       "value": "無法檢查 {0} 的遠端：{1}"
+    },
+    {
+      "key": "installs.status.remoteFetchFailed",
+      "value": "無法擷取 {0} 的遠端儲存庫「{1}」({2}):{3}"
     },
     {
       "key": "installs.status.noBranches",
@@ -1535,6 +1547,38 @@
       "value": "已掛載"
     },
     {
+      "key": "packages.badge.fromBasis",
+      "value": "來自 Basis"
+    },
+    {
+      "key": "packages.tooltip.fromBasis",
+      "value": "此套件隨專案的 Basis 簽出提供，Basis 更新時會隨之變化。「關閉」會將其從 Packages/manifest.json 中移除但保留檔案，「安裝」可將其恢復。"
+    },
+    {
+      "key": "packages.badge.fromCheckout",
+      "value": "來自簽出"
+    },
+    {
+      "key": "packages.tooltip.fromCheckout",
+      "value": "BPM 從專案的某個簽出中掛載此套件，因此它隨該簽出變化，不能單獨安裝或移除。"
+    },
+    {
+      "key": "packages.badge.addedByYou",
+      "value": "由你新增"
+    },
+    {
+      "key": "packages.tooltip.addedByYou",
+      "value": "你將此套件新增到了專案中。「解除安裝」會將其移除。"
+    },
+    {
+      "key": "packages.button.turnOff",
+      "value": "關閉"
+    },
+    {
+      "key": "packages.tooltip.turnOff",
+      "value": "將此 Basis 套件從 Packages/manifest.json 中移除。其檔案保留在 Basis 簽出中，「安裝」可將其恢復。"
+    },
+    {
       "key": "packages.state.mounted",
       "value": "已在本機掛載"
     },
@@ -1945,6 +1989,14 @@
     {
       "key": "packages.status.removed",
       "value": "已移除 {0}。"
+    },
+    {
+      "key": "packages.status.removedWithUnneeded",
+      "value": "已移除 {0}，以及只有它需要的 {1}。"
+    },
+    {
+      "key": "packages.status.keptEditedDependency",
+      "value": "{0} 只為 {1} 而安裝，但它有本機修改，因此保留，並改為視作直接新增。"
     },
     {
       "key": "packages.status.basisPackageOff",
@@ -6903,14 +6955,6 @@
       "value": "選擇 Unity 6 發行版與你需要的模組，然後透過 Unity Hub 安裝。"
     },
     {
-      "key": "shell.tooltip.activityCard",
-      "value": "最近一項仍在執行的工作及其進度。切換頁面時，此卡片會保留在畫面上，所有工作完成後就會消失。"
-    },
-    {
-      "key": "shell.tooltip.activityProject",
-      "value": "此工作正在處理的專案。"
-    },
-    {
       "key": "shell.tooltip.installCard",
       "value": "正在逐一安裝的套件，以及仍在佇列中的數量。切換頁面時，此卡片會保留在畫面上。"
     },
@@ -8141,6 +8185,42 @@
     {
       "key": "dialog.syncBlocked.tooltip.fix",
       "value": "顯示阻擋拉取的已編輯檔案，並選擇保留你的版本還是使用遠端版本。你的版本會先備份。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.show",
+      "value": "依檔案選擇"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.mine",
+      "value": "我的"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.theirs",
+      "value": "遠端的"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.apply",
+      "value": "依這些選擇拉取"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.hint",
+      "value": "Unity 常自行改寫的檔案預設為「遠端的」。無論如何每個檔案都會先備份。"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.perFile",
+      "value": "為每個檔案分別選擇你的版本或遠端版本，而不是統一選擇。"
+    },
+    {
+      "key": "dialog.syncBlocked.tooltip.apply",
+      "value": "備份這些檔案並拉取，然後把設為「我的」的檔案還原為你的版本。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.mine",
+      "value": "拉取後把此檔案還原為你的版本。"
+    },
+    {
+      "key": "dialog.syncBlocked.perFile.tooltip.theirs",
+      "value": "此檔案使用遠端版本。你的版本保留在備份資料夾中。"
     },
     {
       "key": "installs.tooltip.setup",

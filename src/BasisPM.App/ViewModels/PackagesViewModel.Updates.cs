@@ -448,7 +448,7 @@ public sealed partial class PackagesViewModel
     public Task<ProjectSyncResult> SyncProjectAsync(BasisInstall install, Action<string>? onProgress = null) =>
         RunSyncAsync(install, sync => sync.SyncAsync(install, onProgress));
 
-    public Task<ProjectSyncResult> SyncProjectSettingAsideAsync(BasisInstall install, IReadOnlyList<string> paths, bool keepMine, Action<string>? onProgress = null) =>
+    public Task<ProjectSyncResult> SyncProjectSettingAsideAsync(BasisInstall install, IReadOnlyList<string> paths, IReadOnlyCollection<string> keepMine, Action<string>? onProgress = null) =>
         RunSyncAsync(install, sync => sync.SyncSettingAsideAsync(install, paths, keepMine, onProgress));
 
     private async Task<ProjectSyncResult> RunSyncAsync(BasisInstall install, Func<ProjectSyncService, Task<ProjectSyncResult>> run)

@@ -165,4 +165,43 @@ public sealed class BasisPackagesStoreTests
         Assert.Equal("def5678", entry.Commit);
         Assert.Null(BasisPackagesStore.EntryFor(new BasisDevUpstream { Url = "https://github.com/o/x.git" }, t.Combine("missing")).Version);
     }
+
+    [Fact]
+    public void A_dependency_is_released_only_when_nothing_needs_it_any_more()
+    {
+        using var t = new TempDir("basispackages-neededby");
+        var project = t.CreateDir("Proj");
+        BasisPackagesStore.Set(project, "com.lobby", new BasisPackageEntry { Url = "https://github.com/o/lobby.git" });
+        BasisPackagesStore.Set(project, "com.transport", new BasisPackageEntry { Url = "https://github.com/o/transport.git" });
+        BasisPackagesStore.Set(project, "com.other", new BasisPackageEntry { Url = "https://github.com/o/other.git" });
+        BasisPackagesStore.Set(project, "com.direct", new BasisPackageEntry { Url = "https://github.com/o/direct.git" });
+
+        BasisPackagesStore.MarkNeededBy(project, "com.transport", "com.lobby", installedForIt: true);
+        BasisPackagesStore.MarkNeededBy(project, "com.transport", "com.other", installedForIt: false);
+        BasisPackagesStore.MarkNeededBy(project, "com.direct", "com.lobby", installedForIt: false);
+        BasisPackagesStore.Set(project, "com.transport", new BasisPackageEntry { Url = "https://github.com/o/transport.git", Commit = "abc1234" });
+
+        Assert.Equal(new[] { "com.lobby", "com.other" }, BpmStore.ReadManifest(project).Packages["com.transport"].NeededBy);
+        Assert.Null(BpmStore.ReadManifest(project).Packages["com.direct"].NeededBy);
+        Assert.Contains("\"neededBy\": [", File.ReadAllText(BasisPackagesStore.FilePath(project)));
+        BasisPackagesStore.Remove(project, "com.lobby");
+        Assert.Empty(BasisPackagesStore.ReleaseNeededBy(project, "com.lobby"));
+        BasisPackagesStore.Remove(project, "com.other");
+        Assert.Equal(new[] { "com.transport" }, BasisPackagesStore.ReleaseNeededBy(project, "com.other"));
+    }
+
+    [Fact]
+    public void Installing_a_dependency_directly_keeps_it_when_its_dependents_go()
+    {
+        using var t = new TempDir("basispackages-direct");
+        var project = t.CreateDir("Proj");
+        BasisPackagesStore.Set(project, "com.transport", new BasisPackageEntry { Url = "https://github.com/o/transport.git" });
+        BasisPackagesStore.MarkNeededBy(project, "com.transport", "com.lobby", installedForIt: true);
+        Assert.Equal(1, BpmStore.ReadLock(project).Packages["com.transport"].Depth);
+
+        BasisPackagesStore.MarkDirect(project, "com.transport");
+
+        Assert.Equal(0, BpmStore.ReadLock(project).Packages["com.transport"].Depth);
+        Assert.Empty(BasisPackagesStore.ReleaseNeededBy(project, "com.lobby"));
+    }
 }

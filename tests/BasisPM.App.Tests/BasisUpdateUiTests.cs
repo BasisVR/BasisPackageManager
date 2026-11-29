@@ -53,13 +53,15 @@ public sealed class BasisUpdateUiTests
         Assert.False(row.IsGitRepo);
 
         row.SetBpmPin("Basis", null, "3f801ae");
-        Assert.Equal("Branch: 3f801ae", row.BranchLabel);
+        Assert.Equal("3f801ae", row.BranchCommit);
+        Assert.Equal("Basis branch", row.BranchCaption);
+        Assert.False(row.ShowsBasisVersion);
         Assert.DoesNotContain("pin", row.ChangeBranchTooltip);
         Assert.DoesNotContain("bpm-manifest", row.BranchTooltip);
 
         row.SetBpmPin("Basis", "developer", "9c1d2e3");
         Assert.Equal("developer", row.BpmBranch);
-        Assert.Equal("Branch: developer - 9c1d2e3", row.BranchLabel);
+        Assert.Equal("developer · 9c1d2e3", row.BranchCommit);
         Assert.True(row.ShowsBasisChanges);
         Assert.False(new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Avatars", HasUnityProject = true, TakesBasisFromBpm = true, IsContentProject = true }).ShowsBasisChanges);
 
@@ -90,6 +92,10 @@ public sealed class BasisUpdateUiTests
         Assert.True(row.BasisPillMuted);
         Assert.False(row.HighlightUpdates);
         Assert.Contains("long-term-support-20260916", row.BasisPillText);
+        Assert.True(row.ShowsBasisVersion);
+        Assert.Equal("Project branch", row.BranchCaption);
+        row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpToDate, "developer", "tip", 0, false, BaseSha: "1a2b3c4d5e6f"));
+        Assert.Equal("developer · 1a2b3c4", row.BasisVersionText);
 
         row.RemoteBehind = 3;
         Assert.True(row.TeamHasUpdates);

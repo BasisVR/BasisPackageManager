@@ -15,7 +15,15 @@
         </StackPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,14,0,0">
-            <Border Classes="card" Padding="16,14">
+            <Border Classes="card" Padding="16,14" IsVisible="{Binding PerFile}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:Tr dialog.syncBlocked.perFile.hint}" Classes="muted" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <Button Grid.Column="1" Classes="primary" VerticalAlignment="Center" Click="OnApplyChoices" ToolTip.Tip="{loc:Tr dialog.syncBlocked.tooltip.apply}">
+                        <TextBlock Text="{loc:Tr dialog.syncBlocked.perFile.apply}"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <Border Classes="card" Padding="16,14" IsVisible="{Binding !PerFile}">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="4" Margin="0,0,16,0">
                         <TextBlock Text="{loc:Tr dialog.syncBlocked.keep.title}" FontWeight="SemiBold" FontSize="14"/>
@@ -26,7 +34,7 @@
                     </Button>
                 </Grid>
             </Border>
-            <Border Classes="card" Padding="16,14">
+            <Border Classes="card" Padding="16,14" IsVisible="{Binding !PerFile}">
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel Spacing="4" Margin="0,0,16,0">
                         <TextBlock Text="{loc:Tr dialog.syncBlocked.theirs.title}" FontWeight="SemiBold" FontSize="14"/>
@@ -37,14 +45,17 @@
                     </Button>
                 </Grid>
             </Border>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Click="OnCancel" ToolTip.Tip="{loc:Tr dialog.syncBlocked.tooltip.cancel}">
+            <Grid ColumnDefinitions="*,Auto">
+                <Button Classes="link" VerticalAlignment="Center" HorizontalAlignment="Left" IsVisible="{Binding CanChoosePerFile}" Click="OnChoosePerFile" ToolTip.Tip="{loc:Tr dialog.syncBlocked.tooltip.perFile}">
+                    <TextBlock Text="{loc:Tr dialog.syncBlocked.perFile.show}" FontSize="12"/>
+                </Button>
+                <Button Grid.Column="1" Click="OnCancel" ToolTip.Tip="{loc:Tr dialog.syncBlocked.tooltip.cancel}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon Classes="leadingIcon" Data="{StaticResource IconClose}" VerticalAlignment="Center"/>
                         <TextBlock Text="{loc:Tr dialog.syncBlocked.cancel}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-            </StackPanel>
+            </Grid>
         </StackPanel>
 
         <Border Classes="card" Padding="0" ClipToBounds="True">
@@ -53,8 +64,15 @@
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding Files}" Margin="14,0,14,10">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}" FontSize="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" Margin="0,2"/>
+                            <DataTemplate x:DataType="vm:SyncBlockedFile">
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                    <TextBlock Text="{Binding Path}" FontSize="12" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                IsVisible="{Binding $parent[Window].((vm:SyncBlockedViewModel)DataContext).PerFile}">
+                                        <RadioButton IsChecked="{Binding KeepMine}" FontSize="12" ToolTip.Tip="{loc:Tr dialog.syncBlocked.perFile.tooltip.mine}" Content="{loc:Tr dialog.syncBlocked.perFile.mine}"/>
+                                        <RadioButton IsChecked="{Binding TakeTheirs}" FontSize="12" ToolTip.Tip="{loc:Tr dialog.syncBlocked.perFile.tooltip.theirs}" Content="{loc:Tr dialog.syncBlocked.perFile.theirs}"/>
+                                    </StackPanel>
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
