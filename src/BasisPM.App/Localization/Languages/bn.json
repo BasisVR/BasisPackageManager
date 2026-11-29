@@ -1947,6 +1947,10 @@
       "value": "{0} সরানো হয়েছে।"
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "Packages/manifest.json থেকে {0} সরানো হয়েছে। এর ফাইলগুলো Basis চেকআউটে থাকে, তাই Install ডাউনলোড ছাড়াই এটি ফিরিয়ে আনে।"
+    },
+    {
       "key": "packages.status.removing",
       "value": "{0} সরানো হচ্ছে…"
     },

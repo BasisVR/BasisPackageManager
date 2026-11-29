@@ -298,6 +298,35 @@ public sealed class BpmServiceTests
     }
 
     [GitFact]
+    public async Task A_basis_package_turned_off_leaves_the_unity_manifest_but_stays_on_disk_and_comes_back()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, followsTemplate: false, w.Upstream, "developer", new[] { "com.basis.a" }, copyTemplate: false)).Ok);
+        var folder = Path.Combine(w.Project, ".basisdev", "Basis", "Basis", "Packages", "com.basis.b", "package.json");
+
+        Assert.Equal(new[] { "com.basis.a", "com.basis.b", "com.basis.c", "com.unity.render-pipelines.universal" }, (await w.Bpm.ListCheckoutPackagesAsync(w.Project)).Select(p => p.Id));
+        BpmService.SetCheckoutPackageEnabled(w.Project, "com.basis.b", false);
+        Assert.True((await w.Bpm.ResolveAsync(w.Project)).Ok);
+        Assert.True((await w.Bpm.RestoreAsync(w.Project)).Ok);
+        Assert.True((await w.Bpm.MountAsync(w.Project)).Ok);
+
+        Assert.Equal("no", BpmStore.ReadManifest(w.Project).Packages["com.basis.b"].Enabled);
+        Assert.False(w.Mounts().ContainsKey("com.basis.b"));
+        Assert.True(w.Mounts().ContainsKey("com.basis.a"));
+        Assert.True(File.Exists(folder));
+
+        BpmService.SetCheckoutPackageEnabled(w.Project, "com.basis.b", true);
+        BpmService.SetCheckoutPackageEnabled(w.Project, "com.basis.c", true);
+        Assert.True((await w.Bpm.ResolveAsync(w.Project)).Ok);
+        Assert.True((await w.Bpm.RestoreAsync(w.Project)).Ok);
+        Assert.True((await w.Bpm.MountAsync(w.Project)).Ok);
+
+        Assert.True(w.Mounts().ContainsKey("com.basis.b"));
+        Assert.Equal("checkout:Basis", BpmStore.ReadManifest(w.Project).Packages["com.basis.c"].Version);
+        Assert.True(File.Exists(Path.Combine(w.Project, "Packages", w.Mounts()["com.basis.c"][5..], "package.json")));
+    }
+
+    [GitFact]
     public async Task Setting_up_clones_a_git_package_that_basis_lists_by_url_before_mounting_it()
     {
         using var w = new World();

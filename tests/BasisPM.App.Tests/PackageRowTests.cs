@@ -205,6 +205,21 @@ public sealed class PackageRowTests
     }
 
     [AvaloniaFact]
+    public void Basis_package_of_a_bpm_project_can_be_removed_when_mounted_and_installed_when_not()
+    {
+        var mounted = new PackageRow(Entry(), installedVersion: "file:../.basisdev/Basis/Basis/Packages/com.basis.sdk", isMounted: true, mountFolder: "H:/Testing/.basisdev/Basis/Basis/Packages/com.basis.sdk", fromCheckout: true, isBasisPackage: true);
+        var removed = new PackageRow(Entry(), installedVersion: null, isBasisPackage: true);
+
+        Assert.True(mounted.IsManageable);
+        Assert.True(mounted.CanRemove);
+        Assert.False(mounted.IsAvailableToInstall);
+        Assert.False(mounted.CanUpdate);
+        Assert.False(mounted.CanChooseVersion);
+        Assert.True(removed.IsAvailableToInstall);
+        Assert.False(removed.CanRemove);
+    }
+
+    [AvaloniaFact]
     public void Built_in_rows_never_offer_updates_or_dependency_installs()
     {
         var row = new PackageRow(Entry(url: "https://github.com/x/x.git"), installedVersion: null, isEmbedded: true, isIncluded: true);

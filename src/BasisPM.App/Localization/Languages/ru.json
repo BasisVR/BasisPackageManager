@@ -1947,6 +1947,10 @@
       "value": "{0} удалён."
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "{0} удалён из Packages/manifest.json. Его файлы остаются в checkout Basis, поэтому «Установить» вернёт его без загрузки."
+    },
+    {
       "key": "packages.status.removing",
       "value": "Удаление {0}…"
     },

@@ -1947,6 +1947,10 @@
       "value": "Se quitó {0}."
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "Se ha quitado {0} de Packages/manifest.json. Sus archivos se quedan en el checkout de Basis, así que Instalar lo recupera sin descargar nada."
+    },
+    {
       "key": "packages.status.removing",
       "value": "Quitando {0}…"
     },

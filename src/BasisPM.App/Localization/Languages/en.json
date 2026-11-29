@@ -1947,6 +1947,10 @@
       "value": "Removed {0}."
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "Removed {0} from Packages/manifest.json. Its files stay in the Basis checkout, so Install brings it back without a download."
+    },
+    {
       "key": "packages.status.removing",
       "value": "Removing {0}…"
     },

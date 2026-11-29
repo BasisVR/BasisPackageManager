@@ -1947,6 +1947,10 @@
       "value": "已移除 {0}。"
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "已从 Packages/manifest.json 移除 {0}。它的文件仍保留在 Basis 检出中，因此安装时无需重新下载。"
+    },
+    {
       "key": "packages.status.removing",
       "value": "正在移除 {0}…"
     },

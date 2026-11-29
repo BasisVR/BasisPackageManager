@@ -1947,6 +1947,10 @@
       "value": "{0} हटाया गया।"
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "{0} को Packages/manifest.json से हटा दिया गया। इसकी फ़ाइलें Basis चेकआउट में रहती हैं, इसलिए Install इसे बिना डाउनलोड के वापस ले आता है।"
+    },
+    {
       "key": "packages.status.removing",
       "value": "{0} हटाया जा रहा है…"
     },

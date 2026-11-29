@@ -1947,6 +1947,10 @@
       "value": "{0} rimosso."
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "{0} è stato rimosso da Packages/manifest.json. I suoi file restano nel checkout di Basis, quindi Installa lo riporta senza scaricare nulla."
+    },
+    {
       "key": "packages.status.removing",
       "value": "Rimozione di {0}…"
     },

@@ -26,7 +26,11 @@ public sealed record BpmPackageInfo(string Id, string Folder, string? Version, I
     public IReadOnlyDictionary<string, string> UnityNeeds { get; init; } = new Dictionary<string, string>();
     public IReadOnlySet<string> AssemblyNeeds { get; init; } = new HashSet<string>();
     public string? GitSource { get; init; }
+    public string? DisplayName { get; init; }
+    public string? Description { get; init; }
 }
+
+public sealed record BpmCheckoutPackage(string Id, string Checkout, string Folder, string? Version, string? DisplayName, string? Description);
 
 public enum BpmTemplateChangeKind { Add, Update, Delete, Conflict, Skip }
 
@@ -375,6 +379,13 @@ public sealed class BpmService
         foreach (var package in locked.Packages.Values)
             if (BpmVersion.Parse(package.Version) is { Kind: BpmVersionKind.Checkout } from && from.Value == name && !string.IsNullOrWhiteSpace(package.Folder)) folders.Add(package.Folder.Trim('/'));
         foreach (var extra in checkout.Sparse ?? new List<string>()) if (!string.IsNullOrWhiteSpace(extra)) folders.Add(extra.Replace('\\', '/').Trim('/'));
+        foreach (var (id, package) in manifest.Packages)
+        {
+            if (!package.IsEnabled && BpmVersion.Parse(package.Version) is { Kind: BpmVersionKind.Checkout } off && off.Value == name && BasisDevStore.IsValidId(id))
+            {
+                folders.Add(Join(checkout.PackagesFolder, id));
+            }
+        }
         if (string.Equals(manifest.Settings?.Template, name, StringComparison.Ordinal))
             foreach (var part in TemplateFolders(checkout)) folders.Add(part);
         if (folders.Count == 0) folders.Add(checkout.PackagesFolder + "/.bpm-none");
@@ -634,6 +645,72 @@ public sealed class BpmService
                 ?? throw new ArgumentException($"{id} isn't listed in {BpmStore.ManifestFileName}.");
             manifest.Packages[key].Enabled = enabled ? "yes" : "no";
         });
+    }
+
+    /// <summary>Turns a package from a checkout on or off. One the manifest doesn't list yet (a dependency, or a Basis package the
+    /// project never asked for) is added from <paramref name="checkoutName"/>, or the checkout it's locked from, or the default checkout.
+    /// A package that's turned off keeps its folder in the checkout, so turning it back on downloads nothing.</summary>
+    public static void SetCheckoutPackageEnabled(string projectPath, string id, bool enabled, string? checkoutName = null)
+    {
+        if (!BasisDevStore.IsValidId(id))
+        {
+            throw new ArgumentException($"\"{id}\" isn't a valid package name.");
+        }
+        var locked = BpmStore.ReadLock(projectPath);
+        BpmStore.Update(projectPath, (manifest, _) =>
+        {
+            var key = manifest.Packages.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase));
+            if (key is not null)
+            {
+                manifest.Packages[key].Enabled = enabled ? "yes" : "no";
+                return;
+            }
+            var entry = locked.Packages.FirstOrDefault(p => string.Equals(p.Key, id, StringComparison.OrdinalIgnoreCase)).Value;
+            var lockedFrom = entry is not null && BpmVersion.Parse(entry.Version) is { Kind: BpmVersionKind.Checkout } from ? from.Value : null;
+            var checkout = Blank(checkoutName) ?? lockedFrom ?? DefaultCheckout(manifest) ?? throw new ArgumentException($"{BpmStore.ManifestFileName} has no checkout to take {id} from.");
+            if (manifest.Checkouts?.ContainsKey(checkout) != true)
+            {
+                throw new ArgumentException($"{BpmStore.ManifestFileName} has no checkout called {checkout}.");
+            }
+            manifest.Packages[id] = new BpmManifestPackage { Version = "checkout:" + checkout, Enabled = enabled ? null : "no" };
+        });
+    }
+
+    /// <summary>The packages the default checkout has at its locked commit, read from its git repository, so packages outside the sparse
+    /// checkout are listed too. Packages Basis only names by git URL or tarball are left out.</summary>
+    public async Task<IReadOnlyList<BpmCheckoutPackage>> ListCheckoutPackagesAsync(string projectPath, CancellationToken ct = default)
+    {
+        BpmManifest manifest;
+        BpmLock locked;
+        try
+        {
+            (manifest, locked) = (BpmStore.ReadManifest(projectPath), BpmStore.ReadLock(projectPath));
+        }
+        catch (InvalidDataException)
+        {
+            return Array.Empty<BpmCheckoutPackage>();
+        }
+        if (DefaultCheckout(manifest) is not { } name || manifest.Checkouts?.GetValueOrDefault(name) is not { } checkout)
+        {
+            return Array.Empty<BpmCheckoutPackage>();
+        }
+        var folder = CheckoutFolder(projectPath, name, checkout);
+        var repo = checkout.Kind == BpmHeld.Pinned ? BareRepository(projectPath, name, checkout) : folder;
+        if (!Directory.Exists(repo))
+        {
+            return Array.Empty<BpmCheckoutPackage>();
+        }
+        var commit = locked.Checkouts?.GetValueOrDefault(name)?.Commit ?? Blank(checkout.Commit) ?? await _git.ResolveCommitAsync(folder, "HEAD", ct).ConfigureAwait(false);
+        if (commit is null)
+        {
+            return Array.Empty<BpmCheckoutPackage>();
+        }
+        var index = await IndexFromGitAsync(repo, commit, checkout.PackagesFolder, ct).ConfigureAwait(false);
+        return index.Values
+            .Where(p => p.GitSource is null && p.Folder.StartsWith(checkout.PackagesFolder + "/", StringComparison.Ordinal) && !p.Folder.EndsWith(".tgz", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(p => p.Id, StringComparer.Ordinal)
+            .Select(p => new BpmCheckoutPackage(p.Id, name, p.Folder, p.Version, p.DisplayName, p.Description))
+            .ToList();
     }
 
     public static BpmResult Embed(string projectPath, string id)
@@ -1534,9 +1611,17 @@ public sealed class BpmService
             var version = root.TryGetProperty("version", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
             var needs = Map(root, "bpmDependencies") ?? Map(root, "vpmDependencies") ?? new Dictionary<string, string>(StringComparer.Ordinal);
             var git = Map(root, "gitDependencies") ?? new Dictionary<string, string>(StringComparer.Ordinal);
-            return new BpmPackageInfo(id, folder, version, needs, git) { UnityNeeds = Map(root, "dependencies") ?? new Dictionary<string, string>(StringComparer.Ordinal) };
+            return new BpmPackageInfo(id, folder, version, needs, git)
+            {
+                UnityNeeds = Map(root, "dependencies") ?? new Dictionary<string, string>(StringComparer.Ordinal),
+                DisplayName = Text(root, "displayName"),
+                Description = Text(root, "description"),
+            };
         }
         catch (JsonException) { return null; }
+
+        static string? Text(JsonElement root, string key) =>
+            root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { } text && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
 
         static Dictionary<string, string>? Map(JsonElement root, string key)
         {

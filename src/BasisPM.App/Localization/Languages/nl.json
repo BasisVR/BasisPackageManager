@@ -1947,6 +1947,10 @@
       "value": "{0} verwijderd."
     },
     {
+      "key": "packages.status.basisPackageOff",
+      "value": "{0} is uit Packages/manifest.json verwijderd. De bestanden blijven in de Basis-checkout, dus Installeren zet het terug zonder download."
+    },
+    {
       "key": "packages.status.removing",
       "value": "{0} verwijderen…"
     },
