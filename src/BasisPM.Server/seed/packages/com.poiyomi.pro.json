@@ -1,0 +1,22 @@
+{
+  "id": "com.poiyomi.pro",
+  "name": "Poiyomi Pro",
+  "description": "Poiyomi Pro shaders, including the URP versions. The shaders download after you sign in with Patreon.",
+  "author": "Poiyomi",
+  "authorUrl": "https://github.com/poiyomi",
+  "category": "Shaders",
+  "tags": [
+    "toon",
+    "shader",
+    "material",
+    "urp",
+    "patreon"
+  ],
+  "gitUrl": "https://github.com/poiyomi/Poiyomi-Pro-Downloader.git",
+  "repoUrl": "https://github.com/poiyomi/Poiyomi-Pro-Downloader",
+  "unity": "2021.3",
+  "license": "MIT",
+  "version": "11.0.51",
+  "icon": "💜",
+  "discord": "https://discord.gg/poiyomi"
+}
