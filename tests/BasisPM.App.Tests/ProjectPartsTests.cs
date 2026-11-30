@@ -34,7 +34,7 @@ public sealed class ProjectPartsTests
     public void New_project_wizard_walks_each_kind_to_a_choice()
     {
         Localizer.Instance.SetLanguage("en");
-        var model = new CloneBasisViewModel(@"D:\Projects\Mine", null);
+        var model = new CloneBasisViewModel(Path.Combine(Path.GetTempPath(), "BasisPM.Tests", "Projects"), null);
 
         Assert.Equal(4, model.Kinds.Count);
         Assert.Equal(new[] { BpmSetupKind.Content, BpmSetupKind.Game }, model.BasicKinds.Select(k => k.Kind));
