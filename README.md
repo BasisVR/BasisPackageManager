@@ -15,7 +15,7 @@ Grab the latest installer for your platform from the
 
 | Platform | File | First run |
 |----------|------|-----------|
-| Windows  | `*-win-Setup.exe` (x64) or `*-win-arm64-Setup.exe` (Windows on ARM) | Signed by SignPath Foundation (see the [code signing policy](#code-signing-policy)). If SmartScreen still warns, choose **More info → Run anyway**. |
+| Windows  | `*-win-Setup.exe` (x64) or `*-win-arm64-Setup.exe` (Windows on ARM) | Signed with a Certum Open Source code-signing certificate (see the [code signing policy](#code-signing-policy)). If SmartScreen still warns, choose **More info → Run anyway**. |
 | Linux    | `BasisPackageManager.AppImage` (x64) or `*-linux-arm64.AppImage` (arm64) | `chmod +x` it, then run. If it says it can't mount, run it with `--appimage-extract-and-run`. The first launch offers to add it to your applications menu. |
 | macOS    | `*-osx-Setup.pkg` (Apple Silicon) or `*-osx-x64-Setup.pkg` (Intel) | Unsigned: open it once, then choose **Open Anyway** under System Settings → Privacy & Security. On macOS 14 and older, **right-click → Open** also works. |
 
@@ -394,16 +394,16 @@ code-signing certificates (Windows + macOS). Every push/PR to `main` is compile-
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/).
+Windows builds are signed with a [Certum](https://www.certum.eu/) Open Source code-signing
+certificate issued to the project maintainer (subject "Open Source Developer luke benjamin doolan").
 
 - Committers and reviewers: [dooly123](https://github.com/dooly123), [TheButlah](https://github.com/TheButlah)
-- Approvers: [dooly123](https://github.com/dooly123)
+- Certificate holder: [dooly123](https://github.com/dooly123)
 
 Windows releases are built from this repository by GitHub Actions
-([`release.yml`](.github/workflows/release.yml)), and a team member approves every signing
-request. Only the binaries built from this repository and the Windows installers are signed; see
-[RELEASING.md](RELEASING.md#windows-signpath) for the details.
+([`release.yml`](.github/workflows/release.yml)), which signs the app, the `basispm` CLI, the
+updater and the installer during packaging. Nothing built outside that workflow is signed with this
+certificate; see [RELEASING.md](RELEASING.md#windows-certum-simplysign) for the details.
 
 ### Privacy policy
 
