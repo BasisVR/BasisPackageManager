@@ -222,6 +222,8 @@ jobs:
       - name: Pack (Windows)
         if: ${{ matrix.os == 'windows-latest' }}
         shell: bash
+        env:
+          MSYS_NO_PATHCONV: '1'
         run: |
           SIGN=()
           if [ "$SIGN_WINDOWS_CERTUM" = "true" ]; then
