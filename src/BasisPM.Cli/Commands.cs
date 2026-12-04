@@ -354,8 +354,8 @@ internal sealed partial class ConsoleApplication
             Name = "add-git", Group = PackagesGroup, Summary = "Add a package straight from a GitHub repository",
             Usage = new[] { "add-git <github-url|owner/repo> [--force] [--yes]" },
             Details = "Takes a repository URL or owner/repo, with an optional folder (?path=Packages/x, or a /tree/<branch>/<folder> URL) and #ref, or a release page "
-                + "(/releases/tag/<tag>). Without a ref it installs the newest published release, never the default branch; name a branch with #<branch> or a /tree/<branch> URL "
-                + "to install one on purpose. A release that carries a package zip installs that zip into Packages/<id>. Otherwise it reads the package.json at the ref, "
+                + "(/releases/tag/<tag>). Without a ref it installs the newest published release, and the default branch only when the repository has never published one. "
+                + "Name a branch with #<branch> or a /tree/<branch> URL to install it on purpose. A release that carries a package zip installs that zip into Packages/<id>. Otherwise it reads the package.json at the ref, "
                 + "clones the package into .basisdev and pulls in its registry dependencies. A package that isn't in the Basis registry is checked for risky code and "
                 + "shown to you before manifest.json points at it. A package that ships with Basis is only replaced with --force.",
             Options = new[] { new CliOption("--force", "Replace a package that ships with Basis"), new CliOption("--yes", "Install without asking, even when the package needs review", Short: "-y") },

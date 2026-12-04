@@ -1931,8 +1931,8 @@
       "value": "已從發行版 zip 將 {0} {1} 安裝到 {2}。"
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} 沒有已發布的版本，因此沒有安裝任何內容。預設分支是作者正在開發的內容。若要特意安裝某個分支，請貼上該分支的連結（…/tree/<branch>）。"
+      "key": "packages.status.installedDefaultBranch",
+      "value": "已從預設分支將 {0} 安裝到 {1}：它還沒有已發布的版本，因此這是作者最新的開發中內容。"
     },
     {
       "key": "packages.status.installingNow",

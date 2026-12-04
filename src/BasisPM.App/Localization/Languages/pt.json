@@ -1931,8 +1931,8 @@
       "value": "{0} {1} instalado em {2} a partir do zip da versão."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} não tem nenhuma versão publicada, então nada foi instalado. O branch padrão é trabalho em andamento do autor. Para instalar um branch de propósito, cole um link para ele (…/tree/<branch>)."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "{0} instalado em {1} a partir do branch padrão: ainda não há versão publicada, então este é o trabalho em andamento mais recente do autor."
     },
     {
       "key": "packages.status.installingNow",

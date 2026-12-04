@@ -1931,8 +1931,8 @@
       "value": "{0} {1} をリリースの zip から {2} にインストールしました。"
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} には公開済みのリリースがないため、何もインストールしませんでした。デフォルトブランチは作者の開発中のものです。意図してブランチをインストールするには、そのリンク（…/tree/<branch>）を貼り付けてください。"
+      "key": "packages.status.installedDefaultBranch",
+      "value": "{0} をデフォルトブランチから {1} にインストールしました。まだ公開済みのリリースがないため、作者の最新の開発中のものです。"
     },
     {
       "key": "packages.status.installingNow",

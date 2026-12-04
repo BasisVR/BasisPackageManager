@@ -1931,8 +1931,8 @@
       "value": "Se ha instalado {0} {1} en {2} desde el zip de su versión."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} no tiene ninguna versión publicada, así que no se ha instalado nada. La rama predeterminada es trabajo en curso del autor. Para instalar una rama a propósito, pega un enlace a ella (…/tree/<branch>)."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "Se ha instalado {0} en {1} desde su rama predeterminada: aún no tiene ninguna versión publicada, así que es el trabajo en curso más reciente del autor."
     },
     {
       "key": "packages.status.installingNow",

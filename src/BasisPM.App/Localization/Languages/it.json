@@ -1931,8 +1931,8 @@
       "value": "{0} {1} installato in {2} dallo zip della release."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} non ha release pubblicate, quindi non è stato installato nulla. Il branch predefinito è il lavoro in corso dell'autore. Per installare un branch di proposito, incolla un link a esso (…/tree/<branch>)."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "{0} installato in {1} dal branch predefinito: non ha ancora release pubblicate, quindi è l'ultimo lavoro in corso dell'autore."
     },
     {
       "key": "packages.status.installingNow",

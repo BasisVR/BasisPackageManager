@@ -362,9 +362,9 @@ internal sealed partial class ConsoleApplication
         if (await LatestReleaseUrlAsync(mainUrl) is { } latest) return (latest, true);
         if (UpmGitUrl.Parse(mainUrl) is { Ref: null })
         {
-            throw new InvalidOperationException(UpmGitUrl.Parse(current)?.Ref is { } pinned
-                ? $"Couldn't find {entry.DisplayName}'s newest release, so it stays at {pinned}. Pass --version <ref> to pick one."
-                : $"{entry.DisplayName} has no published release, so nothing was installed. Its default branch is the author's work in progress; pass --version default to install it anyway.");
+            if (UpmGitUrl.Parse(current)?.Ref is { } pinned)
+                throw new InvalidOperationException($"Couldn't find {entry.DisplayName}'s newest release, so it stays at {pinned}. Pass --version <ref> to pick one, or --version default for its default branch.");
+            Out.Warning($"{entry.DisplayName} has no published release yet, so its default branch (the author's latest work in progress) is being installed.");
         }
         return (mainUrl, false);
     }
@@ -542,9 +542,14 @@ internal sealed partial class ConsoleApplication
             }
             if (location.Branch is null)
             {
-                var tag = UpmGitUrl.Parse(await LatestReleaseUrlAsync(GitHubService.BuildManifestUrl(location)))?.Ref
-                    ?? throw new InvalidOperationException($"{location.Owner}/{location.Repo} has no published release, so nothing was installed. Its default branch is the author's work in progress; add #<branch> or paste a /tree/<branch> link to install a branch on purpose.");
-                location = location with { Branch = tag };
+                if (UpmGitUrl.Parse(await LatestReleaseUrlAsync(GitHubService.BuildManifestUrl(location)))?.Ref is { } tag)
+                {
+                    location = location with { Branch = tag };
+                }
+                else
+                {
+                    Out.Warning($"{location.Owner}/{location.Repo} has no published release yet, so its default branch (the author's latest work in progress) is being installed.");
+                }
             }
         }
         UpmPackageJson? package = null;
@@ -833,7 +838,7 @@ internal sealed partial class ConsoleApplication
         try
         {
             var versions = await _versions.GetVersionsAsync(gitUrl, await TryGitHubTokenAsync());
-            return versions.LatestStable?.Ref is { } tag ? location.ToManifestUrl(tag, location.Path) : null;
+            return (versions.LatestStable?.Ref ?? versions.Options.FirstOrDefault(o => o.Kind != VersionKind.Branch && o.Ref is not null)?.Ref) is { } tag ? location.ToManifestUrl(tag, location.Path) : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TaskCanceledException)
         {

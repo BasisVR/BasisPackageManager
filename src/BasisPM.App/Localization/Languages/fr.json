@@ -1931,8 +1931,8 @@
       "value": "{0} {1} installé dans {2} depuis le zip de sa version."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} n'a aucune version publiée, donc rien n'a été installé. La branche par défaut est le travail en cours de l'auteur. Pour installer une branche volontairement, collez un lien vers celle-ci (…/tree/<branch>)."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "{0} installé dans {1} depuis sa branche par défaut : aucune version n'est encore publiée, il s'agit donc du travail en cours le plus récent de l'auteur."
     },
     {
       "key": "packages.status.installingNow",

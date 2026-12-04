@@ -178,7 +178,7 @@ public sealed partial class PackagesViewModel
         PackageWorkAsync(target, id, L.Tr("packages.status.installingNow", label), async () =>
         {
             if (await InstallFromUrlNowAsync(target, id, label, gitUrl, origin, entry, claimedName))
-                SetStatus(L.Tr("packages.status.installedCloned", label, target.DisplayName), StatusKind.Success, target.DisplayName, key: QueueKey(target, id));
+                SetStatus(L.Tr(UpmGitUrl.Parse(gitUrl) is { Ref: null } ? "packages.status.installedDefaultBranch" : "packages.status.installedCloned", label, target.DisplayName), StatusKind.Success, target.DisplayName, key: QueueKey(target, id));
         }, alwaysQueue: true);
 
     private async Task<bool> InstallFromUrlNowAsync(BasisInstall target, string id, string label, string gitUrl, InstallOrigin origin, CatalogPackageVersion? entry = null, string? claimedName = null)

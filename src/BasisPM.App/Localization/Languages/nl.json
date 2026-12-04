@@ -1931,8 +1931,8 @@
       "value": "{0} {1} geïnstalleerd in {2} vanuit de release-zip."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} heeft geen gepubliceerde release, dus er is niets geïnstalleerd. De standaardbranch is werk in uitvoering van de auteur. Plak een link naar een branch (…/tree/<branch>) om die bewust te installeren."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "{0} geïnstalleerd in {1} vanuit de standaardbranch: er is nog geen gepubliceerde release, dus dit is het nieuwste werk in uitvoering van de auteur."
     },
     {
       "key": "packages.status.installingNow",

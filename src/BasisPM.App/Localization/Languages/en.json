@@ -1931,8 +1931,8 @@
       "value": "Installed {0} {1} into {2} from its release zip."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} has no published release, so nothing was installed. A default branch is the author's work in progress. To install a branch on purpose, paste a link to it (…/tree/<branch>)."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "Installed {0} into {1} from its default branch: it has no published release yet, so this is the author's latest work in progress."
     },
     {
       "key": "packages.status.installingNow",

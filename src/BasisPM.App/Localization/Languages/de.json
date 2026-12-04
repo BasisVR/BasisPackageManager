@@ -1931,8 +1931,8 @@
       "value": "{0} {1} aus dem Release-Zip in {2} installiert."
     },
     {
-      "key": "packages.status.noRelease",
-      "value": "{0} hat kein veröffentlichtes Release, daher wurde nichts installiert. Der Standard-Branch ist die laufende Arbeit des Autors. Um bewusst einen Branch zu installieren, füge einen Link darauf ein (…/tree/<branch>)."
+      "key": "packages.status.installedDefaultBranch",
+      "value": "{0} vom Standard-Branch in {1} installiert: Es gibt noch kein veröffentlichtes Release, daher ist das die aktuelle laufende Arbeit des Autors."
     },
     {
       "key": "packages.status.installingNow",
