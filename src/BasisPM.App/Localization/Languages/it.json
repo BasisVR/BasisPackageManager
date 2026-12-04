@@ -1927,8 +1927,12 @@
       "value": "{0} installato in {1}: clonato in .basisdev/ così puoi modificarlo."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{0} installato in {2} dal suo branch predefinito: la sua release più recente, {1}, non ha un package.json, quindi Unity non riuscirebbe a caricarla."
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} installato in {2} dallo zip della release."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} non ha release pubblicate, quindi non è stato installato nulla. Il branch predefinito è il lavoro in corso dell'autore. Per installare un branch di proposito, incolla un link a esso (…/tree/<branch>)."
     },
     {
       "key": "packages.status.installingNow",

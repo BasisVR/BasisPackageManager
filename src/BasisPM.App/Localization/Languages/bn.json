@@ -1927,8 +1927,12 @@
       "value": "{1}-এ {0} ইনস্টল করা হয়েছে: সম্পাদনার জন্য এটি .basisdev/-এ ক্লোন করা হয়েছে।"
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{2}-এ {0} এর ডিফল্ট ব্রাঞ্চ থেকে ইনস্টল করা হয়েছে: এর সর্বশেষ রিলিজ {1}-এ কোনো package.json নেই, তাই Unity সেটি লোড করতে পারত না।"
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} রিলিজ zip থেকে {2}-এ ইনস্টল করা হয়েছে।"
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0}-এর কোনো প্রকাশিত রিলিজ নেই, তাই কিছুই ইনস্টল হয়নি। ডিফল্ট ব্রাঞ্চ লেখকের চলমান কাজ। ইচ্ছাকৃতভাবে কোনো ব্রাঞ্চ ইনস্টল করতে, তার লিংক পেস্ট করুন (…/tree/<branch>)।"
     },
     {
       "key": "packages.status.installingNow",

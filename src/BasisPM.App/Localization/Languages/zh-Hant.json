@@ -1927,8 +1927,12 @@
       "value": "已將 {0} 安裝到 {1}：已複製到 .basisdev/，方便你編輯。"
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "已從預設分支將 {0} 安裝到 {2}：其最新發行版 {1} 沒有 package.json，因此 Unity 無法載入。"
+      "key": "packages.status.installedRelease",
+      "value": "已從發行版 zip 將 {0} {1} 安裝到 {2}。"
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} 沒有已發布的版本，因此沒有安裝任何內容。預設分支是作者正在開發的內容。若要特意安裝某個分支，請貼上該分支的連結（…/tree/<branch>）。"
     },
     {
       "key": "packages.status.installingNow",

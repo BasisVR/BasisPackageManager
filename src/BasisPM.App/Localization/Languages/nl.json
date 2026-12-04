@@ -1927,8 +1927,12 @@
       "value": "{0} geïnstalleerd in {1}: gekloond naar .basisdev/ zodat je het kunt bewerken."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{0} geïnstalleerd in {2} vanaf de standaardbranch: de nieuwste release, {1}, heeft geen package.json, dus Unity kon die niet laden."
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} geïnstalleerd in {2} vanuit de release-zip."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} heeft geen gepubliceerde release, dus er is niets geïnstalleerd. De standaardbranch is werk in uitvoering van de auteur. Plak een link naar een branch (…/tree/<branch>) om die bewust te installeren."
     },
     {
       "key": "packages.status.installingNow",

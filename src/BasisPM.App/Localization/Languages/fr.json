@@ -1927,8 +1927,12 @@
       "value": "{0} installé dans {1} : cloné dans .basisdev/ pour que vous puissiez le modifier."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{0} installé dans {2} depuis sa branche par défaut : sa dernière version publiée, {1}, n'a pas de package.json, Unity n'aurait donc pas pu la charger."
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} installé dans {2} depuis le zip de sa version."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} n'a aucune version publiée, donc rien n'a été installé. La branche par défaut est le travail en cours de l'auteur. Pour installer une branche volontairement, collez un lien vers celle-ci (…/tree/<branch>)."
     },
     {
       "key": "packages.status.installingNow",

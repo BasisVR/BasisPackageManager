@@ -77,7 +77,26 @@ public sealed class GitHubService
                 path ??= string.Join('/', segments.Skip(4));
         }
 
-        return new GitHubLocator(owner, repo, branch, string.IsNullOrEmpty(path) ? null : path.Trim('/'));
+        var releaseTag = ReleaseTag(segments);
+        branch ??= releaseTag;
+        var release = releaseTag is not null;
+
+        return new GitHubLocator(owner, repo, branch, string.IsNullOrEmpty(path) ? null : path.Trim('/'), release);
+    }
+
+    /// <summary>The tag a GitHub release page or release download link names: <c>owner/repo/releases/tag/&lt;tag&gt;</c> or
+    /// <c>owner/repo/releases/download/&lt;tag&gt;/&lt;asset&gt;</c>. Null for any other path.</summary>
+    public static string? ReleaseTag(IReadOnlyList<string> segments)
+    {
+        if (segments.Count < 5 || !segments[2].Equals("releases", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        if (segments[3].Equals("tag", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Join('/', segments.Skip(4));
+        }
+        return segments[3].Equals("download", StringComparison.OrdinalIgnoreCase) && segments.Count > 5 ? segments[4] : null;
     }
 
     public async Task<UpmPackageJson?> FetchPackageJsonAsync(GitHubLocator loc, CancellationToken ct = default)

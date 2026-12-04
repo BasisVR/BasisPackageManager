@@ -1927,8 +1927,12 @@
       "value": "تم تثبيت {0} في {1}: استُنسخت في .basisdev/ لتتمكن من تحريرها."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "تم تثبيت {0} في {2} من فرعها الافتراضي: إذ لا يحتوي أحدث إصدار لها، {1}، على package.json، لذا لم يكن Unity ليتمكن من تحميله."
+      "key": "packages.status.installedRelease",
+      "value": "تم تثبيت {0} {1} في {2} من ملف zip الخاص بالإصدار."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "لا يوجد إصدار منشور لـ {0}، لذلك لم يُثبَّت أي شيء. الفرع الافتراضي هو عمل المؤلف قيد التطوير. لتثبيت فرع عن قصد، الصق رابطًا إليه (…/tree/<branch>)."
     },
     {
       "key": "packages.status.installingNow",

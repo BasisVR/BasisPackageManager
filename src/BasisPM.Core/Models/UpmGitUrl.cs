@@ -8,6 +8,9 @@ namespace BasisPM.Core.Models;
 /// </summary>
 public sealed record UpmGitUrl(string Host, string Owner, string Repo, string CloneUrl, string? Ref, string? Path)
 {
+    /// <summary>True when the URL was a GitHub release page or release download, so <see cref="Ref"/> is that release's tag.</summary>
+    public bool FromReleasePage { get; init; }
+
     public bool IsGitHub => Host.Equals("github.com", StringComparison.OrdinalIgnoreCase);
     public bool IsGitLab => Host.Equals("gitlab.com", StringComparison.OrdinalIgnoreCase);
 
@@ -74,12 +77,22 @@ public sealed record UpmGitUrl(string Host, string Owner, string Repo, string Cl
         if (segs.Length < 2) return null;
 
         string owner, repo;
-        if (host == "github.com") { owner = segs[0]; repo = segs[1]; }
+        var release = false;
+        if (host == "github.com")
+        {
+            owner = segs[0];
+            repo = segs[1];
+            if (Services.GitHubService.ReleaseTag(segs) is { } tag)
+            {
+                refName ??= tag;
+                release = true;
+            }
+        }
         else { repo = segs[^1]; owner = string.Join('/', segs[..^1]); }
 
         var cloneUrl = host is "github.com" or "gitlab.com" ? $"https://{host}/{owner}/{repo}.git" : raw;
         return new UpmGitUrl(host, owner, repo, cloneUrl,
             string.IsNullOrEmpty(refName) ? null : refName,
-            string.IsNullOrEmpty(path) ? null : path);
+            string.IsNullOrEmpty(path) ? null : path) { FromReleasePage = release };
     }
 }

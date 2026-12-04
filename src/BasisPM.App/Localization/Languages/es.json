@@ -1927,8 +1927,12 @@
       "value": "Se instaló {0} en {1}: clonado en .basisdev/ para que puedas editarlo."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "Se instaló {0} en {2} desde su rama predeterminada: su versión más reciente, {1}, no tiene package.json, así que Unity no podría cargarla."
+      "key": "packages.status.installedRelease",
+      "value": "Se ha instalado {0} {1} en {2} desde el zip de su versión."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} no tiene ninguna versión publicada, así que no se ha instalado nada. La rama predeterminada es trabajo en curso del autor. Para instalar una rama a propósito, pega un enlace a ella (…/tree/<branch>)."
     },
     {
       "key": "packages.status.installingNow",

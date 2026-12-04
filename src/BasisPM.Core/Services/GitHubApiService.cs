@@ -155,6 +155,24 @@ public sealed class GitHubApiService
         catch (Exception ex) { DiagnosticLog.Write("Loading GitHub releases", ex); return Array.Empty<GitHubRelease>(); }
     }
 
+    /// <summary>The release published under <paramref name="tag"/>, or null when there isn't one or GitHub can't be reached.</summary>
+    public async Task<GitHubRelease?> GetReleaseByTagAsync(string owner, string repo, string tag, string? token = null, CancellationToken ct = default)
+    {
+        if (!IsRepoPart(owner) || !IsRepoPart(repo) || string.IsNullOrWhiteSpace(tag)) return null;
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"repos/{owner}/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
+        if (!string.IsNullOrEmpty(token)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        try
+        {
+            var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
+            return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<GitHubRelease>(cancellationToken: ct).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            DiagnosticLog.Write($"Loading the {tag} release of {owner}/{repo}", ex);
+            return null;
+        }
+    }
+
     public async Task<DateTimeOffset?> GetCommitDateAsync(string owner, string repo, string sha, string? token = null, CancellationToken ct = default)
     {
         if (!IsRepoPart(owner) || !IsRepoPart(repo) || sha.Length is < 7 or > 64 || !sha.All(Uri.IsHexDigit)) return null;
@@ -296,6 +314,16 @@ public sealed class GitHubRelease
     [JsonPropertyName("published_at")] public DateTimeOffset? PublishedAt { get; set; }
     [JsonPropertyName("body")] public string? Body { get; set; }
     [JsonPropertyName("html_url")] public string? HtmlUrl { get; set; }
+    [JsonPropertyName("assets")] public List<GitHubReleaseAsset>? Assets { get; set; }
+}
+
+public sealed class GitHubReleaseAsset
+{
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("size")] public long Size { get; set; }
+    [JsonPropertyName("browser_download_url")] public string DownloadUrl { get; set; } = "";
+    /// <summary>"sha256:&lt;hex&gt;" when GitHub has computed it.</summary>
+    [JsonPropertyName("digest")] public string? Digest { get; set; }
 }
 
 public sealed class GitHubCommit

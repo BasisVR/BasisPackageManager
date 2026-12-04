@@ -25,6 +25,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     private readonly GitService _gitService;
     private readonly GitHubService _githubService;
     private readonly VersionService _versionService;
+    private readonly ReleasePackageService _releasePackages;
     private readonly ServerPackageService _serverPackages;
     private readonly PackageListService _packageListService;
     private readonly BasisUpdateService _basisUpdates;
@@ -290,6 +291,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         _gitService = gitService;
         _githubService = new GitHubService();
         _versionService = new VersionService();
+        _releasePackages = new ReleasePackageService(ghApi);
         _serverPackages = new ServerPackageService(gitService);
         _packageListService = new PackageListService();
         _basisUpdates = basisUpdates;
@@ -1329,9 +1331,26 @@ public sealed partial class PackagesViewModel : ObservableObject
             }
 
             // Install the requested package by cloning its repo into .basisdev/ (an editable mount),
-            // pinned to its latest published release.
+            // pinned to its latest published release. A default branch is never installed unless the entry names it.
             var latest = mainVer?.Url is { } mainUrl ? await ResolveInstallUrlAsync(target, entry, mainUrl) : null;
             var url = latest ?? mainVer?.Url ?? entry.Url;
+            var listedAt = UpmGitUrl.Parse(url);
+            if (listedAt is { IsGitHub: true, FromReleasePage: true }
+                && (await FindReleasePackageAsync(listedAt.Owner, listedAt.Repo, null, entry.Name) ?? await FindReleasePackageAsync(listedAt.Owner, listedAt.Repo, listedAt.Ref, entry.Name)) is { } listedRelease)
+            {
+                await InstallReleaseNowAsync(target, listedRelease, OriginOf(entry), mainVer ?? entry);
+                if (direct)
+                {
+                    BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                }
+                OfferDependencies(target, entry.Name);
+                return;
+            }
+            if (listedAt is { Ref: null } && latest is null)
+            {
+                SetStatus(L.Tr("packages.status.noRelease", entry.DisplayName), StatusKind.Error, target.DisplayName, key: QueueKey(target, entry.Name));
+                return;
+            }
             if (string.IsNullOrWhiteSpace(url))
             {
                 // No repository to clone — record the version dependency so Unity can still resolve it.
@@ -1342,11 +1361,25 @@ public sealed partial class PackagesViewModel : ObservableObject
             else
             {
                 var origin = OriginOf(entry);
-                var (mounted, installedUrl) = await CloneInstallAsync(target, entry.Name, url, orDefaultBranch: latest is not null,
-                    review: ReviewGate(target, origin, mainVer ?? entry), reviewRequired: origin != InstallOrigin.Registry);
-                var message = installedUrl != url
-                    ? L.Tr("packages.status.installedDefaultBranch", entry.DisplayName, UpmGitUrl.Parse(url)?.Ref ?? "", target.DisplayName)
-                    : L.Tr(mounted ? "packages.status.installedCloned" : "packages.status.installed", entry.DisplayName, target.DisplayName);
+                bool mounted;
+                string installedUrl;
+                try
+                {
+                    (mounted, installedUrl) = await CloneInstallAsync(target, entry.Name, url, review: ReviewGate(target, origin, mainVer ?? entry), reviewRequired: origin != InstallOrigin.Registry);
+                }
+                catch (NotAPackageException) when (listedAt is { IsGitHub: true, Ref: not null })
+                {
+                    // The tag's source tree isn't the package (CI assembles it); the release's zip may be.
+                    if (await FindReleasePackageAsync(listedAt.Owner, listedAt.Repo, listedAt.Ref, entry.Name) is not { } fromZip) throw;
+                    await InstallReleaseNowAsync(target, fromZip, origin, mainVer ?? entry);
+                    if (direct)
+                    {
+                        BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                    }
+                    OfferDependencies(target, entry.Name);
+                    return;
+                }
+                var message = L.Tr(mounted ? "packages.status.installedCloned" : "packages.status.installed", entry.DisplayName, target.DisplayName);
                 ReportWithServerSide(message, entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => RetryInstall(entry, target));
                 if (direct)
                 {
@@ -1584,6 +1617,29 @@ public sealed partial class PackagesViewModel : ObservableObject
                 return;
             }
 
+            // A release link, or a plain repository link, installs a release: the default branch is the author's
+            // work in progress. A release that carries a package zip installs that zip, which is what was released.
+            if (loc.Release || loc.Branch is null)
+            {
+                if (await FindReleasePackageAsync(loc.Owner, loc.Repo, loc.Branch, null) is { } release)
+                {
+                    var known = CatalogEntryFor(release.PackageId) is { Url.Length: > 0 } candidateEntry && AdvisoryService.SameRepository(candidateEntry.Url, release.Repository + ".git") ? candidateEntry : null;
+                    await InstallReleaseAsync(target, release, known is null ? InstallOrigin.GitUrl : OriginOf(known), known);
+                    if (string.Equals(GitHubInput.Trim(), input, StringComparison.Ordinal)) GitHubInput = "";
+                    return;
+                }
+                if (loc.Branch is null)
+                {
+                    var repo = UpmGitUrl.Parse(GitHubService.BuildManifestUrl(loc))!;
+                    if (await LatestReleaseTagAsync(repo, await CheckTokenAsync()) is not { } tag)
+                    {
+                        SetStatus(L.Tr("packages.status.noRelease", $"{loc.Owner}/{loc.Repo}"), StatusKind.Error, target.DisplayName, key: "github|" + target.UnityProjectPath + "|" + input);
+                        return;
+                    }
+                    loc = loc with { Branch = tag };
+                }
+            }
+
             var pkg = await _githubService.FetchPackageJsonAsync(loc);
             if (pkg is null || string.IsNullOrEmpty(pkg.Name))
             {
@@ -1645,12 +1701,32 @@ public sealed partial class PackagesViewModel : ObservableObject
             SetStatus(L.Tr("packages.status.installLinkMissing"), StatusKind.Error);
             return;
         }
+        var target = _install;
+        var link = UpmGitUrl.Parse(gitUrl);
+        if (link is { IsGitHub: true } && (link.FromReleasePage || link.Ref is null))
+        {
+            if (await FindReleasePackageAsync(link.Owner, link.Repo, link.FromReleasePage ? link.Ref : null, id.Trim()) is { } release)
+            {
+                await InstallReleaseAsync(target, release, InstallOrigin.Link, claimedName: name);
+                return;
+            }
+            if (link.Ref is null)
+            {
+                if (await LatestReleaseTagAsync(link, await CheckTokenAsync()) is not { } tag)
+                {
+                    SetStatus(L.Tr("packages.status.noRelease", name ?? id), StatusKind.Error);
+                    return;
+                }
+                link = link with { Ref = tag };
+            }
+            gitUrl = link.ToManifestUrl(link.Ref, link.Path);
+        }
         if (!GitUrlPolicy.IsSafeDependencyUrl(gitUrl))
         {
             SetStatus(L.Tr("packages.status.refusedUnsafeUrl", name ?? id), StatusKind.Error);
             return;
         }
-        await InstallFromUrlAsync(_install, id.Trim(), string.IsNullOrWhiteSpace(name) ? id.Trim() : name.Trim(), gitUrl.Trim(), InstallOrigin.Link, claimedName: name);
+        await InstallFromUrlAsync(target, id.Trim(), string.IsNullOrWhiteSpace(name) ? id.Trim() : name.Trim(), gitUrl.Trim(), InstallOrigin.Link, claimedName: name);
     }
 
     // ===== Mount workflow (absorbed from the former Develop tab) =====

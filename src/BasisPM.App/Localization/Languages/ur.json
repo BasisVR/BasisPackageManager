@@ -1927,8 +1927,12 @@
       "value": "{0} کو {1} میں انسٹال کر دیا: .basisdev/ میں کلون کیا گیا تاکہ آپ اس میں ترمیم کر سکیں۔"
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{0} کو اس کی ڈیفالٹ برانچ سے {2} میں انسٹال کر دیا: اس کی تازہ ترین ریلیز {1} میں package.json نہیں ہے، اس لیے Unity اسے لوڈ نہیں کر سکتا تھا۔"
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} کو ریلیز zip سے {2} میں انسٹال کیا گیا۔"
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} کی کوئی شائع شدہ ریلیز نہیں ہے، اس لیے کچھ بھی انسٹال نہیں ہوا۔ ڈیفالٹ برانچ مصنف کا جاری کام ہے۔ جان بوجھ کر کوئی برانچ انسٹال کرنے کے لیے اس کا لنک پیسٹ کریں (…/tree/<branch>)۔"
     },
     {
       "key": "packages.status.installingNow",

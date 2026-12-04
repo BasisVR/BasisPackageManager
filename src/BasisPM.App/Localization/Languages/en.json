@@ -1927,8 +1927,12 @@
       "value": "Installed {0} into {1}: cloned into .basisdev/ so you can edit it."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "Installed {0} into {2} from its default branch: its newest release, {1}, has no package.json, so Unity couldn't load it."
+      "key": "packages.status.installedRelease",
+      "value": "Installed {0} {1} into {2} from its release zip."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} has no published release, so nothing was installed. A default branch is the author's work in progress. To install a branch on purpose, paste a link to it (…/tree/<branch>)."
     },
     {
       "key": "packages.status.installingNow",

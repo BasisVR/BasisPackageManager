@@ -1927,8 +1927,12 @@
       "value": "{0} を {1} にインストールしました。編集できるよう .basisdev/ にクローンしています。"
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{0} をデフォルトブランチから {2} にインストールしました。最新リリースの {1} には package.json がなく、Unity で読み込めないためです。"
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} をリリースの zip から {2} にインストールしました。"
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} には公開済みのリリースがないため、何もインストールしませんでした。デフォルトブランチは作者の開発中のものです。意図してブランチをインストールするには、そのリンク（…/tree/<branch>）を貼り付けてください。"
     },
     {
       "key": "packages.status.installingNow",

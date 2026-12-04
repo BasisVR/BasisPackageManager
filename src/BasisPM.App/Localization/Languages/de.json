@@ -1927,8 +1927,12 @@
       "value": "{0} in {1} installiert: nach .basisdev/ geklont, damit du es bearbeiten kannst."
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "{0} vom Standard-Branch in {2} installiert: Das neueste Release, {1}, hat keine package.json, daher konnte Unity es nicht laden."
+      "key": "packages.status.installedRelease",
+      "value": "{0} {1} aus dem Release-Zip in {2} installiert."
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} hat kein veröffentlichtes Release, daher wurde nichts installiert. Der Standard-Branch ist die laufende Arbeit des Autors. Um bewusst einen Branch zu installieren, füge einen Link darauf ein (…/tree/<branch>)."
     },
     {
       "key": "packages.status.installingNow",

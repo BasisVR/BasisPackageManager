@@ -353,11 +353,13 @@ internal sealed partial class ConsoleApplication
         {
             Name = "add-git", Group = PackagesGroup, Summary = "Add a package straight from a GitHub repository",
             Usage = new[] { "add-git <github-url|owner/repo> [--force] [--yes]" },
-            Details = "Takes a repository URL or owner/repo, with an optional folder (?path=Packages/x, or a /tree/<branch>/<folder> URL) and #ref. It reads the package.json there, "
+            Details = "Takes a repository URL or owner/repo, with an optional folder (?path=Packages/x, or a /tree/<branch>/<folder> URL) and #ref, or a release page "
+                + "(/releases/tag/<tag>). Without a ref it installs the newest published release, never the default branch; name a branch with #<branch> or a /tree/<branch> URL "
+                + "to install one on purpose. A release that carries a package zip installs that zip into Packages/<id>. Otherwise it reads the package.json at the ref, "
                 + "clones the package into .basisdev and pulls in its registry dependencies. A package that isn't in the Basis registry is checked for risky code and "
                 + "shown to you before manifest.json points at it. A package that ships with Basis is only replaced with --force.",
             Options = new[] { new CliOption("--force", "Replace a package that ships with Basis"), new CliOption("--yes", "Install without asking, even when the package needs review", Short: "-y") },
-            Examples = new[] { new CliExample("add-git owner/repo#v1.2.0", "Add the package at the repository root, pinned to a tag"), new CliExample("add-git \"https://github.com/owner/repo.git?path=Packages/com.owner.tool\"", "Add a package from a subfolder") },
+            Examples = new[] { new CliExample("add-git owner/repo#v1.2.0", "Add the package at the repository root, pinned to a tag"), new CliExample("add-git https://github.com/owner/repo/releases/tag/v1.2.0", "Add the package that release publishes"), new CliExample("add-git \"https://github.com/owner/repo.git?path=Packages/com.owner.tool\"", "Add a package from a subfolder") },
             Run = AddGitAsync,
         },
         new()

@@ -24,6 +24,7 @@ internal sealed partial class ConsoleApplication
     private readonly ServerPackageService _serverPackages;
     private readonly BasisServerService _server;
     private readonly VersionService _versions;
+    private readonly ReleasePackageService _releasePackages;
     private readonly GitHubAuthService _ghAuth;
     private readonly GitHubApiService _ghApi;
     private readonly GitHubService _github;
@@ -66,6 +67,7 @@ internal sealed partial class ConsoleApplication
         _ghAuth = new GitHubAuthService();
         _ghApi = new GitHubApiService();
         _github = new GitHubService();
+        _releasePackages = new ReleasePackageService(_ghApi);
         _contribute = new BasisContributeService(_git, _updates, _ghApi);
         _stateDirectory = stateDirectory ?? AppDataPaths.Root;
         _commands = BuildCommands().Concat(BpmCommands()).ToList();

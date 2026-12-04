@@ -262,7 +262,7 @@ internal sealed partial class ConsoleApplication
         if (resolution.Conflicts.Count > 0) throw new InvalidOperationException("Dependency conflict: " + string.Join("; ", resolution.Conflicts));
         if (!resolution.Resolved.TryGetValue(entry.Name, out var main) && string.IsNullOrWhiteSpace(entry.Url) && !SemVer.TryParse(entry.Version, out _))
             throw new InvalidOperationException($"{entry.DisplayName} has neither a version nor a repository to install from.");
-        var (url, latest) = await InstallUrlAsync(entry, main, version, current);
+        var (url, _) = await InstallUrlAsync(entry, main, version, current);
         foreach (var (name, resolved) in resolution.Resolved)
         {
             if (name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase) || installing.Contains(name)) continue;
@@ -301,15 +301,37 @@ internal sealed partial class ConsoleApplication
         {
             var registry = !_unofficialIds.Contains(entry.Name);
             var review = ReviewGate($"{entry.DisplayName} comes from a catalog you added, not the Basis registry, so nobody has checked it for you.", main ?? entry, registry, assumeYes);
-            bool cloned;
-            string mountedUrl;
-            try { (cloned, mountedUrl) = await CloneInstallAsync(install, entry.Name, url, latest, review, reviewRequired: !registry, assumeYes: assumeYes); }
+            var listedAt = UpmGitUrl.Parse(url);
+            ReleasePackage? release = null;
+            if (listedAt is { IsGitHub: true, FromReleasePage: true })
+            {
+                release = await FindReleaseAsync(listedAt.Owner, listedAt.Repo, null, entry.Name) ?? await FindReleaseAsync(listedAt.Owner, listedAt.Repo, listedAt.Ref, entry.Name);
+            }
+            bool cloned = false;
+            string mountedUrl = url;
+            try
+            {
+                if (release is null)
+                {
+                    try { (cloned, mountedUrl) = await CloneInstallAsync(install, entry.Name, url, false, review, reviewRequired: !registry, assumeYes: assumeYes); }
+                    catch (NotAPackageException) when (listedAt is { IsGitHub: true, Ref: not null })
+                    {
+                        release = await FindReleaseAsync(listedAt.Owner, listedAt.Repo, listedAt.Ref, entry.Name);
+                        if (release is null) throw;
+                    }
+                }
+                if (release is not null)
+                {
+                    await InstallReleaseAsync(install, release, review);
+                    Out.Success($"Installed {entry.DisplayName} {release.Tag}{dependencyNote} into {install.DisplayName} from its release zip (Packages/{entry.Name}).");
+                    return true;
+                }
+            }
             catch (DeclinedException)
             {
                 Out.Warning($"Left {entry.DisplayName} uninstalled.");
                 return false;
             }
-            if (mountedUrl != url) Out.Warning($"{UpmGitUrl.Parse(url)?.Ref} of {entry.DisplayName} isn't a Unity package (it has no package.json), so its default branch was installed instead.");
             url = mountedUrl;
             var at = UpmGitUrl.Parse(url)?.Ref is { } gitRef ? $" {gitRef}" : " (default branch)";
             Out.Success(cloned
@@ -335,10 +357,15 @@ internal sealed partial class ConsoleApplication
                 _ => throw new UsageException($"'{version}' isn't a valid git ref."),
             };
         }
-        if (main?.Url is not { } mainUrl) return (entry.Url, false);
+        var mainUrl = main?.Url ?? entry.Url;
+        if (mainUrl is null) return (null, false);
         if (await LatestReleaseUrlAsync(mainUrl) is { } latest) return (latest, true);
-        if (UpmGitUrl.Parse(mainUrl)?.Ref is null && UpmGitUrl.Parse(current)?.Ref is { } pinned)
-            throw new InvalidOperationException($"Couldn't find {entry.DisplayName}'s newest release, so it stays at {pinned}. Pass --version <ref> to pick one, or --version default for its default branch.");
+        if (UpmGitUrl.Parse(mainUrl) is { Ref: null })
+        {
+            throw new InvalidOperationException(UpmGitUrl.Parse(current)?.Ref is { } pinned
+                ? $"Couldn't find {entry.DisplayName}'s newest release, so it stays at {pinned}. Pass --version <ref> to pick one."
+                : $"{entry.DisplayName} has no published release, so nothing was installed. Its default branch is the author's work in progress; pass --version default to install it anyway.");
+        }
         return (mainUrl, false);
     }
 
@@ -391,7 +418,8 @@ internal sealed partial class ConsoleApplication
             await RunOperationAsync(async ct => result = await _mounts.MountAsync(install, packageId, gitUrl, Out.Progress, ct, orDefaultBranch, review), $"Cloning {packageId}" + Out.Ellipsis);
             if (result.Ok) return (true, result.ManifestValue ?? gitUrl);
             if (result.Declined) throw new DeclinedException();
-            if (result.NotAPackage || reviewRequired) throw new InvalidOperationException(result.Error);
+            if (result.NotAPackage) throw new NotAPackageException(result.Error ?? $"{packageId} isn't a Unity package at {gitUrl}.");
+            if (reviewRequired) throw new InvalidOperationException(result.Error);
             Out.Warning($"Couldn't clone {packageId} ({result.Error}), so it was added to manifest.json for Unity to download instead.");
         }
         else if (reviewRequired) throw new InvalidOperationException($"Git was not found on PATH, so {packageId} can't be downloaded and checked before Unity loads it. Install Git, then try again.");
@@ -503,6 +531,22 @@ internal sealed partial class ConsoleApplication
         try { location = GitHubService.Parse(options[0]); }
         catch (FormatException ex) { throw new InvalidOperationException($"'{options[0]}' isn't a GitHub repository: {ex.Message}"); }
         var install = await LoadInstallAsync();
+        if (location.Release || location.Branch is null)
+        {
+            ReleasePackage? release = null;
+            await RunOperationAsync(async ct => release = await FindReleaseAsync(location.Owner, location.Repo, location.Branch, null, ct), $"Reading the releases of {location.Owner}/{location.Repo}" + Out.Ellipsis);
+            if (release is not null)
+            {
+                await AddReleaseAsync(install, release, force, assumeYes, noDeps);
+                return;
+            }
+            if (location.Branch is null)
+            {
+                var tag = UpmGitUrl.Parse(await LatestReleaseUrlAsync(GitHubService.BuildManifestUrl(location)))?.Ref
+                    ?? throw new InvalidOperationException($"{location.Owner}/{location.Repo} has no published release, so nothing was installed. Its default branch is the author's work in progress; add #<branch> or paste a /tree/<branch> link to install a branch on purpose.");
+                location = location with { Branch = tag };
+            }
+        }
         UpmPackageJson? package = null;
         await RunOperationAsync(async ct => package = await _github.FetchPackageJsonAsync(location, ct), $"Reading package.json from {location.Owner}/{location.Repo}" + Out.Ellipsis);
         if (package is null || string.IsNullOrWhiteSpace(package.Name))

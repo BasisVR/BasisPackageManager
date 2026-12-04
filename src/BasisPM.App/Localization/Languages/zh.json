@@ -1927,8 +1927,12 @@
       "value": "已将 {0} 安装到 {1}：已克隆到 .basisdev/，你可以对其进行编辑。"
     },
     {
-      "key": "packages.status.installedDefaultBranch",
-      "value": "已从默认分支将 {0} 安装到 {2}：其最新发行版 {1} 没有 package.json，因此 Unity 无法加载它。"
+      "key": "packages.status.installedRelease",
+      "value": "已从发行版 zip 将 {0} {1} 安装到 {2}。"
+    },
+    {
+      "key": "packages.status.noRelease",
+      "value": "{0} 没有已发布的版本，因此没有安装任何内容。默认分支是作者正在开发的内容。若要特意安装某个分支，请粘贴该分支的链接（…/tree/<branch>）。"
     },
     {
       "key": "packages.status.installingNow",
