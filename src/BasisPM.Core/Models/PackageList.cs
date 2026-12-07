@@ -4,7 +4,7 @@ namespace BasisPM.Core.Models;
 
 /// <summary>
 /// A shareable package list: a Basis version plus a set of packages. Built in the app, curated into
-/// the registry (seed/packagelists.json), browsed/searched on the website, and installed back via the
+/// the registry (packages/packagelists.json on the website), browsed/searched on the website, and installed back via the
 /// <c>basispm://packagelist?id=…</c> deep link. Used by both the app and the server.
 /// </summary>
 public sealed class PackageList

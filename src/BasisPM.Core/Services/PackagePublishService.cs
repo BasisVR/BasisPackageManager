@@ -52,8 +52,8 @@ public sealed record RegistrySubmissionResult(bool Ok, string Message, string? P
 public sealed class PackagePublishService
 {
     public const string RegistryOwner = "BasisVR";
-    public const string RegistryRepo = "BasisPackageManager";
-    public const string RegistryFolder = "src/BasisPM.Server/seed/packages";
+    public const string RegistryRepo = "basisvr.github.io";
+    public const string RegistryFile = "packages/packages.json";
 
     private static readonly Regex UnityField = new(@"^\d{1,4}\.\d{1,2}$", RegexOptions.CultureInvariant);
     private static readonly Regex VersionProperty = new("\"version\"\\s*:\\s*\"(?<value>[^\"\\\\]*)\"", RegexOptions.CultureInvariant);
@@ -382,6 +382,44 @@ public sealed class PackagePublishService
         return json.ToJsonString(Json) + "\n";
     }
 
+    /// <summary>
+    /// The registry's packages.json with <paramref name="entry"/> in it: an entry with the same id (any case) is replaced
+    /// where it stands, otherwise the entry is added at the end. Other entries keep their order and content.
+    /// </summary>
+    public static string WithRegistryEntry(string? packagesJson, RegistryEntry entry)
+    {
+        var packages = string.IsNullOrWhiteSpace(packagesJson)
+            ? new JsonArray()
+            : JsonNode.Parse(packagesJson) as JsonArray ?? throw new JsonException("The registry's packages.json isn't a JSON array.");
+        var node = JsonNode.Parse(RegistryJson(entry))!;
+        var index = RegistryIndexOf(packages, entry.Id);
+        if (index >= 0)
+        {
+            packages[index] = node;
+        }
+        else
+        {
+            packages.Add(node);
+        }
+        return JsonLiterals.UnescapeSurrogatePairs(packages.ToJsonString(Json)) + "\n";
+    }
+
+    private static int RegistryIndexOf(string packagesJson, string id) =>
+        string.IsNullOrWhiteSpace(packagesJson) ? -1 : JsonNode.Parse(packagesJson) is JsonArray packages ? RegistryIndexOf(packages, id) : -1;
+
+    private static int RegistryIndexOf(JsonArray packages, string id)
+    {
+        for (var i = 0; i < packages.Count; i++)
+        {
+            if (packages[i] is JsonObject package && package["id"] is JsonValue value && value.TryGetValue<string>(out var existing)
+                && string.Equals(existing, id, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public static RegistryEntry EntryFor(UpmPackageJson package, UpmGitUrl origin, string? subPath, string category, IEnumerable<string> tags, bool server)
     {
         var gitUrl = origin.ToManifestUrl(null, string.IsNullOrWhiteSpace(subPath) ? null : subPath);
@@ -440,10 +478,11 @@ public sealed class PackagePublishService
                     return new RegistrySubmissionResult(false, $"Couldn't create a branch on {owner}/{repo}.");
             }
 
-            var path = $"{RegistryFolder}/{entry.Id}.json";
-            var existing = await _api.GetFileShaAsync(token, owner, repo, path, branch, ct).ConfigureAwait(false);
-            onProgress?.Invoke($"Adding {path}…");
-            await _api.PutFileAsync(token, owner, repo, path, branch, $"{(existing is null ? "Add" : "Update")} {entry.Id} in the registry", RegistryJson(entry), existing, ct).ConfigureAwait(false);
+            var existing = await _api.GetFileContentAsync(token, owner, repo, RegistryFile, branch, ct).ConfigureAwait(false);
+            if (existing is null) return new RegistrySubmissionResult(false, $"Couldn't find {RegistryFile} on {owner}/{repo}.");
+            var listed = RegistryIndexOf(existing.Content, entry.Id) >= 0;
+            onProgress?.Invoke($"{(listed ? "Updating" : "Adding")} {entry.Id} in {RegistryFile}…");
+            await _api.PutFileAsync(token, owner, repo, RegistryFile, branch, $"{(listed ? "Update" : "Add")} {entry.Id} in the registry", WithRegistryEntry(existing.Content, entry), existing.Sha, ct).ConfigureAwait(false);
 
             var head = owner == RegistryOwner ? branch : $"{owner}:{branch}";
             onProgress?.Invoke("Opening the pull request…");

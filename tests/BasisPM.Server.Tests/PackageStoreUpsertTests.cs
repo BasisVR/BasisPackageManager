@@ -10,8 +10,8 @@ public sealed class PackageStoreUpsertTests
 {
     private static PackageStore EmptyStore(TempDir t)
     {
-        var seed = t.WriteFile("seed/packages.json", "[]");
-        return new PackageStore(t.Combine("data"), seed);
+        var registry = t.WriteFile("registry/packages.json", "[]");
+        return new PackageStore(t.Combine("data"), registry);
     }
 
     private static RegistrySubmission Sub(
@@ -32,7 +32,7 @@ public sealed class PackageStoreUpsertTests
         Assert.Equal("📦", pkg.Icon);
         Assert.Single(store.All());
 
-        var reopened = new PackageStore(t.Combine("data"), t.Combine("seed/packages.json"));
+        var reopened = new PackageStore(t.Combine("data"), t.Combine("registry/packages.json"));
         Assert.NotNull(reopened.Get("com.test.pkg"));
     }
 

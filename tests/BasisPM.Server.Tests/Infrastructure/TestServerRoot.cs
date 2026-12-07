@@ -6,9 +6,7 @@ public static class TestServerRoot
 
     public static string RegistryDataPath => Path.Combine(ServerSourceDir, "App_Data", "registry.json");
 
-    public static string SeedPath(string leaf) => Path.Combine(ServerSourceDir, "seed", leaf);
-
-    public static string FixtureSeedDir => Path.Combine(AppContext.BaseDirectory, "Fixtures", "seed");
+    public static string FixtureRegistryDir => Path.Combine(AppContext.BaseDirectory, "Fixtures", "registry");
 
     private static string LocateServerSource()
     {

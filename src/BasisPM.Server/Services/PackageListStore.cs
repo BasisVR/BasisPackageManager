@@ -5,9 +5,9 @@ using BasisPM.Core.Services;
 namespace BasisPM.Server.Services;
 
 /// <summary>
-/// Loads curated package lists from seed/packagelists.json (committed, PR-editable) — the package-list
-/// equivalent of <see cref="PackageStore"/>. Package lists are submitted from the app as GitHub issues
-/// and merged into the seed, so there's no runtime write path.
+/// Loads curated package lists from the registry's packagelists.json (the website's packages/, PR-editable),
+/// the package-list equivalent of <see cref="PackageStore"/>. Package lists are submitted from the app as
+/// GitHub issues on the website repository, so there's no runtime write path.
 /// </summary>
 public sealed class PackageListStore
 {
@@ -18,18 +18,18 @@ public sealed class PackageListStore
 
     private readonly List<PackageList> _packageLists;
 
-    public PackageListStore(string? seedPath) => _packageLists = LoadSeed(seedPath);
+    public PackageListStore(string? path) => _packageLists = LoadRegistry(path);
 
-    public static List<PackageList> LoadSeed(string? seedPath)
+    public static List<PackageList> LoadRegistry(string? path)
     {
-        if (!string.IsNullOrEmpty(seedPath) && File.Exists(seedPath))
+        if (!string.IsNullOrEmpty(path) && File.Exists(path))
         {
             try
             {
-                var list = JsonSerializer.Deserialize<List<PackageList>>(File.ReadAllText(seedPath), FileOpts);
+                var list = JsonSerializer.Deserialize<List<PackageList>>(File.ReadAllText(path), FileOpts);
                 if (list is not null) return list;
             }
-            catch (Exception ex) { DiagnosticLog.Write($"Loading package-list seed from {seedPath}", ex); }
+            catch (Exception ex) { DiagnosticLog.Write($"Loading package lists from {path}", ex); }
         }
         return new List<PackageList>();
     }

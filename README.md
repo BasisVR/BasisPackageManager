@@ -245,88 +245,78 @@ One file next to `bpm-manifest.json` for what makes a project its own app. Commi
 - A Basis server only lets in clients whose company and product name match the server's
   `CompanyName` and `ProductName` in `config.xml`, so set the same pair on your servers.
 
-## Package registry server
+## Package registry
 
-`src/BasisPM.Server` is a [Hangar](https://hangar.papermc.io/)-style package registry where the
-community can browse and submit Basis-compatible **git packages (GitHub or GitLab)**. It runs as
-an ASP.NET Core app for development, and exports a static site for hosting.
+The registry lives in the website repository, in the `packages/` folder of
+[BasisVR/basisvr.github.io](https://github.com/BasisVR/basisvr.github.io), and is served at
+<https://basisvr.org/packages/>. That folder is the only copy. It holds `packages.json` (every
+listed package), `packagelists.json` (curated package lists, also written as the legacy
+`bundles.json`), `catalog.json` (the feed the app installs from), `advisories.json`, `checks.json`,
+`icons/` and the site's own page. This repository keeps no registry data.
 
-Run it live:
+To list a package, open a pull request on the website that adds an entry to
+`packages/packages.json`, or tick **Submit it to the Basis registry** when publishing from the app, which
+forks the website, adds or updates the entry and opens the pull request for you. An entry needs
+`id`, `name`, `description`, `author` and `gitUrl` (an https URL on github.com or gitlab.com, with
+an optional `?path=`). Stars, forks, dates, `source`, `versions` and `catalog.json` are filled in
+by the refresh, so leave them to it. A package image is a square PNG named after the package id in
+`packages/icons/` (for example `icons/com.you.mypackage.png`); a package without one shows its
+emoji `icon`. Package lists go in `packages/packagelists.json`. A list with `"preset": true` is a
+preset: the website shows it first and the app adds it to the `presets` of a project with a
+`bpm-manifest.json`. A published list can't use `file:` folders.
+
+`src/BasisPM.Server` holds the registry tool. The website runs it from a checkout of this
+repository:
 
 ```
-dotnet run --project src/BasisPM.Server   # → http://localhost:5133
+dotnet run --project src/BasisPM.Server -- check packages [--offline]
+dotnet run --project src/BasisPM.Server -- refresh packages [--offline] [--no-versions]
 ```
 
-- **Browse UI** — search, source/category filters, and package cards with copy-paste install
-  instructions, styled like the desktop app.
-- **Real data, never faked**: stars, forks and last-updated dates come from the GitHub and GitLab
-  APIs when the site is generated.
-- **One file per package**: the curated registry is `src/BasisPM.Server/seed/packages/<id>.json`,
-  one package per file, named after the package id. Stars, forks, dates, `source` and `versions`
-  are filled in when the site is generated, so they don't belong in a seed file. A legacy
-  `seed/packages.json` list is still read when it exists (a file in `seed/packages/` wins over a
-  list entry with the same id), so older forks keep working. Package lists live in
-  `seed/packagelists.json`. A list with `"preset": true` is a preset: the website shows it first
-  with a Preset badge, and the app adds it to the `presets` of a project with a
-  `bpm-manifest.json`. A published list can't use `file:` folders, since they only exist on the
-  machine the list was made on, and `check` reports them as errors.
-- **Submitting a package**: the website's **Submit a package** reads the package's `package.json`,
-  then opens GitHub with `src/BasisPM.Server/seed/packages/<id>.json` filled in. Committing it opens
-  a pull request, and GitHub makes a fork for you when you can't push here. Adding the file in a
-  pull request by hand works the same way; an issue is still offered as a fallback.
-- **Every release**: `generate` lists each package's semver tags (through the GitHub or GitLab API,
-  or `git ls-remote` when the API isn't available), keeps the newest 20 and reads `package.json` at
-  each one. Every tag that holds the package becomes a version in `catalog.json` with its `ref`,
-  `commit`, `unity` and `unityRelease`, `basis` compatibility, dependencies (`dependencies` plus
-  `vpmDependencies`, keeping only ranges the app understands) and `gitDependencies`. The newest
-  version keeps the plain git URL, so older app builds still pick the latest release themselves;
-  older versions are pinned with `#<tag>`. A package without usable tags, or whose git URL pins a
-  ref, keeps one version read from that ref or its default branch. `packages.json` carries the same
-  list as `versions`, which the website shows as **Releases** in a package's details.
-- **Package checks** (`.github/workflows/package-checks.yml`): a scheduled workflow, on a
-  self-hosted runner labelled `unity` that has Unity Hub, the Unity versions the Basis branches use
-  and an activated license, that runs `build/check-registry.ps1`. For developer, the newest
-  long-term-support branch and `experimental-branch-major-changes` (or the branches you name), it
-  clones Basis, skips any branch whose head hasn't moved since the last run, runs `check-registry`,
-  and commits the results to `src/BasisPM.Server/seed/checks.json`, which is published next to
-  `catalog.json`.
-- **Static export** for any static host (e.g. GitHub Pages):
+`check` runs on every pull request that changes the registry. It checks each entry in
+`packages.json` (required fields, a lowercase id such as `com.company.package`, no duplicate ids,
+the git URL, http(s) links, the version and dependency ranges, and an `image` that exists in
+`icons/` or in the package's own repository), the package lists and `advisories.json`. Online, it
+also checks that the repository exists, that `package.json` at the git URL's path has the same
+name and that a license is set. It exits with 1 on any error; `--offline` skips the online part.
 
-  ```
-  dotnet run --project src/BasisPM.Server -- generate "$PWD/dist"
-  ```
+`refresh` runs once a day and commits what changed. It reads `packages.json` and
+`packagelists.json`, marks packages in the Basis developer manifest as built-in and BasisVR
+packages in a preset list as Basis Labs, reads stars, forks and dates from GitHub and GitLab, reads
+each package's semver tags (the newest 20) and the `package.json` at each one, takes the license
+from the package when the entry has none, points each package at its image in `icons/` and refills
+the Basis Recommended list. It then writes `packages.json`, `catalog.json`, `packagelists.json` and
+`bundles.json` back into the same folder, only when their content changed. It leaves the page,
+`advisories.json`, `checks.json` and `icons/` alone. `--no-versions` skips reading tags, and
+`--offline` makes no network calls and keeps the stats, sources and versions already in the file.
+Set `GITHUB_TOKEN` to lift the GitHub API rate limit. Pass an absolute folder or set
+`BASISPM_REGISTRY_DIR`; `dotnet run` starts in `src/BasisPM.Server`, so a relative path is read
+from there.
 
-  writes `index.html`, `packages.json`, `catalog.json`, `packagelists.json` (plus the legacy
-  `bundles.json`) and the icons. Pass an absolute folder: `dotnet run` starts in
-  `src/BasisPM.Server`, so a relative path lands there. `--check` checks the seed first and stops on
-  errors, `--no-versions` skips reading tags, and `--offline` skips every network check and tag read.
-  When `seed/checks.json` exists it is copied unchanged next to `catalog.json`. Set `GITHUB_TOKEN`
-  to lift the GitHub API rate limit, and `BASISPM_SEED_DIR` to use another seed folder.
-- **Checking the seed**: `dotnet run --project src/BasisPM.Server -- check` checks every seed file:
-  required fields, a lowercase package id such as `com.company.package` that matches the file name,
-  an https git URL on github.com or gitlab.com with a safe `?path=`, http(s) links, the version and
-  dependency ranges, and an `image` that exists in `wwwroot/icons` or in the package's own
-  repository. Online, it also checks that the repository exists, that `package.json` at the git
-  URL's path has the same name, and that a license is set in the seed or in `package.json`. It
-  prints a report and exits with 1 on any error; `--offline` skips the online part.
-- **CI**: [`registry.yml`](.github/workflows/registry.yml) runs the check on every pull request that
-  touches `src/BasisPM.Server/seed/`. Once a day, or when run by hand, it checks the seed, generates
-  the site and uploads it as the `registry-site` artifact. Deploying to the website is off by
-  default: set the repository variable `REGISTRY_DEPLOY` to `true` and add a `WEBSITE_DEPLOY_TOKEN`
-  secret that can push to the website repository (`REGISTRY_WEBSITE_REPO`, default
-  `BasisVR/basisvr.github.io`), and each run copies the site into its `packages/` folder.
-- **The page** (`wwwroot/index.html`) is the file the website serves. On the website it uses the
-  site's compiled Tailwind stylesheet; under `dotnet run`, where that stylesheet is missing, it
-  loads Tailwind from its CDN instead.
-- `catalog.json` is **format-compatible with the desktop app** — point Settings →
-  *Package Catalog URL* at `…/catalog.json` and the app's Packages tab serves from the registry.
-- **Package images** — give a package a promo image on its card (like
-  [Hangar](https://hangar.papermc.io/)) by dropping a square PNG **named after the package id**
-  into `src/BasisPM.Server/wwwroot/icons/` and opening a PR — e.g. `icons/com.you.mypackage.png`.
-  Nothing else to edit. Images are **self-hosted only** (never a remote URL, so there's no SSRF or
-  tracking surface); a package with no image falls back to its emoji `icon`. On merge, CI
-  ([`icons.yml`](.github/workflows/icons.yml)) auto-resizes to ≤256px and strips metadata so any
-  reasonable image becomes a good size. PNG with transparency, ~256–512px square, looks best.
+Every tag that holds the package becomes a version in `catalog.json` with its `ref`, `commit`,
+`unity` and `unityRelease`, `basis` compatibility, dependencies (`dependencies` plus
+`vpmDependencies`, keeping only ranges the app understands) and `gitDependencies`. The newest
+version keeps the plain git URL, so older app builds still pick the latest release themselves;
+older versions are pinned with `#<tag>`. A package without usable tags, or whose git URL pins a
+ref, keeps one version read from that ref or its default branch.
+
+The package checks workflow (`.github/workflows/package-checks.yml`) runs on a self-hosted runner
+labelled `unity` that has Unity Hub, the Unity versions the Basis branches use and an activated
+license. For developer, the newest long-term-support branch and
+`experimental-branch-major-changes` (or the branches you name), it clones Basis, skips any branch
+whose head hasn't moved since the last run, runs `check-registry` through
+`build/check-registry.ps1` and commits the results to `packages/checks.json` on the website. It
+needs a `WEBSITE_DEPLOY_TOKEN` secret that can push to the website repository
+(`REGISTRY_WEBSITE_REPO`, default `BasisVR/basisvr.github.io`).
+
+`catalog.json` has the format the desktop app reads: point Settings, *Package Catalog URL* at
+`…/catalog.json` to install from another registry. The server also runs as an ASP.NET Core app
+that serves the same feeds and a JSON API (`/api/packages`, `/api/catalog`, `/api/packagelists`)
+from a registry folder:
+
+```
+dotnet run --project src/BasisPM.Server -- --registry /path/to/basisvr.github.io/packages
+```
 
 ## Package safety
 
@@ -371,8 +361,7 @@ so the review says that a clean result doesn't prove a package is safe.
 
 ### For registry maintainers
 
-Pull a package by adding it to `advisories.json` (`src/BasisPM.Server/seed/advisories.json`, which
-`generate` copies; on the live site it's `packages/advisories.json`):
+Pull a package by adding it to `packages/advisories.json` in the website repository:
 
 ```json
 [
@@ -391,9 +380,9 @@ Pull a package by adding it to `advisories.json` (`src/BasisPM.Server/seed/advis
 
 `repository` and `commits` are optional: leave them out to pull the package id wherever it comes
 from. `severity` is `malware` (the default: installs are refused) or `warning` (an amber notice;
-installs still go through the review). Remove the package from the catalog as well.
+installs still go through the review). Remove the package from `packages/packages.json` as well.
 
-A package's seed file (`src/BasisPM.Server/seed/packages/<id>.json`) can carry `reviewedCommit`, the
+A package's entry in `packages/packages.json` can carry `reviewedCommit`, the
 full commit a curator actually read; the catalog puts it on the version built from that commit. Once
 any version of a package has one, only clones at a reviewed commit install without a prompt, so a
 moved tag or a release the crawl picked up since opens the review instead. Registry dependencies are
@@ -425,7 +414,7 @@ code-signing certificates (Windows + macOS). Every push/PR to `main` is compile-
 - `src/BasisPM.App` — Avalonia UI (MVVM: `ViewModels/`, `Views/`, `Styles/`)
 - `src/BasisPM.Core` — services and models (`GitService`, `UnityHubService`,
   `BasisInstallService`, catalog + manifest handling)
-- `src/BasisPM.Server` — package registry: browse UI + JSON API + static-site generator
+- `src/BasisPM.Server` — package registry tool: `check` and `refresh` for the website's `packages/` folder, plus a JSON API
 
 ## Code signing policy
 
@@ -494,14 +483,6 @@ The packages below ship in every release build (desktop app and `basispm` consol
 
 - [Inter](https://github.com/rsms/inter) - Copyright 2020 The Inter Project Authors. The UI
   font, bundled through `Avalonia.Fonts.Inter`.
-
-### Package registry page
-
-`src/BasisPM.Server/wwwroot/index.html` loads these from a CDN at runtime; they are not bundled:
-
-- [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) (MIT) - Copyright (c) Tailwind
-  Labs, Inc.
-- [Inter](https://github.com/rsms/inter) (OFL 1.1), served by [Bunny Fonts](https://fonts.bunny.net).
 
 ### Development only
 

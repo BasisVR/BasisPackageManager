@@ -2116,8 +2116,8 @@ public sealed partial class PackagesViewModel : ObservableObject
             return;
         }
 
-        var body = "### Package list submission\n\nAdd this entry to `src/BasisPM.Server/seed/packagelists.json`:\n\n```json\n" + json + "\n```\n";
-        var url = "https://github.com/BasisVR/BasisPackageManager/issues/new?labels=packagelist-submission"
+        var body = "### Package list submission\n\nAdd this entry to `packages/packagelists.json`:\n\n```json\n" + json + "\n```\n";
+        var url = $"https://github.com/{PackagePublishService.RegistryOwner}/{PackagePublishService.RegistryRepo}/issues/new?labels=packagelist-submission"
                 + "&title=" + Uri.EscapeDataString("Add package list: " + draft.Name)
                 + "&body=" + Uri.EscapeDataString(body);
         OpenUrl(url);
@@ -2146,7 +2146,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         var packageList = await Dialogs.PickPackageListAsync(lists);
         if (packageList is null) return;
 
-        var target = await _shell.ChooseInstallTargetAsync(L.Tr("shell.packageList.pickerLabel", packageList.Name, packageList.Packages.Count));
+        var target = await PackageListTargetAsync(packageList);
         if (target is null) return;
 
         _shell.SetActiveInstall(target);
@@ -2180,11 +2180,21 @@ public sealed partial class PackagesViewModel : ObservableObject
             return;
         }
 
-        var target = await _shell.ChooseInstallTargetAsync(L.Tr("shell.packageList.pickerLabel", packageList.Name, packageList.Packages.Count));
+        var target = await PackageListTargetAsync(packageList);
         if (target is null) return;
 
         _shell.SetActiveInstall(target);
         await AddPackageListAsync(packageList, target, path);
+    }
+
+    // Inside a project's package view the project is already chosen; only ask when none is open.
+    private async Task<BasisInstall?> PackageListTargetAsync(PackageList packageList)
+    {
+        if (_install is { HasUnityProject: true } open)
+        {
+            return open;
+        }
+        return await _shell.ChooseInstallTargetAsync(L.Tr("shell.packageList.pickerLabel", packageList.Name, packageList.Packages.Count));
     }
 
     /// <summary>Adds every package in a package list to the target project's manifest (used by the package-list deep link). A project with a

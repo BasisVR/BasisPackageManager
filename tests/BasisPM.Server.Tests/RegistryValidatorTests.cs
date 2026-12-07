@@ -8,7 +8,7 @@ using Xunit;
 
 namespace BasisPM.Server.Tests;
 
-public sealed class SeedValidatorTests
+public sealed class RegistryValidatorTests
 {
     private sealed class FakeSource(bool? exists, UpmPackageJson? package, bool reachable = true) : IPackageVersionSource
     {
@@ -28,7 +28,7 @@ public sealed class SeedValidatorTests
         License = "MIT",
     };
 
-    private static List<SeedIssue> Check(RegistryPackage p, string? icons = null) => SeedValidator.CheckEntry(p, "seed/packages/x.json", icons).ToList();
+    private static List<RegistryIssue> Check(RegistryPackage p, string? icons = null) => RegistryValidator.CheckEntry(p, "packages.json", icons).ToList();
 
     [Fact]
     public void A_complete_entry_passes()
@@ -109,53 +109,80 @@ public sealed class SeedValidatorTests
     }
 
     [Fact]
-    public void Load_reports_misnamed_files_duplicates_generated_fields_and_bad_json()
+    public void Load_reports_duplicates_missing_ids_non_objects_and_bad_package_lists()
     {
         using var t = new TempDir();
-        t.WriteFile("seed/packages/com.a.one.json", JsonSerializer.Serialize(new { id = "com.a.one", name = "One", stars = 4 }));
-        t.WriteFile("seed/packages/com.b.two.json", JsonSerializer.Serialize(new { id = "com.a.one", name = "Copy" }));
-        t.WriteFile("seed/packages/com.c.three.json", "{ nope");
-        t.WriteFile("seed/packagelists.json", "{}");
+        t.WriteFile("packages.json", JsonSerializer.Serialize(new object[]
+        {
+            new { id = "com.a.one", name = "One", stars = 4 },
+            new { id = "COM.A.ONE", name = "Copy" },
+            new { name = "No id" },
+            "not a package",
+        }));
+        t.WriteFile("packagelists.json", "{}");
 
-        var result = SeedValidator.Load(t.Combine("seed"));
+        var result = RegistryValidator.Load(t.Path);
 
         Assert.Single(result.Packages);
-        Assert.Contains(result.Issues, i => !i.Error && i.Message.Contains("\"stars\""));
-        Assert.Contains(result.Issues, i => i.Error && i.File.EndsWith("com.b.two.json") && i.Message.Contains("has to be named com.a.one.json"));
-        Assert.Contains(result.Issues, i => i.Error && i.File.EndsWith("com.b.two.json") && i.Message.Contains("already listed"));
-        Assert.Contains(result.Issues, i => i.Error && i.File.EndsWith("com.c.three.json") && i.Message.StartsWith("isn't valid JSON"));
-        Assert.Contains(result.Issues, i => i.Error && i.File == "seed/packagelists.json");
+        Assert.DoesNotContain(result.Issues, i => i.Message.Contains("\"stars\""));
+        Assert.Contains(result.Issues, i => i.Error && i.File == "packages.json" && i.Message.Contains("listed more than once"));
+        Assert.Contains(result.Issues, i => i.Error && i.Message == "entry 3 has no id.");
+        Assert.Contains(result.Issues, i => i.Error && i.Message == "entry 4 isn't a package object.");
+        Assert.Contains(result.Issues, i => i.Error && i.File == "packagelists.json");
+    }
+
+    [Theory]
+    [InlineData(null, "is missing")]
+    [InlineData("{ nope", "isn't valid JSON")]
+    [InlineData("{}", "has to hold a JSON array of packages.")]
+    public void A_missing_or_broken_packages_json_is_an_error(string? content, string message)
+    {
+        using var t = new TempDir();
+        if (content is not null)
+        {
+            t.WriteFile("packages.json", content);
+        }
+
+        var issue = Assert.Single(RegistryValidator.Load(t.Path).Issues);
+
+        Assert.True(issue.Error);
+        Assert.Equal("packages.json", issue.File);
+        Assert.Contains(message, issue.Message);
     }
 
     [Fact]
     public void Published_package_lists_cannot_point_at_local_folders()
     {
         using var t = new TempDir();
-        t.WriteFile("seed/packagelists.json", JsonSerializer.Serialize(new object[]
+        t.WriteFile("packages.json", "[]");
+        t.WriteFile("packagelists.json", JsonSerializer.Serialize(new object[]
         {
             new { id = "fine", name = "Fine", preset = true, packages = new[] { new { id = "com.a.one", gitUrl = "https://github.com/a/one.git" } } },
             new { id = "labs", name = "Labs", preset = true, packages = new[] { new { id = "com.a.two", version = "file:../../BasisPackages/com.a.two" } } },
         }));
 
-        var result = SeedValidator.Load(t.Combine("seed"));
+        var result = RegistryValidator.Load(t.Path);
 
         var issue = Assert.Single(result.Issues);
         Assert.True(issue.Error);
         Assert.Equal("labs", issue.Package);
         Assert.Contains("com.a.two", issue.Message);
-        Assert.True(PackageListStore.LoadSeed(t.Combine("seed", "packagelists.json")).All(l => l.Preset));
+        Assert.True(PackageListStore.LoadRegistry(t.Combine("packagelists.json")).All(l => l.Preset));
     }
 
     [Fact]
-    public void Leftover_legacy_entries_are_flagged_and_still_checked()
+    public void Advisories_are_read_and_a_pulled_package_that_is_still_listed_is_flagged()
     {
         using var t = new TempDir();
-        t.WriteFile("seed/packages.json", JsonSerializer.Serialize(new[] { Valid() }));
+        t.WriteFile("packages.json", JsonSerializer.Serialize(new[] { Valid() }));
+        t.WriteFile("advisories.json", JsonSerializer.Serialize(new[] { new { package = "com.someone.thing", severity = "malware", title = "Pulled." } }));
 
-        var result = SeedValidator.Load(t.Combine("seed"));
+        var result = RegistryValidator.Load(t.Path);
 
-        Assert.Single(result.Packages);
-        Assert.Contains(result.Issues, i => !i.Error && i.File == "seed/packages.json");
+        Assert.Contains(result.Issues, i => !i.Error && i.Package == "com.someone.thing" && i.Message.Contains("advisory"));
+
+        t.WriteFile("advisories.json", "[ nope");
+        Assert.Contains(RegistryValidator.Load(t.Path).Issues, i => i.Error && i.File == "advisories.json");
     }
 
     [Fact]
@@ -164,12 +191,12 @@ public sealed class SeedValidatorTests
         var p = Valid();
         p.License = null;
 
-        var missingRepo = await SeedValidator.CheckRemoteAsync(p, "f", new FakeSource(false, null));
-        var noManifest = await SeedValidator.CheckRemoteAsync(p, "f", new FakeSource(true, null));
-        var wrongName = await SeedValidator.CheckRemoteAsync(p, "f", new FakeSource(true, new UpmPackageJson { Name = "com.someone.other", License = "MIT" }));
-        var noLicense = await SeedValidator.CheckRemoteAsync(p, "f", new FakeSource(true, new UpmPackageJson { Name = "com.someone.thing" }));
-        var fine = await SeedValidator.CheckRemoteAsync(p, "f", new FakeSource(true, new UpmPackageJson { Name = "com.someone.thing", License = "MIT" }));
-        var offline = await SeedValidator.CheckRemoteAsync(p, "f", new FakeSource(null, null));
+        var missingRepo = await RegistryValidator.CheckRemoteAsync(p, "f", new FakeSource(false, null));
+        var noManifest = await RegistryValidator.CheckRemoteAsync(p, "f", new FakeSource(true, null));
+        var wrongName = await RegistryValidator.CheckRemoteAsync(p, "f", new FakeSource(true, new UpmPackageJson { Name = "com.someone.other", License = "MIT" }));
+        var noLicense = await RegistryValidator.CheckRemoteAsync(p, "f", new FakeSource(true, new UpmPackageJson { Name = "com.someone.thing" }));
+        var fine = await RegistryValidator.CheckRemoteAsync(p, "f", new FakeSource(true, new UpmPackageJson { Name = "com.someone.thing", License = "MIT" }));
+        var offline = await RegistryValidator.CheckRemoteAsync(p, "f", new FakeSource(null, null));
 
         Assert.Contains(missingRepo, i => i.Error && i.Message.Contains("wasn't found"));
         Assert.Contains(noManifest, i => i.Error && i.Message.StartsWith("there is no package.json"));
@@ -184,13 +211,14 @@ public sealed class SeedValidatorTests
     {
         using var t = new TempDir();
         var p = Valid();
-        t.WriteFile("seed/packages/com.someone.thing.json", JsonSerializer.Serialize(new { id = p.Id, name = p.Name, description = p.Description, author = p.Author, gitUrl = p.GitUrl }));
+        t.WriteFile("packages.json", JsonSerializer.Serialize(new[] { new { id = p.Id, name = p.Name, description = p.Description, author = p.Author, gitUrl = p.GitUrl, image = "icons/com.someone.thing.png" } }));
+        t.WriteFile("icons/com.someone.thing.png", "png");
 
-        var result = await SeedValidator.CheckAsync(t.Combine("seed"), null, null);
-        var report = SeedValidator.Format(result);
+        var result = await RegistryValidator.CheckAsync(t.Path, null);
+        var report = RegistryValidator.Format(result);
 
         Assert.Equal(0, result.Errors);
-        Assert.Contains("warning  seed/packages/com.someone.thing.json: has no license in the seed", report);
+        Assert.Contains("warning  packages.json: has no license in packages.json", report);
         Assert.EndsWith("Checked 1 package(s): 0 error(s), 1 warning(s).", report);
     }
 }

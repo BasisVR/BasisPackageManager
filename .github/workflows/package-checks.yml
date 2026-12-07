@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
@@ -27,6 +27,13 @@ jobs:
     timeout-minutes: 720
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check out the website
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.REGISTRY_WEBSITE_REPO || 'BasisVR/basisvr.github.io' }}
+          token: ${{ secrets.WEBSITE_DEPLOY_TOKEN }}
+          path: website
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -41,14 +48,15 @@ jobs:
           ./build/check-registry.ps1
           -Cli "${{ runner.temp }}/basispm-cli"
           -Work "${{ runner.temp }}/basis-checks"
-          -Checks "src/BasisPM.Server/seed/checks.json"
+          -Checks "website/packages/checks.json"
           -Branches "${{ inputs.branches }}"
           ${{ inputs.all && '-All' || '' }}
 
-      - name: Commit the results
+      - name: Commit the results to the website
         shell: pwsh
+        working-directory: website
         run: |
-          git add src/BasisPM.Server/seed/checks.json
+          git add packages/checks.json
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Host 'No change in the package checks.'; exit 0 }
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update package checks'

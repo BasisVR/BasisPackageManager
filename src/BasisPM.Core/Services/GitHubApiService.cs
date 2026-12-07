@@ -222,13 +222,31 @@ public sealed class GitHubApiService
         throw new InvalidOperationException($"GitHub couldn't create branch {branch} on {owner}/{repo} ({(int)res.StatusCode}): {text}");
     }
 
-    public async Task<string?> GetFileShaAsync(string token, string owner, string repo, string path, string branch, CancellationToken ct = default)
+    /// <summary>A file's text and blob sha on <paramref name="branch"/>, or null when it doesn't exist there.</summary>
+    public async Task<GitHubFile?> GetFileContentAsync(string token, string owner, string repo, string path, string branch, CancellationToken ct = default)
     {
         using var req = Request(HttpMethod.Get, $"repos/{owner}/{repo}/contents/{EscapePath(path)}?ref={Uri.EscapeDataString(branch)}", token);
         using var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
-        if (!res.IsSuccessStatusCode) return null;
+        if (res.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+        if (!res.IsSuccessStatusCode)
+        {
+            var text = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            throw new InvalidOperationException($"GitHub couldn't read {path} on {owner}/{repo} ({(int)res.StatusCode}): {text}");
+        }
         var file = await res.Content.ReadFromJsonAsync<GitHubContent>(cancellationToken: ct).ConfigureAwait(false);
-        return file?.Sha is { Length: > 0 } sha ? sha : null;
+        if (file is null || file.Sha.Length == 0)
+        {
+            return null;
+        }
+        if (!string.Equals(file.Encoding, "base64", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"GitHub didn't return the contents of {path} on {owner}/{repo}; the file may be too large for the contents API.");
+        }
+        var bytes = Convert.FromBase64String(file.Content.Replace("\n", "", StringComparison.Ordinal).Replace("\r", "", StringComparison.Ordinal));
+        return new GitHubFile(new System.Text.UTF8Encoding(false).GetString(bytes).TrimStart('﻿'), file.Sha);
     }
 
     public async Task PutFileAsync(string token, string owner, string repo, string path, string branch, string message, string content, string? sha, CancellationToken ct = default)
@@ -262,7 +280,11 @@ public sealed class GitHubContent
 {
     [JsonPropertyName("path")] public string Path { get; set; } = "";
     [JsonPropertyName("sha")] public string Sha { get; set; } = "";
+    [JsonPropertyName("content")] public string Content { get; set; } = "";
+    [JsonPropertyName("encoding")] public string? Encoding { get; set; }
 }
+
+public sealed record GitHubFile(string Content, string Sha);
 
 public sealed class GitHubUser
 {

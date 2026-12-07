@@ -233,8 +233,6 @@ PublishScripts/
 **/[Pp]ackages/*
 # except build/, which is used as an MSBuild target.
 !**/[Pp]ackages/build/
-!src/BasisPM.Server/seed/packages/*.json
-!tests/BasisPM.Server.Tests/Fixtures/seed/packages/*.json
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files
@@ -433,5 +431,5 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-# BasisPM server runtime data (seeded from code)
+# BasisPM server runtime data (submissions on a live server)
 **/App_Data/

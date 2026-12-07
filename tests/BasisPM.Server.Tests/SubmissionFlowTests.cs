@@ -61,7 +61,7 @@ public sealed class SubmissionOpenTests : IClassFixture<OpenSubmissionsFactory>
     }
 
     [Fact]
-    public async Task Cannot_repoint_a_seed_package()
+    public async Task Cannot_repoint_a_registry_package()
     {
         var res = await _client.PostAsJsonAsync("/api/packages",
             Submissions.Valid("com.basis.pooltable", gitUrl: "https://github.com/attacker/evil.git"));

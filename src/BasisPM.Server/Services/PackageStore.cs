@@ -18,16 +18,16 @@ public sealed class PackageStore
     private readonly string _path;
     private readonly object _gate = new();
     private readonly List<RegistryPackage> _packages;
-    private readonly HashSet<string> _seedIds;
+    private readonly HashSet<string> _registryIds;
 
-    // Canonical package data lives in seed/packages/<id>.json (committed, PR-editable).
-    // Runtime submissions on a live server are written to dataDir/registry.json on top of the seed.
-    public PackageStore(string dataDir, string? seedPath = null)
+    // Canonical package data lives in the registry folder's packages.json (the website's packages/, PR-reviewed).
+    // Runtime submissions on a live server are written to dataDir/registry.json on top of it.
+    public PackageStore(string dataDir, string? registryPath = null)
     {
         Directory.CreateDirectory(dataDir);
         _path = Path.Combine(dataDir, "registry.json");
-        _packages = LoadSeed(seedPath);
-        _seedIds = new HashSet<string>(_packages.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
+        _packages = LoadRegistry(registryPath);
+        _registryIds = new HashSet<string>(_packages.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
 
         if (!File.Exists(_path)) { Save(); return; }
         List<RegistryPackage>? stored = null;
@@ -38,62 +38,33 @@ public sealed class PackageStore
                 _packages.Add(p);
     }
 
-    public const string SeedPackagesFolder = "packages";
-    public const string LegacySeedFile = "packages.json";
-
-    public static List<RegistryPackage> LoadSeed(string? seedPath)
+    /// <summary>Reads the registry's packages.json. <paramref name="registryPath"/> is the registry folder or the file itself.</summary>
+    public static List<RegistryPackage> LoadRegistry(string? registryPath)
     {
         var packages = new List<RegistryPackage>();
-        if (string.IsNullOrEmpty(seedPath)) return packages;
-        var isFolder = Directory.Exists(seedPath);
-        var folder = isFolder ? seedPath : Path.GetDirectoryName(seedPath);
-        var legacy = isFolder ? Path.Combine(seedPath, LegacySeedFile) : seedPath;
+        if (string.IsNullOrEmpty(registryPath)) return packages;
+        var file = Directory.Exists(registryPath) ? Path.Combine(registryPath, RegistrySite.PackagesFile) : registryPath;
+        if (!File.Exists(file)) return packages;
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (!string.IsNullOrEmpty(folder))
-            foreach (var file in SeedFiles(folder))
-                if (ReadSeedFile(file) is { } package && ids.Add(package.Id)) packages.Add(package);
-        if (File.Exists(legacy))
-        {
-            try
-            {
-                foreach (var package in Read(legacy) ?? new List<RegistryPackage>())
-                    if (package is not null && !string.IsNullOrWhiteSpace(package.Id) && ids.Add(package.Id)) packages.Add(package);
-            }
-            catch (Exception ex) { DiagnosticLog.Write($"Loading package registry seed from {legacy}", ex); }
-        }
-        foreach (var p in packages) p.Source = DeriveSource(p.RepoUrl, p.GitUrl);
-        return packages;
-    }
-
-    public static IReadOnlyList<string> SeedFiles(string seedFolder)
-    {
-        var dir = Path.Combine(seedFolder, SeedPackagesFolder);
-        if (!Directory.Exists(dir)) return Array.Empty<string>();
-        try { return Directory.EnumerateFiles(dir, "*.json").OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase).ToList(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            DiagnosticLog.Write($"Listing the package registry seed in {dir}", ex);
-            return Array.Empty<string>();
-        }
-    }
-
-    public static RegistryPackage? ReadSeedFile(string file)
-    {
         try
         {
-            var package = JsonSerializer.Deserialize<RegistryPackage>(File.ReadAllText(file), FileOpts);
-            if (package is null) return null;
-            var name = Path.GetFileNameWithoutExtension(file);
-            if (string.IsNullOrWhiteSpace(package.Id)) package.Id = name;
-            if (string.Equals(package.Id, name, StringComparison.OrdinalIgnoreCase)) return package;
-            DiagnosticLog.Write($"Loading package registry seed {file}", new InvalidDataException($"It describes {package.Id}; the file has to be named {package.Id}.json."));
-            return null;
+            foreach (var package in Read(file) ?? new List<RegistryPackage>())
+            {
+                if (package is not null && !string.IsNullOrWhiteSpace(package.Id) && ids.Add(package.Id))
+                {
+                    packages.Add(package);
+                }
+            }
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            DiagnosticLog.Write($"Loading package registry seed {file}", ex);
-            return null;
+            DiagnosticLog.Write($"Loading the package registry from {file}", ex);
         }
+        foreach (var p in packages)
+        {
+            p.Source = DeriveSource(p.RepoUrl, p.GitUrl);
+        }
+        return packages;
     }
 
     /// <summary>Official = hosted under github.com/BasisVR; anything else is community.</summary>
@@ -168,7 +139,7 @@ public sealed class PackageStore
     /// <summary>
     /// Adds a community-submitted package. Validated and <b>create-only</b>: it will not overwrite an
     /// existing entry, so a submission can never repoint an official (or any prior) package's git URL.
-    /// Real updates go through a pull request to the seed. Throws <see cref="ArgumentException"/> for
+    /// Real updates go through a pull request to the registry's packages.json. Throws <see cref="ArgumentException"/> for
     /// bad input and <see cref="InvalidOperationException"/> for a conflicting id / full registry.
     /// </summary>
     public RegistryPackage Upsert(RegistrySubmission sub)
@@ -235,7 +206,7 @@ public sealed class PackageStore
                 Tags = tags,
                 GitUrl = sub.GitUrl.Trim(),
                 RepoUrl = sub.RepoUrl?.Trim(),
-                // Always community: "official" is reserved for the PR-reviewed seed, so a submitter can't
+                // Always community: "official" is reserved for the PR-reviewed registry, so a submitter can't
                 // mint a trusted-looking badge by pointing at a github.com/BasisVR URL they don't own.
                 Source = "community",
                 Unity = sub.Unity?.Trim(),
@@ -350,11 +321,11 @@ public sealed class PackageStore
     public static string PinnedUrl(string gitUrl, string? gitRef) =>
         !string.IsNullOrWhiteSpace(gitRef) && GitUrlPolicy.IsSafeRef(gitRef) && UpmGitUrl.Parse(gitUrl) is { Ref: null } parsed ? parsed.ToManifestUrl(gitRef.Trim(), parsed.Path) : gitUrl;
 
-    private static Dictionary<string, string>? MergeDependencies(Dictionary<string, string>? fromPackage, Dictionary<string, string>? fromSeed)
+    private static Dictionary<string, string>? MergeDependencies(Dictionary<string, string>? fromPackage, Dictionary<string, string>? fromRegistry)
     {
         var merged = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (id, range) in fromPackage ?? new Dictionary<string, string>()) merged[id] = range;
-        foreach (var (id, range) in fromSeed ?? new Dictionary<string, string>())
+        foreach (var (id, range) in fromRegistry ?? new Dictionary<string, string>())
         {
             var existing = merged.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase));
             if (existing is not null) merged.Remove(existing);
@@ -461,6 +432,6 @@ public sealed class PackageStore
 
     private void Save()
     {
-        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_packages.Where(p => !_seedIds.Contains(p.Id)).ToList(), FileOpts));
+        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_packages.Where(p => !_registryIds.Contains(p.Id)).ToList(), FileOpts));
     }
 }

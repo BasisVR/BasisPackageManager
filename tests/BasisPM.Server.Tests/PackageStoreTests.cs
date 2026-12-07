@@ -27,8 +27,8 @@ public sealed class PackageStoreTests
 
     private static PackageStore StoreWith(TempDir t, params RegistryPackage[] packages)
     {
-        var seed = t.WriteFile("seed/packages.json", JsonSerializer.Serialize(packages));
-        return new PackageStore(t.Combine("data"), seed);
+        var registry = t.WriteFile("registry/packages.json", JsonSerializer.Serialize(packages));
+        return new PackageStore(t.Combine("data"), registry);
     }
 
     [Theory]
@@ -44,14 +44,14 @@ public sealed class PackageStoreTests
     }
 
     [Fact]
-    public void LoadSeed_missing_file_returns_empty()
+    public void LoadRegistry_missing_file_returns_empty()
     {
-        Assert.Empty(PackageStore.LoadSeed(null));
-        Assert.Empty(PackageStore.LoadSeed(@"C:\does\not\exist.json"));
+        Assert.Empty(PackageStore.LoadRegistry(null));
+        Assert.Empty(PackageStore.LoadRegistry(@"C:\does\not\exist.json"));
     }
 
     [Fact]
-    public void Constructor_seeds_then_persists_registry_json()
+    public void Constructor_loads_the_registry_then_persists_registry_json()
     {
         using var t = new TempDir();
         var store = StoreWith(t, Pkg("com.a", "A"));
@@ -59,18 +59,18 @@ public sealed class PackageStoreTests
         Assert.Single(store.All());
         Assert.True(File.Exists(t.Combine("data/registry.json")));
 
-        var reopened = new PackageStore(t.Combine("data"), t.Combine("seed/packages.json"));
+        var reopened = new PackageStore(t.Combine("data"), t.Combine("registry/packages.json"));
         Assert.Single(reopened.All());
     }
 
     [Fact]
-    public void Seed_edits_reach_a_store_that_already_has_registry_data()
+    public void Registry_edits_reach_a_store_that_already_has_registry_data()
     {
         using var t = new TempDir();
         StoreWith(t, Pkg("com.a", "Old name"));
-        t.WriteFile("seed/packages.json", JsonSerializer.Serialize(new[] { Pkg("com.a", "New name"), Pkg("com.b", "Added") }));
+        t.WriteFile("registry/packages.json", JsonSerializer.Serialize(new[] { Pkg("com.a", "New name"), Pkg("com.b", "Added") }));
 
-        var reopened = new PackageStore(t.Combine("data"), t.Combine("seed/packages.json"));
+        var reopened = new PackageStore(t.Combine("data"), t.Combine("registry/packages.json"));
 
         Assert.Equal("New name", reopened.Get("com.a")!.Name);
         Assert.NotNull(reopened.Get("com.b"));
@@ -80,22 +80,22 @@ public sealed class PackageStoreTests
     public void Corrupt_registry_is_kept_aside()
     {
         using var t = new TempDir();
-        var seed = t.WriteFile("seed/packages.json", JsonSerializer.Serialize(new[] { Pkg("com.a", "A") }));
+        var registry = t.WriteFile("registry/packages.json", JsonSerializer.Serialize(new[] { Pkg("com.a", "A") }));
         t.WriteFile("data/registry.json", "{ not valid json");
 
-        _ = new PackageStore(t.Combine("data"), seed);
+        _ = new PackageStore(t.Combine("data"), registry);
 
         Assert.Equal("{ not valid json", File.ReadAllText(t.Combine("data/registry.json.corrupt")));
     }
 
     [Fact]
-    public void Corrupt_registry_falls_back_to_seed()
+    public void Corrupt_registry_falls_back_to_the_registry_folder()
     {
         using var t = new TempDir();
-        var seed = t.WriteFile("seed/packages.json", JsonSerializer.Serialize(new[] { Pkg("com.a", "A") }));
+        var registry = t.WriteFile("registry/packages.json", JsonSerializer.Serialize(new[] { Pkg("com.a", "A") }));
         t.WriteFile("data/registry.json", "{ not valid json");
 
-        var store = new PackageStore(t.Combine("data"), seed);
+        var store = new PackageStore(t.Combine("data"), registry);
         Assert.Single(store.All());
     }
 

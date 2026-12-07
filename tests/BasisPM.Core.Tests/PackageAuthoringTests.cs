@@ -400,25 +400,40 @@ public sealed class PackageAuthoringTests
         Assert.Empty(github.Calls);
     }
 
-    [Fact]
-    public async Task Registry_submission_forks_writes_one_file_and_opens_a_pull_request()
+    private const string ListedPackages = "[\n  {\n    \"id\": \"com.zeta.first\",\n    \"name\": \"First\",\n    \"stars\": 3\n  },\n  {\n    \"id\": \"com.alpha.second\",\n    \"name\": \"Second ✨ 🎱\"\n  }\n]\n";
+
+    private static FakeGitHub RegistryGitHub(string packagesJson) => new()
     {
-        var github = new FakeGitHub
+        Respond = (method, path) => (method.Method, path) switch
         {
-            Respond = (method, path) => (method.Method, path) switch
-            {
-                ("GET", "repos/BasisVR/BasisPackageManager") => (HttpStatusCode.OK, "{ \"name\": \"BasisPackageManager\", \"full_name\": \"BasisVR/BasisPackageManager\", \"default_branch\": \"main\", \"permissions\": { \"push\": false } }"),
-                ("POST", "repos/BasisVR/BasisPackageManager/forks") => (HttpStatusCode.Accepted, "{ \"name\": \"BasisPackageManager\", \"full_name\": \"tester/BasisPackageManager\", \"owner\": { \"login\": \"tester\", \"id\": 42 } }"),
-                ("GET", "repos/tester/BasisPackageManager") => (HttpStatusCode.OK, "{ \"name\": \"BasisPackageManager\", \"full_name\": \"tester/BasisPackageManager\" }"),
-                ("POST", "repos/tester/BasisPackageManager/merge-upstream") => (HttpStatusCode.OK, "{}"),
-                ("GET", "repos/tester/BasisPackageManager/git/ref/heads/main") => (HttpStatusCode.OK, "{ \"ref\": \"refs/heads/main\", \"object\": { \"sha\": \"abc123\" } }"),
-                ("POST", "repos/tester/BasisPackageManager/git/refs") => (HttpStatusCode.Created, "{}"),
-                ("PUT", "repos/tester/BasisPackageManager/contents/src/BasisPM.Server/seed/packages/com.studio.seats.json") => (HttpStatusCode.Created, "{}"),
-                ("GET", var pulls) when pulls.StartsWith("repos/BasisVR/BasisPackageManager/pulls?", StringComparison.Ordinal) => (HttpStatusCode.OK, "[]"),
-                ("POST", "repos/BasisVR/BasisPackageManager/pulls") => (HttpStatusCode.Created, "{ \"html_url\": \"https://github.com/BasisVR/BasisPackageManager/pull/7\", \"number\": 7 }"),
-                _ => null,
-            },
-        };
+            ("GET", "repos/BasisVR/basisvr.github.io") => (HttpStatusCode.OK, "{ \"name\": \"basisvr.github.io\", \"full_name\": \"BasisVR/basisvr.github.io\", \"default_branch\": \"main\", \"permissions\": { \"push\": false } }"),
+            ("POST", "repos/BasisVR/basisvr.github.io/forks") => (HttpStatusCode.Accepted, "{ \"name\": \"basisvr.github.io\", \"full_name\": \"tester/basisvr.github.io\", \"owner\": { \"login\": \"tester\", \"id\": 42 } }"),
+            ("GET", "repos/tester/basisvr.github.io") => (HttpStatusCode.OK, "{ \"name\": \"basisvr.github.io\", \"full_name\": \"tester/basisvr.github.io\" }"),
+            ("POST", "repos/tester/basisvr.github.io/merge-upstream") => (HttpStatusCode.OK, "{}"),
+            ("GET", "repos/tester/basisvr.github.io/git/ref/heads/main") => (HttpStatusCode.OK, "{ \"ref\": \"refs/heads/main\", \"object\": { \"sha\": \"abc123\" } }"),
+            ("POST", "repos/tester/basisvr.github.io/git/refs") => (HttpStatusCode.Created, "{}"),
+            ("GET", var file) when file.StartsWith("repos/tester/basisvr.github.io/contents/packages/packages.json?", StringComparison.Ordinal) =>
+                (HttpStatusCode.OK, JsonSerializer.Serialize(new { path = "packages/packages.json", sha = "blob42", encoding = "base64", content = Convert.ToBase64String(Encoding.UTF8.GetBytes(packagesJson)) })),
+            ("PUT", "repos/tester/basisvr.github.io/contents/packages/packages.json") => (HttpStatusCode.OK, "{}"),
+            ("GET", var pulls) when pulls.StartsWith("repos/BasisVR/basisvr.github.io/pulls?", StringComparison.Ordinal) => (HttpStatusCode.OK, "[]"),
+            ("POST", "repos/BasisVR/basisvr.github.io/pulls") => (HttpStatusCode.Created, "{ \"html_url\": \"https://github.com/BasisVR/basisvr.github.io/pull/7\", \"number\": 7 }"),
+            _ => null,
+        },
+    };
+
+    private static (string Message, string Sha, string File) WrittenRegistry(FakeGitHub github)
+    {
+        var put = github.Calls.Single(c => c.Method == HttpMethod.Put);
+        using var json = JsonDocument.Parse(put.Body!);
+        Assert.Equal("add-package-com-studio-seats", json.RootElement.GetProperty("branch").GetString());
+        return (json.RootElement.GetProperty("message").GetString()!, json.RootElement.GetProperty("sha").GetString()!,
+            Encoding.UTF8.GetString(Convert.FromBase64String(json.RootElement.GetProperty("content").GetString()!)));
+    }
+
+    [Fact]
+    public async Task Registry_submission_forks_the_website_adds_to_packages_json_and_opens_a_pull_request()
+    {
+        var github = RegistryGitHub(ListedPackages);
         var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), new UnityProjectService(), new MountRegistry(Path.GetTempPath())), delay: (_, _) => Task.CompletedTask);
         var package = PackageJsonFile.Parse(PackageScaffoldService.PackageJson(Request()))!;
         var entry = PackagePublishService.EntryFor(package, UpmGitUrl.Parse("https://github.com/tester/seats.git")!, null, "Worlds", new[] { "Seats", "furniture" }, server: true);
@@ -426,36 +441,74 @@ public sealed class PackageAuthoringTests
         var result = await publisher.SubmitToRegistryAsync(entry, "token", Tester);
 
         Assert.True(result.Ok, result.Message);
-        Assert.Equal("https://github.com/BasisVR/BasisPackageManager/pull/7", result.PullRequestUrl);
-        var branch = github.Calls.Single(c => c.Path == "repos/tester/BasisPackageManager/git/refs");
+        Assert.Equal("https://github.com/BasisVR/basisvr.github.io/pull/7", result.PullRequestUrl);
+        var branch = github.Calls.Single(c => c.Path == "repos/tester/basisvr.github.io/git/refs");
         using (var json = JsonDocument.Parse(branch.Body!))
         {
             Assert.Equal("refs/heads/add-package-com-studio-seats", json.RootElement.GetProperty("ref").GetString());
             Assert.Equal("abc123", json.RootElement.GetProperty("sha").GetString());
         }
-        var put = github.Calls.Single(c => c.Method == HttpMethod.Put);
-        using (var json = JsonDocument.Parse(put.Body!))
+        var (message, sha, file) = WrittenRegistry(github);
+        Assert.Equal("Add com.studio.seats in the registry", message);
+        Assert.Equal("blob42", sha);
+        Assert.StartsWith(ListedPackages[..^3], file);
+        Assert.DoesNotContain("\r", file);
+        Assert.EndsWith("}\n]\n", file);
+        Assert.Contains("\"name\": \"Second ✨ 🎱\"", file);
+        Assert.Contains("\"icon\": \"📦\"", file);
+        using (var registry = JsonDocument.Parse(file))
         {
-            Assert.Equal("add-package-com-studio-seats", json.RootElement.GetProperty("branch").GetString());
-            var file = Encoding.UTF8.GetString(Convert.FromBase64String(json.RootElement.GetProperty("content").GetString()!));
-            using var registry = JsonDocument.Parse(file);
-            Assert.Equal("com.studio.seats", registry.RootElement.GetProperty("id").GetString());
-            Assert.Equal("Seats", registry.RootElement.GetProperty("name").GetString());
-            Assert.Equal("https://github.com/tester/seats.git", registry.RootElement.GetProperty("gitUrl").GetString());
-            Assert.Equal("https://github.com/tester/seats", registry.RootElement.GetProperty("repoUrl").GetString());
-            Assert.Equal("community", registry.RootElement.GetProperty("source").GetString());
-            Assert.Equal("Worlds", registry.RootElement.GetProperty("category").GetString());
-            Assert.Equal(new[] { "seats", "furniture" }, registry.RootElement.GetProperty("tags").EnumerateArray().Select(t => t.GetString()).ToArray());
-            Assert.Equal("2026-09-16", registry.RootElement.GetProperty("basisVersion").GetString());
-            Assert.True(registry.RootElement.GetProperty("server").GetBoolean());
+            Assert.Equal(new[] { "com.zeta.first", "com.alpha.second", "com.studio.seats" }, registry.RootElement.EnumerateArray().Select(p => p.GetProperty("id").GetString()).ToArray());
+            var added = registry.RootElement[2];
+            Assert.Equal("Seats", added.GetProperty("name").GetString());
+            Assert.Equal("https://github.com/tester/seats.git", added.GetProperty("gitUrl").GetString());
+            Assert.Equal("https://github.com/tester/seats", added.GetProperty("repoUrl").GetString());
+            Assert.Equal("community", added.GetProperty("source").GetString());
+            Assert.Equal("Worlds", added.GetProperty("category").GetString());
+            Assert.Equal(new[] { "seats", "furniture" }, added.GetProperty("tags").EnumerateArray().Select(t => t.GetString()).ToArray());
+            Assert.Equal("2026-09-16", added.GetProperty("basisVersion").GetString());
+            Assert.True(added.GetProperty("server").GetBoolean());
         }
-        var pull = github.Calls.Single(c => c.Method == HttpMethod.Post && c.Path == "repos/BasisVR/BasisPackageManager/pulls");
+        var pull = github.Calls.Single(c => c.Method == HttpMethod.Post && c.Path == "repos/BasisVR/basisvr.github.io/pulls");
         using (var json = JsonDocument.Parse(pull.Body!))
         {
             Assert.Equal("tester:add-package-com-studio-seats", json.RootElement.GetProperty("head").GetString());
             Assert.Equal("main", json.RootElement.GetProperty("base").GetString());
             Assert.Equal("Add package: Seats", json.RootElement.GetProperty("title").GetString());
         }
+    }
+
+    [Fact]
+    public async Task Registry_submission_replaces_an_entry_with_the_same_id_where_it_stands()
+    {
+        const string listed = "[\n  {\n    \"id\": \"COM.Studio.Seats\",\n    \"name\": \"Old seats\"\n  },\n  {\n    \"id\": \"com.zeta.first\",\n    \"name\": \"First\"\n  }\n]\n";
+        var github = RegistryGitHub(listed);
+        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), new UnityProjectService(), new MountRegistry(Path.GetTempPath())), delay: (_, _) => Task.CompletedTask);
+        var package = PackageJsonFile.Parse(PackageScaffoldService.PackageJson(Request()))!;
+        var entry = PackagePublishService.EntryFor(package, UpmGitUrl.Parse("https://github.com/tester/seats.git")!, null, "Worlds", Array.Empty<string>(), server: false);
+
+        var result = await publisher.SubmitToRegistryAsync(entry, "token", Tester);
+
+        Assert.True(result.Ok, result.Message);
+        var (message, _, file) = WrittenRegistry(github);
+        Assert.Equal("Update com.studio.seats in the registry", message);
+        using var registry = JsonDocument.Parse(file);
+        Assert.Equal(new[] { "com.studio.seats", "com.zeta.first" }, registry.RootElement.EnumerateArray().Select(p => p.GetProperty("id").GetString()).ToArray());
+        Assert.Equal("Seats", registry.RootElement[0].GetProperty("name").GetString());
+        Assert.EndsWith("{\n    \"id\": \"com.zeta.first\",\n    \"name\": \"First\"\n  }\n]\n", file);
+    }
+
+    [Fact]
+    public void A_registry_entry_goes_into_an_empty_or_missing_list()
+    {
+        var entry = new RegistryEntry { Id = "com.studio.seats", Name = "Seats", GitUrl = "https://github.com/tester/seats.git" };
+
+        using var fromNothing = JsonDocument.Parse(PackagePublishService.WithRegistryEntry(null, entry));
+        using var fromEmpty = JsonDocument.Parse(PackagePublishService.WithRegistryEntry("[]\n", entry));
+
+        Assert.Equal("com.studio.seats", fromNothing.RootElement.EnumerateArray().Single().GetProperty("id").GetString());
+        Assert.Equal("com.studio.seats", fromEmpty.RootElement.EnumerateArray().Single().GetProperty("id").GetString());
+        Assert.Throws<JsonException>(() => PackagePublishService.WithRegistryEntry("{}", entry));
     }
 
     [Fact]
