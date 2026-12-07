@@ -3,6 +3,7 @@ using BasisPM.Core.Models;
 using BasisPM.Core.Services;
 using BasisPM.Server.Models;
 using BasisPM.Server.Services;
+using BasisPM.Server.Tests.Infrastructure;
 using Xunit;
 
 namespace BasisPM.Server.Tests;
@@ -254,5 +255,27 @@ public sealed class MultiVersionCatalogTests
         var versions = PackageStore.BuildCatalog(new[] { package }).Packages["com.someone.thing"].Versions;
 
         Assert.Equal("fff", versions["1.0.0"].ReviewedCommit);
+    }
+
+    [Fact]
+    public async Task Refresh_without_crawling_keeps_the_version_history_it_already_has()
+    {
+        using var t = new TempDir();
+        var package = Package();
+        package.Version = "1.1.0";
+        package.Versions = new List<RegistryVersion>
+        {
+            new() { Version = "1.1.0", Ref = "v1.1.0", Commit = "bbb" },
+            new() { Version = "1.0.0", Ref = "v1.0.0", Commit = "aaa" },
+        };
+        t.WriteFile("packages.json", JsonSerializer.Serialize(new[] { package }));
+        var source = new FakeSource();
+        source.Add("ref:HEAD", Manifest("1.2.0"));
+
+        await new RegistryRefresher(null, null, new PackageVersionCrawler(source), crawlVersions: false).RefreshAsync(t.Path);
+
+        var written = JsonSerializer.Deserialize<List<RegistryPackage>>(File.ReadAllText(t.Combine("packages.json")))!.Single();
+        Assert.Equal(new[] { "1.2.0", "1.1.0", "1.0.0" }, written.Versions!.Select(v => v.Version));
+        Assert.Equal("aaa", written.Versions![2].Commit);
     }
 }

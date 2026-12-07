@@ -127,7 +127,17 @@ public sealed class RegistryRefresher
                 }
                 else if (current is not null)
                 {
-                    p.Versions = new List<RegistryVersion> { current };
+                    if (p.Versions is { Count: > 0 })
+                    {
+                        if (!p.Versions.Any(v => v.Version == current.Version))
+                        {
+                            p.Versions.Insert(0, current);
+                        }
+                    }
+                    else
+                    {
+                        p.Versions = new List<RegistryVersion> { current };
+                    }
                 }
             }
 
