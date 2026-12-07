@@ -21,14 +21,14 @@ internal sealed partial class ConsoleApplication
         var search = options.Count == 1 ? options[0] : null;
         var latest = _catalogs.AllLatest(catalog).ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
         var mounts = WorkingCloneMounts(install);
-        var packages = latest.Values.Select(p => (p.Name, p.DisplayName, p.Category, p.Source, Version: (string?)p.Version))
-            .Concat(shipped.LocalIds(catalog).Select(id => (Name: id, DisplayName: shipped.Local(id)?.DisplayName ?? id, Category: (string?)null, Source: (string?)null, Version: shipped.Local(id)?.Version)))
+        var packages = latest.Values.Select(p => (p.Name, p.DisplayName, p.Category, p.Source, Sources: (IReadOnlyList<string>?)p.Sources, Version: (string?)p.Version))
+            .Concat(shipped.LocalIds(catalog).Select(id => (Name: id, DisplayName: shipped.Local(id)?.DisplayName ?? id, Category: (string?)null, Source: (string?)null, Sources: (IReadOnlyList<string>?)null, Version: shipped.Local(id)?.Version)))
             .Where(p => shipped.IsBuiltIn(p.Name, p.Source) == builtIn)
             .Where(p => string.IsNullOrWhiteSpace(search)
                 || p.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || p.DisplayName.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || (p.Category?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false))
-            .Select(p => new PackageItem(p.Name, p.DisplayName, p.Category, p.Source, p.Version, PackageState(p.Name, shipped, sources), InstalledLabel(install, p.Name, shipped, mounts)))
+            .Select(p => new PackageItem(p.Name, p.DisplayName, p.Category, p.Source, SourcesOf(p.Source, p.Sources), p.Version, PackageState(p.Name, shipped, sources), InstalledLabel(install, p.Name, shipped, mounts)))
             .Where(p => !installedOnly || p.State != "available")
             .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
         if (Out.JsonMode)
@@ -52,7 +52,18 @@ internal sealed partial class ConsoleApplication
             : $"{Plural(packages.Count, "package")}. '{Prefix}info <id>' shows details, '{Prefix}install-package <id>' installs one; '--built-in' lists the ones that ship with Basis.");
     }
 
-    private sealed record PackageItem(string Id, string Name, string? Category, string? Source, string? Latest, string State, string? Installed);
+    private sealed record PackageItem(string Id, string Name, string? Category, string? Source, IReadOnlyList<string> Sources, string? Latest, string State, string? Installed);
+
+    // Every source a package is listed under, or only its primary one when the registry gives no list.
+    private static IReadOnlyList<string> SourcesOf(string? source, IReadOnlyList<string>? sources)
+    {
+        var listed = (sources ?? Array.Empty<string>()).Select(s => s?.Trim() ?? "").Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (listed.Count > 0)
+        {
+            return listed;
+        }
+        return string.IsNullOrWhiteSpace(source) ? Array.Empty<string>() : new[] { source.Trim() };
+    }
 
     private static string PackageState(string id, ShippedPackages shipped, BasisDevReport sources) => shipped.IsIncluded(id) ? "included" : sources.Find(id)?.Source switch
     {
@@ -96,7 +107,7 @@ internal sealed partial class ConsoleApplication
             Out.Json(new
             {
                 id = packageId, name = entry?.DisplayName ?? local?.DisplayName, version = entry?.Version ?? local?.Version, description = entry?.Description ?? local?.Description,
-                author = entry?.Author?.Name, license = entry?.License, unity = entry?.Unity, category = entry?.Category, source = entry?.Source, tags = entry?.Tags, url = entry?.Url, link = entry?.Link,
+                author = entry?.Author?.Name, license = entry?.License, unity = entry?.Unity, category = entry?.Category, source = entry?.Source, sources = entry is null ? null : SourcesOf(entry.Source, entry.Sources), tags = entry?.Tags, url = entry?.Url, link = entry?.Link,
                 stars = entry?.Stars, forks = entry?.Forks, updated = entry?.Updated, server = entry?.Server, dependencies = entry?.Dependencies,
                 project = install is null ? null : new { name = install.DisplayName, state, installed = InstalledLabel(install, packageId, shipped!), manifest = manifestValue, workingCopy = mount?.FolderPath, localEdits = hasEdits },
             });
@@ -112,7 +123,7 @@ internal sealed partial class ConsoleApplication
         Row("Author", entry?.Author is { } author ? author.Name + (string.IsNullOrWhiteSpace(author.Url) ? "" : $" ({author.Url})") : null);
         Row("License", entry?.License);
         Row("Unity", entry?.Unity);
-        Row("Category", string.Join(", ", new[] { entry?.Category, entry?.Source }.Where(s => !string.IsNullOrWhiteSpace(s))));
+        Row("Category", string.Join(", ", new[] { entry?.Category }.Concat(entry is null ? Array.Empty<string>() : SourcesOf(entry.Source, entry.Sources)).Where(s => !string.IsNullOrWhiteSpace(s))));
         Row("Tags", entry?.Tags is { Count: > 0 } tags ? string.Join(", ", tags) : null);
         Row("Repository", entry?.Url);
         Row("Link", entry?.Link);
@@ -676,89 +687,159 @@ internal sealed partial class ConsoleApplication
         var install = await LoadInstallAsync();
         var catalog = await LoadCatalogAsync();
         var shipped = await LoadShippedPackagesAsync(install);
-        await LoadAdvisoriesAsync();
+        var advisories = await LoadAdvisoriesAsync();
         await ReloadManifestAsync(install);
-        int added = 0, present = 0, refused = 0;
-        var latest = _catalogs.AllLatest(catalog).ToList();
-        var listedEntries = new List<CatalogPackageVersion>();
-        var unlisted = new List<(PackageListEntry Entry, string Url)>();
-        foreach (var package in list.Packages)
+        PackageAdvisory? Advised(string id, string? url) => AdvisoryService.Match(advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true } advisory ? advisory : null;
+        var plan = PackageBatchInstaller.Plan(catalog, _catalogs, list.Packages, install.Manifest,
+            id => IsPresentInSource(install, shipped, id) || shipped.IsIncluded(id) || HasDependency(install, id), (id, url) => Advised(id, url) is not null);
+        int added = 0, refused = 0;
+        var present = plan.Present.Count;
+        foreach (var skip in plan.Skipped)
         {
-            if (string.IsNullOrWhiteSpace(package.Id)) continue;
-            if (IsPresentInSource(install, shipped, package.Id) || shipped.IsIncluded(package.Id) || HasDependency(install, package.Id)) { present++; continue; }
-            if (latest.FirstOrDefault(p => p.Name.Equals(package.Id, StringComparison.OrdinalIgnoreCase)) is { } listed)
+            refused++;
+            switch (skip.Reason)
             {
-                listedEntries.Add(listed);
-                continue;
-            }
-            // Not in the registry: a git URL in either field is cloned like a package added by URL.
-            var url = !string.IsNullOrWhiteSpace(package.GitUrl) ? package.GitUrl.Trim() : UpmGitUrl.Parse(package.Version) is not null ? package.Version!.Trim() : null;
-            if (url is null || !GitUrlPolicy.IsSafeDependencyUrl(url) || !BasisDevStore.IsValidId(package.Id))
-            {
-                Out.Warning($"Skipped {package.Id}: it isn't in the registry and has no git URL BPM will fetch.");
-                refused++;
-            }
-            else
-            {
-                unlisted.Add((package, url));
+                case PlanSkipReason.NoGitUrl:
+                    Out.Warning($"Skipped {skip.Id}: it isn't in the registry and has no git URL BPM will fetch.");
+                    break;
+                case PlanSkipReason.Advised:
+                    Out.Error($"{skip.Label} was pulled from the Basis registry and can't be installed: {Advised(skip.Id, skip.AdvisedUrl)?.Title}");
+                    break;
+                case PlanSkipReason.NeedsAdvised:
+                    Out.Error($"{skip.Label}: it needs {skip.Detail}, which was pulled from the Basis registry.");
+                    break;
+                case PlanSkipReason.Conflict:
+                    Out.Error($"{skip.Label}: Dependency conflict: {skip.Detail}");
+                    break;
+                default:
+                    Out.Error($"{skip.Label} has neither a version nor a repository to install from.");
+                    break;
             }
         }
-        // Every package installs the way install-package does: cloned into .basisdev/ and mounted,
-        // registry dependencies first. Nothing is written to Packages/manifest.json as a bare git URL.
-        var requestedEntries = listedEntries.DistinctBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase);
-        var ordered = InstallOrder.DependenciesFirst(requestedEntries.Values.ToList(), e => e.Name,
-            name => InstallOrder.DependencyIds(requestedEntries.GetValueOrDefault(name) ?? latest.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))));
-        foreach (var entry in ordered)
+
+        // Every package is cloned into .basisdev/ and mounted, the way install-package does it, but the clones are fetched
+        // side by side and added to Packages/manifest.json together. Nothing is written there as a bare git URL.
+        foreach (var package in plan.Install)
         {
-            await ReloadManifestAsync(install);
-            if (HasDependency(install, entry.Name))
+            var entry = package.Entry;
+            if (entry is null)
             {
-                added++;   // installed earlier in this run as another package's dependency
-                BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                package.Review ??= ReviewGate($"{package.Label} from {list.Name} isn't in the Basis registry, so nobody has checked it for you.", null, false, assumeYes);
                 continue;
             }
-            try
+            var registry = !_unofficialIds.Contains(entry.Name);
+            package.Review ??= ReviewGate($"{entry.DisplayName} comes from a catalog you added, not the Basis registry, so nobody has checked it for you.", entry, registry, assumeYes);
+            package.ResolveUrlAsync ??= async _ =>
             {
-                if (await InstallCatalogPackageAsync(install, catalog, entry, null, assumeYes, shipped))
+                if (entry.Url is not { Length: > 0 } listedUrl)
                 {
-                    BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
-                    added++;
+                    return null;
                 }
-            }
-            catch (DeclinedException)
-            {
-                Out.Warning($"Left {entry.DisplayName} uninstalled.");
-                refused++;
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException)
-            {
-                DiagnosticLog.Write($"Installing {entry.Name} from package list {list.Id}", ex);
-                Out.Error($"{entry.DisplayName}: {ex.Message}");
-                refused++;
-            }
+                if (await LatestReleaseUrlAsync(listedUrl) is { } latest)
+                {
+                    return latest;
+                }
+                if (UpmGitUrl.Parse(listedUrl) is { Ref: null })
+                {
+                    Out.Warning($"{entry.DisplayName} has no published release yet, so its default branch (the author's latest work in progress) is being installed.");
+                }
+                return listedUrl;
+            };
         }
-        foreach (var (package, url) in unlisted)
+        var done = 0;
+        IReadOnlyList<BatchPackageResult> results = Array.Empty<BatchPackageResult>();
+        await RunOperationAsync(async ct => results = await new PackageBatchInstaller(_mounts).InstallAsync(install, plan.Install, (package, phase) =>
         {
-            var label = string.IsNullOrWhiteSpace(package.Name) ? package.Id : package.Name;
-            try
+            if (phase is BatchPhase.Fetched or BatchPhase.Failed)
             {
-                await RefuseAdvisedAsync(package.Id, url, label);
-                await CloneInstallAsync(install, package.Id, url, false, ReviewGate($"{label} from {list.Name} isn't in the Basis registry, so nobody has checked it for you.", null, false, assumeYes), reviewRequired: true);
-                added++;
+                Out.Progress($"Fetched {++done} of {plan.Install.Count}: {package.Label}");
             }
-            catch (DeclinedException)
+        }, package => !_git.IsAvailable, ct), $"Fetching {Plural(plan.Install.Count, "package")}" + Out.Ellipsis);
+
+        foreach (var result in results)
+        {
+            var package = result.Package;
+            switch (result.Outcome)
             {
-                Out.Warning($"Left {label} uninstalled.");
-                refused++;
-            }
-            catch (InvalidOperationException ex)
-            {
-                Out.Error($"{label}: {ex.Message}");
-                refused++;
+                case BatchOutcome.Added:
+                    var at = UpmGitUrl.Parse(result.Url)?.Ref is { } gitRef ? $" {gitRef}" : " (default branch)";
+                    Out.Success($"Installed {package.Label}{at} into {install.DisplayName} as an editable working copy.");
+                    if (package.Direct)
+                    {
+                        added++;
+                    }
+                    if (package.Entry is { } entry && await SyncServerSideAsync(install, entry, result.Url ?? "") is { } problem)
+                    {
+                        Out.Warning($"The Unity side of {package.Label} is installed, but the Basis Server side was not: {problem}");
+                    }
+                    break;
+                case BatchOutcome.Declined:
+                    Out.Warning($"Left {package.Label} uninstalled.");
+                    refused++;
+                    break;
+                case BatchOutcome.Failed when package.Entry is null:
+                    Out.Error($"{package.Label}: {result.Message}");
+                    refused++;
+                    break;
+                default:
+                    if (await InstallOneFromListAsync(install, catalog, shipped, list, package, result.Url, assumeYes))
+                    {
+                        if (package.Direct)
+                        {
+                            added++;
+                        }
+                    }
+                    else
+                    {
+                        refused++;
+                    }
+                    break;
             }
         }
+        PackageBatchInstaller.MarkPresentDependencies(install, plan, results);
         Out.Success($"Added {Plural(added, "package")} from {list.Name} to {install.DisplayName}" + (present > 0 ? $"; {present} {(present == 1 ? "was" : "were")} already there" : "") + (refused > 0 ? $"; {refused} skipped" : "") + ".");
         if (added > 0) Out.Hint("Unity downloads them the next time it opens or refreshes the project.");
+    }
+
+    // The one-at-a-time install, for a package the batch hands back: no git, a release zip, a tree that isn't the package, or a failed clone.
+    private async Task<bool> InstallOneFromListAsync(BasisInstall install, Catalog catalog, ShippedPackages shipped, PackageList list, BatchPackage package, string? url, bool assumeYes)
+    {
+        try
+        {
+            if (package.Entry is { } entry)
+            {
+                if (!await InstallCatalogPackageAsync(install, catalog, entry, null, assumeYes, shipped))
+                {
+                    return false;
+                }
+                if (package.Direct)
+                {
+                    BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                }
+                foreach (var dependent in package.NeededBy)
+                {
+                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, entry.Name, dependent, installedForIt: !package.Direct);
+                }
+                return true;
+            }
+            await CloneInstallAsync(install, package.Id, url ?? package.GitUrl ?? "", false, package.Review, reviewRequired: true);
+            if (package.Direct)
+            {
+                BasisPackagesStore.MarkDirect(install.UnityProjectPath, package.Id);
+            }
+            return true;
+        }
+        catch (DeclinedException)
+        {
+            Out.Warning($"Left {package.Label} uninstalled.");
+            return false;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        {
+            DiagnosticLog.Write($"Installing {package.Id} from package list {list.Id}", ex);
+            Out.Error($"{package.Label}: {ex.Message}");
+            return false;
+        }
     }
 
     private async Task ExportPackageListAsync(List<string> values)

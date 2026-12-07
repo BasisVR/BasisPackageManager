@@ -1635,8 +1635,12 @@
       "value": "Installing…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "Queued…"
+      "key": "packages.row.pending",
+      "value": "Pending"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "Where this package comes from. A package can be listed under more than one source."
     },
     {
       "key": "packages.install.queued",

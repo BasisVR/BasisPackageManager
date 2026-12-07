@@ -1635,8 +1635,12 @@
       "value": "ইনস্টল হচ্ছে…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "সারিতে আছে…"
+      "key": "packages.row.pending",
+      "value": "অপেক্ষমাণ"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "এই প্যাকেজটি কোথা থেকে এসেছে। একটি প্যাকেজ একাধিক উৎসের অধীনে থাকতে পারে।"
     },
     {
       "key": "packages.install.queued",

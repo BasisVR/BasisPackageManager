@@ -1635,8 +1635,12 @@
       "value": "Installazione…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "In coda…"
+      "key": "packages.row.pending",
+      "value": "In attesa"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "Da dove proviene questo pacchetto. Un pacchetto può comparire sotto più fonti."
     },
     {
       "key": "packages.install.queued",

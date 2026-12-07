@@ -1635,8 +1635,12 @@
       "value": "Wird installiert…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "In der Warteschlange…"
+      "key": "packages.row.pending",
+      "value": "Ausstehend"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "Woher dieses Paket stammt. Ein Paket kann unter mehreren Quellen aufgeführt sein."
     },
     {
       "key": "packages.install.queued",

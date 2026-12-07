@@ -4,6 +4,9 @@ using BasisPM.Core.Models;
 
 namespace BasisPM.Core.Services;
 
+/// <summary>A package cloned into <c>.basisdev/</c> and reviewed, not yet in the project's manifest.</summary>
+public sealed record FetchedClone(string PackageId, string Folder, string PackageRoot, string MountedValue);
+
 public sealed record MountResult(bool Ok, string? FolderPath, string? Error)
 {
     public string? ManifestValue { get; init; }
@@ -98,33 +101,47 @@ public sealed class MountService
 
     public async Task<MountResult> MountAsync(BasisInstall install, string packageId, string manifestGitValue, Action<string>? onProgress = null, CancellationToken ct = default, bool orDefaultBranch = false, Func<PackageReview, Task<bool>>? review = null)
     {
-        var parsed = UpmGitUrl.Parse(manifestGitValue);
-        if (parsed is null) return MountResult.Fail("Couldn't parse this package's git URL.");
-        if (!GitUrlPolicy.IsSafeUrl(parsed.CloneUrl))
-            return MountResult.Fail("This package's git URL uses an unsupported or unsafe transport.");
-        if (!GitUrlPolicy.IsSafeRef(parsed.Ref))
-            return MountResult.Fail("This package pins an invalid git ref.");
-        if (!GitUrlPolicy.IsSafeSubPath(parsed.Path))
-            return MountResult.Fail("This package's sub-path escapes the repository.");
-        if (!BasisDevStore.IsValidId(packageId))
-            return MountResult.Fail($"\"{packageId}\" can't be used as a folder name.");
+        var fetched = await FetchCloneAsync(install, packageId, manifestGitValue, onProgress, ct, orDefaultBranch, review).ConfigureAwait(false);
+        if (fetched.Clone is not { } clone)
+        {
+            return fetched.Result;
+        }
+        await ApplyClonesAsync(install, new[] { clone }, ct).ConfigureAwait(false);
+        return MountResult.Success(clone.Folder, clone.MountedValue);
+    }
 
-        var info = await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false);
+    /// <summary>
+    /// The download half of <see cref="MountAsync"/>: clones the package into <c>.basisdev/&lt;id&gt;</c>, checks it holds the
+    /// package and runs the review. Nothing outside that folder changes, so several can run at once; <see cref="ApplyClonesAsync"/>
+    /// then points the project at them in one pass.
+    /// </summary>
+    public async Task<(FetchedClone? Clone, MountResult Result)> FetchCloneAsync(BasisInstall install, string packageId, string manifestGitValue, Action<string>? onProgress = null, CancellationToken ct = default, bool orDefaultBranch = false, Func<PackageReview, Task<bool>>? review = null)
+    {
+        var parsed = UpmGitUrl.Parse(manifestGitValue);
+        if (parsed is null) return (null, MountResult.Fail("Couldn't parse this package's git URL."));
+        if (!GitUrlPolicy.IsSafeUrl(parsed.CloneUrl))
+            return (null, MountResult.Fail("This package's git URL uses an unsupported or unsafe transport."));
+        if (!GitUrlPolicy.IsSafeRef(parsed.Ref))
+            return (null, MountResult.Fail("This package pins an invalid git ref."));
+        if (!GitUrlPolicy.IsSafeSubPath(parsed.Path))
+            return (null, MountResult.Fail("This package's sub-path escapes the repository."));
+        if (!BasisDevStore.IsValidId(packageId))
+            return (null, MountResult.Fail($"\"{packageId}\" can't be used as a folder name."));
 
         // Clone the whole repo into the Unity-ignored workspace (.basisdev/<id>) and point the manifest at the package
         // folder with a Unity "file:" local dependency (editable in place). The full clone is what the PR flow commits and pushes from.
         var folder = BasisDevStore.CloneFolder(install.UnityProjectPath, packageId);
         if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
-            return MountResult.Fail($"{folder} already exists and isn't empty.");
+            return (null, MountResult.Fail($"{folder} already exists and isn't empty."));
 
         var clone = await _git.CloneAtAsync(parsed.CloneUrl, folder, parsed.Ref, onProgress, ct).ConfigureAwait(false);
-        if (!clone.Ok) { TryForceDelete(folder); return MountResult.Fail($"Clone failed: {clone.Output}"); }
+        if (!clone.Ok) { TryForceDelete(folder); return (null, MountResult.Fail($"Clone failed: {clone.Output}")); }
 
         var mountedValue = await PackageCheckoutAsync(folder, manifestGitValue, orDefaultBranch, ct).ConfigureAwait(false);
         if (mountedValue is null || BasisDevStore.PackageRoot(folder, parsed.Path) is not { } packageRoot)
         {
             TryForceDelete(folder);
-            return MountResult.Fail(NotAPackageMessage(parsed, orDefaultBranch)) with { NotAPackage = true };
+            return (null, MountResult.Fail(NotAPackageMessage(parsed, orDefaultBranch)) with { NotAPackage = true });
         }
 
         if (review is not null)
@@ -139,25 +156,53 @@ public sealed class MountService
             if (!approved)
             {
                 TryForceDelete(folder);
-                return MountResult.Fail($"{packageId} wasn't installed.") with { Declined = true };
+                return (null, MountResult.Fail($"{packageId} wasn't installed.") with { Declined = true });
             }
         }
+        var fetched = new FetchedClone(packageId, folder, packageRoot, mountedValue);
+        return (fetched, MountResult.Success(folder, mountedValue));
+    }
 
-        var mountedLine = BasisDevStore.ManifestLine(install.UnityProjectPath, packageRoot);
+    /// <summary>
+    /// The apply half of <see cref="MountAsync"/>: writes every clone's <c>file:</c> line with one save of <c>Packages/manifest.json</c>,
+    /// then records each mount. When the manifest can't be saved, every clone is deleted again.
+    /// </summary>
+    public async Task ApplyClonesAsync(BasisInstall install, IReadOnlyList<FetchedClone> clones, CancellationToken ct = default)
+    {
+        if (clones.Count == 0)
+        {
+            return;
+        }
+        UnityProjectInfo info;
         try
         {
             info = await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false);
-            info.Manifest.Dependencies[packageId] = mountedLine;
+            foreach (var clone in clones)
+            {
+                info.Manifest.Dependencies[clone.PackageId] = BasisDevStore.ManifestLine(install.UnityProjectPath, clone.PackageRoot);
+            }
             await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, info.Manifest, ct).ConfigureAwait(false);
         }
-        catch { TryForceDelete(folder); throw; }
+        catch
+        {
+            foreach (var clone in clones)
+            {
+                TryForceDelete(clone.Folder);
+            }
+            throw;
+        }
         install.Manifest = info.Manifest;
 
-        _registry.Add(new MountRecord(install.UnityProjectPath, packageId, folder, mountedValue));
         GitExclude.Add(install.RepoRoot, BasisDevStore.Root(install.UnityProjectPath), _git.GetCommonGitDir);
-        await RecordAsync(install, packageId, folder, mountedValue, mountedLine).ConfigureAwait(false);
-        return MountResult.Success(folder, mountedValue);
+        foreach (var clone in clones)
+        {
+            _registry.Add(new MountRecord(install.UnityProjectPath, clone.PackageId, clone.Folder, clone.MountedValue));
+            await RecordAsync(install, clone.PackageId, clone.Folder, clone.MountedValue, BasisDevStore.ManifestLine(install.UnityProjectPath, clone.PackageRoot)).ConfigureAwait(false);
+        }
     }
+
+    /// <summary>Deletes a fetched clone that won't be applied.</summary>
+    public static void Discard(FetchedClone clone) => TryForceDelete(clone.Folder);
 
     /// <summary>
     /// Installing a package whose clone is already in <c>.basisdev/</c> updates that clone in place, which leaves

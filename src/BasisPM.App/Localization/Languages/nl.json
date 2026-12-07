@@ -1635,8 +1635,12 @@
       "value": "Installeren…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "In de wachtrij…"
+      "key": "packages.row.pending",
+      "value": "In afwachting"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "Waar dit pakket vandaan komt. Een pakket kan onder meer dan één bron staan."
     },
     {
       "key": "packages.install.queued",

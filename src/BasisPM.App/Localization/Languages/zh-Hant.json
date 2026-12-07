@@ -1635,8 +1635,12 @@
       "value": "正在安裝…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "已排入佇列…"
+      "key": "packages.row.pending",
+      "value": "等待中"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "此套件的來源。一個套件可以同時屬於多個來源。"
     },
     {
       "key": "packages.install.queued",

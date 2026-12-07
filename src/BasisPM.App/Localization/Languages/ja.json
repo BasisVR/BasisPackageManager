@@ -1635,8 +1635,12 @@
       "value": "インストール中…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "待機中…"
+      "key": "packages.row.pending",
+      "value": "保留中"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "このパッケージのソースです。1 つのパッケージが複数のソースに含まれることがあります。"
     },
     {
       "key": "packages.install.queued",

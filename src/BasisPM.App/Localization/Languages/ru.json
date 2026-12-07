@@ -1635,8 +1635,12 @@
       "value": "Установка…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "В очереди…"
+      "key": "packages.row.pending",
+      "value": "Ожидает"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "Откуда этот пакет. Один пакет может относиться к нескольким источникам."
     },
     {
       "key": "packages.install.queued",

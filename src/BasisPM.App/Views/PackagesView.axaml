@@ -340,13 +340,26 @@
                                         <Border Classes="glass interactive" Classes.edited="{Binding IsChanged}" Padding="14,8" Margin="16,3" Cursor="Hand" Tapped="OnRowTapped"
                                                 ToolTip.Tip="{loc:Tr packages.tooltip.viewDetails}">
                                             <Grid ColumnDefinitions="*,150,140,260" VerticalAlignment="Center">
-                                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                                <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                                                     <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource BasisBrandGradient}">
                                                         <TextBlock Text="{Binding TileGlyph}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"
                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" Margin="10,0,0,0"
                                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding SourceLabels}" IsVisible="{Binding HasSources}" Margin="8,0,0,0"
+                                                                  VerticalAlignment="Center">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <StackPanel Orientation="Horizontal" Spacing="4"/>
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="x:String">
+                                                                <Border Classes="versionPill" ToolTip.Tip="{loc:Tr packages.tooltip.source}"><TextBlock Text="{Binding}" FontSize="10" Classes="muted"/></Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
                                                 </Grid>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center"
                                                             ToolTip.Tip="{loc:Tr packages.tooltip.owner}">
@@ -456,6 +469,18 @@
                         </Border>
                         <Border Classes="versionPill" IsVisible="{Binding HasUnity}" ToolTip.Tip="{loc:Tr packages.tooltip.unityVersion}"><TextBlock Text="{Binding Unity, StringFormat='Unity {0}'}" FontSize="11" Classes="muted"/></Border>
                         <Border Classes="versionPill" IsVisible="{Binding HasCategory}" ToolTip.Tip="{loc:Tr packages.tooltip.category}"><TextBlock Text="{Binding Category}" FontSize="11" Classes="muted"/></Border>
+                        <ItemsControl ItemsSource="{Binding SourceLabels}" IsVisible="{Binding HasSources}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="8"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Border Classes="versionPill" ToolTip.Tip="{loc:Tr packages.tooltip.source}"><TextBlock Text="{Binding}" FontSize="11" Classes="muted"/></Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <Border Classes="versionPill" VerticalAlignment="Center" IsVisible="{Binding IsServerPackage}" Background="#269333EA" BorderBrush="#809333EA" ToolTip.Tip="{loc:Tr packages.badge.serverTip}"><TextBlock Text="{loc:Tr packages.badge.server}" FontSize="11" Foreground="{StaticResource BasisPurpleBrush}"/></Border>
                     </StackPanel>
 

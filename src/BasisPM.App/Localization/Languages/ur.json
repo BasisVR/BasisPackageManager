@@ -1635,8 +1635,12 @@
       "value": "انسٹال ہو رہا ہے…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "قطار میں…"
+      "key": "packages.row.pending",
+      "value": "زیر التوا"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "یہ پیکج کہاں سے آیا ہے۔ ایک پیکج ایک سے زیادہ ماخذ میں درج ہو سکتا ہے۔"
     },
     {
       "key": "packages.install.queued",

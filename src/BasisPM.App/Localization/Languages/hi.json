@@ -1635,8 +1635,12 @@
       "value": "इंस्टॉल हो रहा है…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "कतार में…"
+      "key": "packages.row.pending",
+      "value": "लंबित"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "यह पैकेज कहाँ से आया है। एक पैकेज एक से अधिक स्रोतों में सूचीबद्ध हो सकता है।"
     },
     {
       "key": "packages.install.queued",

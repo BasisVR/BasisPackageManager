@@ -92,6 +92,8 @@ public sealed partial class PackagesViewModel : ObservableObject
     private readonly Dictionary<string, int> _busyPackages = new(StringComparer.OrdinalIgnoreCase);
     private string? _installingId;
     private bool _installWorkerRunning;
+    // Packages a package list or a dependency install will add but hasn't yet, keyed like the queue; their rows show Pending.
+    private readonly HashSet<string> _pendingInstallIds = new(StringComparer.OrdinalIgnoreCase);
 
     public ObservableCollection<PackageRow> Available { get; } = new();
     public ObservableCollection<BasisInstall> InstallOptions { get; } = new();
@@ -527,7 +529,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         // author/tags, the Source and Category facets, then the chosen sort (mirrors PackageStore.Query).
         var catalog = _catalogService.AllLatest(_catalog).Where(v =>
             SearchMatches(v, f)
-            && SourceMatches(v.Name, v.Source)
+            && SourceMatches(v.Name, v.Source, v.Sources)
             && (_selectedCategory == "all" || string.Equals(v.Category, _selectedCategory, StringComparison.OrdinalIgnoreCase)));
 
         var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -552,7 +554,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         var local = new List<PackageRow>();
         foreach (var id in SyntheticRowIds())
         {
-            if (shown.Contains(id) || _selectedCategory != "all" || !SourceMatches(id, null)) continue;
+            if (shown.Contains(id) || _selectedCategory != "all" || !SourceMatches(id, null, null)) continue;
             var installedVersion = _install?.Manifest.Dependencies.GetValueOrDefault(id);
             _mounts.TryGetValue(id, out var rec2);
             _embeddedPackages.TryGetValue(id, out var embedded);
@@ -651,16 +653,16 @@ public sealed partial class PackagesViewModel : ObservableObject
         OnPropertyChanged(nameof(CanUpdateAll));
     }
 
-    private List<(string Id, string? Source, string? Category)> FacetEntries() =>
-        _catalogService.AllLatest(_catalog).Select(v => (v.Name, v.Source, v.Category))
-            .Concat(SyntheticRowIds().Select(id => (id, (string?)null, (string?)null)))
+    private List<(string Id, string? Source, IReadOnlyList<string>? Sources, string? Category)> FacetEntries() =>
+        _catalogService.AllLatest(_catalog).Select(v => (v.Name, v.Source, (IReadOnlyList<string>?)v.Sources, v.Category))
+            .Concat(SyntheticRowIds().Select(id => (id, (string?)null, (IReadOnlyList<string>?)null, (string?)null)))
             .ToList();
 
-    private void BuildSourceFacets(List<(string Id, string? Source, string? Category)> entries)
+    private void BuildSourceFacets(List<(string Id, string? Source, IReadOnlyList<string>? Sources, string? Category)> entries)
     {
         SourceFacets.Clear();
         SourceFacets.Add(new FacetChip("source", "all", L.Tr("packages.source.all"), entries.Count(e => !IsBuiltIn(e.Id, e.Source))));
-        foreach (var g in entries.Select(e => EffectiveSource(e.Id, e.Source)).OfType<string>().Where(s => s.Length > 0)
+        foreach (var g in entries.SelectMany(e => EffectiveSources(e.Id, e.Source, e.Sources))
                              .GroupBy(s => s, StringComparer.OrdinalIgnoreCase)
                              .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
             SourceFacets.Add(new FacetChip("source", g.Key, SourceLabel(g.Key), g.Count()));
@@ -676,9 +678,9 @@ public sealed partial class PackagesViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedSourceFacet));
     }
 
-    private void BuildCategoryFacets(List<(string Id, string? Source, string? Category)> entries)
+    private void BuildCategoryFacets(List<(string Id, string? Source, IReadOnlyList<string>? Sources, string? Category)> entries)
     {
-        var scoped = entries.Where(e => SourceMatches(e.Id, e.Source)).ToList();
+        var scoped = entries.Where(e => SourceMatches(e.Id, e.Source, e.Sources)).ToList();
         CategoryFacets.Clear();
         CategoryFacets.Add(new FacetChip("category", "all", L.Tr("packages.category.all"), scoped.Count));
         foreach (var g in scoped.Where(e => !string.IsNullOrWhiteSpace(e.Category))
@@ -712,7 +714,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     }
 
     // Known provenance values get a friendly localized label; anything else shows as-is.
-    private static string SourceLabel(string source) => source.Trim().ToLowerInvariant() switch
+    internal static string SourceLabel(string source) => source.Trim().ToLowerInvariant() switch
     {
         "official" => L.Tr("packages.source.official"),
         "community" => L.Tr("packages.source.community"),
@@ -826,11 +828,24 @@ public sealed partial class PackagesViewModel : ObservableObject
         return steps.SelectMany(s => s.Issues).FirstOrDefault(i => i.Level == BpmIssueLevel.Error)?.Message;
     }
 
-    private string? EffectiveSource(string id, string? source) => IsBuiltIn(id, source) ? BuiltInSource : source?.Trim();
+    // Every source a package is listed under (a Basis team package can also be part of Basis Labs), or only its primary one.
+    internal static IReadOnlyList<string> SourcesOf(string? source, IReadOnlyList<string>? sources)
+    {
+        var listed = (sources ?? Array.Empty<string>()).Select(s => s?.Trim() ?? "").Where(s => s.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (listed.Count > 0)
+        {
+            return listed;
+        }
+        return string.IsNullOrWhiteSpace(source) ? Array.Empty<string>() : new[] { source.Trim() };
+    }
 
-    private bool SourceMatches(string id, string? source) => _selectedSource == "all"
+    // Whether a package is built in is still decided by its primary source; one that is counts only as built-in.
+    private IReadOnlyList<string> EffectiveSources(string id, string? source, IReadOnlyList<string>? sources) =>
+        IsBuiltIn(id, source) ? new[] { BuiltInSource } : SourcesOf(source, sources);
+
+    private bool SourceMatches(string id, string? source, IReadOnlyList<string>? sources) => _selectedSource == "all"
         ? !IsBuiltIn(id, source)
-        : string.Equals(EffectiveSource(id, source), _selectedSource, StringComparison.OrdinalIgnoreCase);
+        : EffectiveSources(id, source, sources).Contains(_selectedSource, StringComparer.OrdinalIgnoreCase);
 
     // Sort keys mirror PackageStore.Query: popular (stars, then forks), stars, forks, updated, name.
     // Packages without an update date go last in either direction.
@@ -1192,11 +1207,30 @@ public sealed partial class PackagesViewModel : ObservableObject
             var key = _install is null ? null : QueueKey(_install, r.Name);
             r.InstallPending = key is not null && _queuedInstallIds.Contains(key);
             r.InstallingNow = key is not null && string.Equals(key, _installingId, StringComparison.OrdinalIgnoreCase);
-            r.IsWorking = r.InstallPending || (key is not null && _busyPackages.ContainsKey(key));
+            r.PendingInstall = key is not null && _pendingInstallIds.Contains(key);
+            r.IsWorking = r.InstallPending || r.PendingInstall || (key is not null && _busyPackages.ContainsKey(key));
         }
     }
 
     private static string QueueKey(BasisInstall target, string id) => target.UnityProjectPath + "|" + id;
+
+    private void SetPending(BasisInstall target, IEnumerable<string> ids, bool pending)
+    {
+        foreach (var id in ids)
+        {
+            if (pending)
+            {
+                _pendingInstallIds.Add(QueueKey(target, id));
+            }
+            else
+            {
+                _pendingInstallIds.Remove(QueueKey(target, id));
+            }
+        }
+        ApplyInstallQueueState();
+    }
+
+    internal bool IsPendingInstall(BasisInstall target, string id) => _pendingInstallIds.Contains(QueueKey(target, id));
 
     private void OrderInstallQueueDependenciesFirst()
     {
@@ -1264,22 +1298,37 @@ public sealed partial class PackagesViewModel : ObservableObject
     private async Task<int> InstallCatalogDependenciesAsync(BasisInstall target, string dependent, IEnumerable<(string Name, string Range)> requested, HashSet<string> installing)
     {
         var added = 0;
-        foreach (var (name, ver) in new DependencyResolver(_catalogService).Resolve(_catalog, requested).Resolved)
+        var resolved = new DependencyResolver(_catalogService).Resolve(_catalog, requested).Resolved
+            .Where(r => !string.Equals(r.Key, dependent, StringComparison.OrdinalIgnoreCase)).ToList();
+        var pending = resolved.Select(r => r.Key).Where(name => !installing.Contains(name) && !target.Manifest.Dependencies.ContainsKey(name)).ToList();
+        SetPending(target, pending, true);
+        try
         {
-            if (string.Equals(name, dependent, StringComparison.OrdinalIgnoreCase))
+            foreach (var (name, ver) in resolved)
             {
-                continue;
+                if (installing.Contains(name) || target.Manifest.Dependencies.ContainsKey(name) || IsPackagePresentInSource(target, name))
+                {
+                    BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: false);
+                    SetPending(target, new[] { name }, false);
+                    continue;
+                }
+                try
+                {
+                    await InstallCuratedAsync(target, ver, installing);
+                }
+                finally
+                {
+                    SetPending(target, new[] { name }, false);
+                }
+                await ReloadManifestAsync(target);
+                BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: true);
+                NoteInstalled(target, ver);
+                added++;
             }
-            if (installing.Contains(name) || target.Manifest.Dependencies.ContainsKey(name) || IsPackagePresentInSource(target, name))
-            {
-                BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: false);
-                continue;
-            }
-            await InstallCuratedAsync(target, ver, installing);
-            await ReloadManifestAsync(target);
-            BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: true);
-            NoteInstalled(target, ver);
-            added++;
+        }
+        finally
+        {
+            SetPending(target, pending, false);
         }
         return added;
     }
@@ -2208,59 +2257,143 @@ public sealed partial class PackagesViewModel : ObservableObject
     {
         var key = "packagelist|" + target.UnityProjectPath + "|" + packageList.Id;
         IsBusy = true;
+        var planned = new List<string>();
         try
         {
             await ReloadManifestAsync(target);
+            var plan = PackageBatchInstaller.Plan(_catalog, _catalogService, packageList.Packages, target.Manifest,
+                id => IsPackagePresentInSource(target, id) || (ReferenceEquals(target, _install) && IsIncluded(id)),
+                (id, url) => AdvisoryService.Match(_advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true });
             var skipped = 0;
-            var listed = new List<CatalogPackageVersion>();
-            var unlisted = new List<(PackageListEntry Entry, string Url)>();
-            foreach (var p in packageList.Packages)
+            foreach (var skip in plan.Skipped)
             {
-                if (string.IsNullOrWhiteSpace(p.Id)) continue;
-                if (IsPackagePresentInSource(target, p.Id) || (ReferenceEquals(target, _install) && IsIncluded(p.Id))) continue; // already bundled or mounted in the project
-                if (CatalogEntryFor(p.Id) is { } entry)
+                skipped++;
+                switch (skip.Reason)
                 {
-                    listed.Add(entry);
+                    case PlanSkipReason.Advised:
+                    case PlanSkipReason.NeedsAdvised:
+                        RefuseAdvised(target, skip.AdvisedId ?? skip.Id, skip.AdvisedUrl, skip.Reason == PlanSkipReason.Advised ? skip.Label : skip.Detail ?? skip.Id);
+                        break;
+                    case PlanSkipReason.Conflict:
+                        SetStatus(L.Tr("packages.status.dependencyConflict", skip.Detail ?? ""), StatusKind.Error, target.DisplayName);
+                        break;
+                    case PlanSkipReason.Missing:
+                        SetStatus(L.Tr("packages.status.cannotUpdate", skip.Label), StatusKind.Error, target.DisplayName);
+                        break;
+                }
+            }
+
+            // Every package installs the way its own Install button does: cloned into .basisdev/ and mounted, with the
+            // same review. The clones download side by side and go into Packages/manifest.json together; a package that
+            // needs more than a plain clone (a release zip, an existing copy to replace) installs on its own afterwards.
+            foreach (var package in plan.Install)
+            {
+                if (package.Entry is not { } entry)
+                {
+                    var claimed = packageList.Packages.FirstOrDefault(p => string.Equals(p.Id, package.Id, StringComparison.OrdinalIgnoreCase))?.Name;
+                    package.Review = Declinable(ReviewGate(target, InstallOrigin.PackageList, null, claimed));
                     continue;
                 }
-                // Not in the registry: a git URL in either field is cloned like a package added by URL.
-                var url = !string.IsNullOrWhiteSpace(p.GitUrl) ? p.GitUrl.Trim() : UpmGitUrl.Parse(p.Version) is not null ? p.Version!.Trim() : null;
-                if (url is null || !GitUrlPolicy.IsSafeDependencyUrl(url) || !BasisDevStore.IsValidId(p.Id))
+                package.Review = Declinable(ReviewGate(target, OriginOf(entry), entry));
+                package.ResolveUrlAsync = _ => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    skipped++;
-                }
-                else
-                {
-                    unlisted.Add((p, url));
-                }
+                    try
+                    {
+                        return entry.Url is { Length: > 0 } listedUrl ? await ResolveInstallUrlAsync(target, entry, listedUrl) : null;
+                    }
+                    catch (ReviewDeclinedException)
+                    {
+                        throw new PackageDeclinedException();
+                    }
+                });
             }
-            // Every package installs the way its own Install button does: cloned into .basisdev/ and mounted,
-            // registry dependencies first. Nothing is written to Packages/manifest.json as a bare git URL.
-            foreach (var entry in listed)
+            planned.AddRange(plan.Install.Select(p => p.Id));
+            SetPending(target, planned, true);
+            var results = await new PackageBatchInstaller(_mountService).InstallAsync(target, plan.Install,
+                (package, phase) =>
+                {
+                    if (phase == BatchPhase.Fetched)
+                    {
+                        Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(L.Tr("packages.status.installingNow", package.Label), StatusKind.Info, target.DisplayName));
+                    }
+                },
+                package => !_gitService.IsAvailable || IsCheckoutPackage(target, package.Id) || target.Manifest.Dependencies.ContainsKey(package.Id) || WorkingCloneMount(target, package.Id) is not null);
+            await ReloadManifestAsync(target);
+
+            var added = results.Where(r => r.Outcome == BatchOutcome.Added).ToList();
+            foreach (var result in added)
             {
-                if (IsPackagePresentInSource(target, entry.Name))
+                _mountEditedIds.Remove(result.Package.Id);
+                _mountEditSummaries.Remove(result.Package.Id);
+            }
+            SetPending(target, added.Select(r => r.Package.Id), false);
+            RefreshInstalled();
+            foreach (var result in added)
+            {
+                if (result.Package.Entry is not { } entry)
                 {
                     continue;
                 }
-                await ReloadManifestAsync(target);
-                if (target.Manifest.Dependencies.ContainsKey(entry.Name) && IsMountedIn(target, entry.Name))
+                NoteInstalled(target, entry);
+                var message = UpmGitUrl.Parse(result.Url) is { Ref: null }
+                    ? L.Tr("packages.status.installedDefaultBranch", entry.DisplayName, target.DisplayName)
+                    : L.Tr("packages.status.installedCloned", entry.DisplayName, target.DisplayName);
+                ReportWithServerSide(message, entry, target, await SyncServerSideAsync(target, entry, result.Url ?? ""), () => RetryInstall(entry, target));
+                if (result.Package.Direct)
                 {
-                    continue;   // already installed as a dependency of an earlier package in the list
-                }
-                await InstallCuratedAsync(target, entry);
-                await ReloadManifestAsync(target);
-                if (!target.Manifest.Dependencies.ContainsKey(entry.Name))
-                {
-                    skipped++;
+                    OfferDependencies(target, entry.Name);
                 }
             }
-            foreach (var (p, url) in unlisted)
+
+            foreach (var result in results.Where(r => r.Outcome != BatchOutcome.Added))
             {
-                if (!await InstallFromUrlNowAsync(target, p.Id, string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name, url, InstallOrigin.PackageList, claimedName: p.Name))
+                var package = result.Package;
+                try
                 {
-                    skipped++;
+                    if (result.Outcome == BatchOutcome.Declined)
+                    {
+                        SetStatus(L.Tr("packages.status.reviewDeclined", package.Label), StatusKind.Info, target.DisplayName, key: QueueKey(target, package.Id));
+                        skipped += package.Direct ? 1 : 0;
+                        continue;
+                    }
+                    if (package.Entry is not { } entry)
+                    {
+                        var claimed = packageList.Packages.FirstOrDefault(p => string.Equals(p.Id, package.Id, StringComparison.OrdinalIgnoreCase))?.Name;
+                        if (result.Outcome == BatchOutcome.Failed)
+                        {
+                            SetStatus(L.Tr("packages.status.installError", result.Message ?? ""), StatusKind.Error, target.DisplayName, key: QueueKey(target, package.Id));
+                            skipped++;
+                        }
+                        else if (await InstallFromUrlNowAsync(target, package.Id, package.Label, result.Url ?? package.GitUrl ?? "", InstallOrigin.PackageList, claimedName: claimed))
+                        {
+                            BasisPackagesStore.MarkDirect(target.UnityProjectPath, package.Id);
+                        }
+                        else
+                        {
+                            skipped++;
+                        }
+                        continue;
+                    }
+                    await InstallCuratedAsync(target, entry, package.Direct ? null : new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                    await ReloadManifestAsync(target);
+                    if (!target.Manifest.Dependencies.ContainsKey(entry.Name))
+                    {
+                        skipped += package.Direct ? 1 : 0;
+                        continue;
+                    }
+                    NoteInstalled(target, entry);
+                    foreach (var dependent in package.NeededBy)
+                    {
+                        BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, entry.Name, dependent, installedForIt: !package.Direct);
+                    }
+                }
+                finally
+                {
+                    SetPending(target, new[] { package.Id }, false);
                 }
             }
+            PackageBatchInstaller.MarkPresentDependencies(target, plan, results);
+
             var skipNote = skipped > 0 ? L.Tr("packages.status.skipNote", skipped) : "";
             _shell.ClearFailure(key);
             SetStatus(L.Tr("packages.status.addedPackageList", packageList.Name, packageList.Packages.Count, skipNote, target.DisplayName),
@@ -2272,8 +2405,25 @@ public sealed partial class PackagesViewModel : ObservableObject
             DiagnosticLog.Write("Installing a package list", ex);
             SetStatus(L.Tr("packages.status.packageListInstallFailed", ex.Message), StatusKind.Error, target.DisplayName, () => AddPackageListAsync(packageList, target), key);
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            SetPending(target, planned, false);
+            IsBusy = false;
+        }
     }
+
+    // A review the user turned down ends that package's part of a batch install, not the whole batch.
+    private static Func<PackageReview, Task<bool>> Declinable(Func<PackageReview, Task<bool>> review) => async r =>
+    {
+        try
+        {
+            return await review(r);
+        }
+        catch (ReviewDeclinedException)
+        {
+            throw new PackageDeclinedException();
+        }
+    };
 
     private static string Slugify(string s)
     {
@@ -2414,10 +2564,17 @@ public sealed partial class PackageRow : ObservableObject
         set { if (SetField(ref _isWorking, value)) { OnPropertyChanged(nameof(IsIdle)); OnPropertyChanged(nameof(CanClickInstall)); } }
     }
     public bool IsIdle => !_isWorking;
-    public bool CanClickInstall => !InstallPending && !_isWorking;
+    // Set while a package list or a dependency install is going to add this package: the button reads Pending until it's in.
+    private bool _pendingInstall;
+    public bool PendingInstall
+    {
+        get => _pendingInstall;
+        set { if (SetField(ref _pendingInstall, value)) { OnPropertyChanged(nameof(CanClickInstall)); OnPropertyChanged(nameof(InstallButtonLabel)); } }
+    }
+    public bool CanClickInstall => !InstallPending && !PendingInstall && !_isWorking;
     public string InstallButtonLabel =>
         InstallingNow ? L.Tr("packages.button.installing")
-        : InstallPending ? L.Tr("packages.button.queued")
+        : InstallPending || PendingInstall ? L.Tr("packages.row.pending")
         : L.Tr("packages.button.install");
 
     public bool CanUpdate => !IsReadOnly && (IsInstalled || IsMounted) && UpdateAvailable;
@@ -2439,6 +2596,8 @@ public sealed partial class PackageRow : ObservableObject
     // Registry metadata surfaced on the row: a category pill and (when known) a GitHub star count.
     public string? Category => Entry.Category;
     public bool HasCategory => !string.IsNullOrWhiteSpace(Entry.Category);
+    public IReadOnlyList<string> SourceLabels => PackagesViewModel.SourcesOf(Entry.Source, Entry.Sources).Select(PackagesViewModel.SourceLabel).ToList();
+    public bool HasSources => SourceLabels.Count > 0;
     public bool IsServerPackage => Entry.Server;
     public int Stars => Entry.Stars;
     public string StarsText => Entry.Stars.ToString("N0");

@@ -1635,8 +1635,12 @@
       "value": "جارٍ التثبيت…"
     },
     {
-      "key": "packages.button.queued",
-      "value": "في قائمة الانتظار…"
+      "key": "packages.row.pending",
+      "value": "قيد الانتظار"
+    },
+    {
+      "key": "packages.tooltip.source",
+      "value": "مصدر هذه الحزمة. يمكن أن تظهر الحزمة تحت أكثر من مصدر واحد."
     },
     {
       "key": "packages.install.queued",
