@@ -7907,6 +7907,62 @@
       "value": "Нужен другому пакету (глубина {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Пресеты"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "Пресет добавляет набор пакетов, например приложение Basis Labs, и проект продолжает следовать ему. Пакет, указанный в bpm-manifest.json, важнее пакета из пресета."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "Пресеты не найдены. Положите файл пресета в папку bpm-presets проекта, чтобы использовать его здесь."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Добавить"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Убрать"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Добавляет этот пресет в bpm-manifest.json, затем фиксирует, восстанавливает и подключает его пакеты."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Убирает этот пресет из bpm-manifest.json и отключает пакеты, которые добавил только он."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "Используется"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "Этот пресет указан в bpm-manifest.json, поэтому его пакеты зафиксированы и подключены."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "Пакетов: {0}"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Добавление пресета {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Удаление пресета {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "Из пресета {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Здесь выключен; он есть в пресете"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "ещё не зафиксирован"
     },

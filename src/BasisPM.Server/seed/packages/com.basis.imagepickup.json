@@ -1,0 +1,21 @@
+{
+  "id": "com.basis.imagepickup",
+  "name": "Basis Image Pickup",
+  "description": "Drag and drop a PNG, JPEG, or GIF onto the window to spawn a networked, grabbable image pickup. Animated GIFs replicate validated animation data and a synchronized playback epoch while retaining a sanitized poster fallback; image bytes are never stored server side.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Media",
+  "tags": [
+    "image",
+    "paste",
+    "pickup",
+    "sharing"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisImagePickup.git",
+  "repoUrl": "https://github.com/BasisVR/BasisImagePickup",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "🖼️"
+}

@@ -7907,6 +7907,62 @@
       "value": "Requis par un autre paquet (profondeur {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Préréglages"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "Un préréglage ajoute un ensemble de paquets, comme l'application Basis Labs, et le projet continue de le suivre. Un paquet listé dans bpm-manifest.json l'emporte sur celui d'un préréglage."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "Aucun préréglage trouvé. Placez un fichier de préréglage dans le dossier bpm-presets du projet pour l'utiliser ici."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Ajouter"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Retirer"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Ajoute ce préréglage à bpm-manifest.json, puis verrouille, restaure et monte ses paquets."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Retire ce préréglage de bpm-manifest.json et démonte les paquets que lui seul apportait."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "Utilisé"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json liste ce préréglage, donc ses paquets sont verrouillés et montés."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} paquets"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Ajout du préréglage {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Retrait du préréglage {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "Du préréglage {0} : {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Désactivé ici ; un préréglage le liste"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "pas encore verrouillé"
     },

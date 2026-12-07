@@ -7907,6 +7907,62 @@
       "value": "تحتاجها حزمة أخرى (العمق {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "الإعدادات المسبقة"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "يضيف الإعداد المسبق مجموعة من الحزم، مثل تطبيق Basis Labs، ويظل المشروع يتبعه. الحزمة المذكورة في bpm-manifest.json لها الأولوية على حزمة الإعداد المسبق."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "لم يتم العثور على إعدادات مسبقة. ضع ملف إعداد مسبق في مجلد bpm-presets في المشروع لاستخدامه هنا."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "إضافة"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "إزالة"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "يضيف هذا الإعداد المسبق إلى bpm-manifest.json، ثم يقفل حزمه ويستعيدها ويركّبها."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "يزيل هذا الإعداد المسبق من bpm-manifest.json ويفك تركيب الحزم التي جلبها وحده."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "قيد الاستخدام"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "يذكر bpm-manifest.json هذا الإعداد المسبق، لذا تُقفل حزمه وتُركّب."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} حزم"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "جارٍ إضافة الإعداد المسبق {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "جارٍ إزالة الإعداد المسبق {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "من الإعداد المسبق {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "متوقفة هنا؛ يذكرها إعداد مسبق"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "غير مقفلة بعد"
     },

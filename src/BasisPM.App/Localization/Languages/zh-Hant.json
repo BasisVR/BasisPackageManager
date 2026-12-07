@@ -7907,6 +7907,62 @@
       "value": "其他套件所需（深度 {0}）"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "預設集"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "預設集會加入一組套件（例如 Basis Labs 應用程式），專案會持續跟隨它。bpm-manifest.json 中列出的套件優先於預設集中的。"
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "找不到預設集。將預設集檔案放進專案的 bpm-presets 資料夾即可在此使用。"
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "加入"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "移除"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "將此預設集加入 bpm-manifest.json，然後鎖定、還原並掛載其套件。"
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "從 bpm-manifest.json 移除此預設集，並卸載只由它帶來的套件。"
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "使用中"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json 列出了此預設集，因此其套件會被鎖定並掛載。"
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} 個套件"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "正在加入預設集 {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "正在移除預設集 {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "來自預設集 {0}：{1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "已在此關閉；預設集中列有它"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "尚未鎖定"
     },

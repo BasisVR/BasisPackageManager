@@ -1,0 +1,20 @@
+{
+  "id": "com.github.homuler.mediapipe",
+  "name": "MediaPipe Unity Plugin",
+  "description": "A Unity plugin to run MediaPipe graphs, by homuler. This is the copy Basis MediaPipe Tracking is built against.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Dependencies",
+  "tags": [
+    "mediapipe",
+    "machine learning",
+    "plugin"
+  ],
+  "gitUrl": "https://github.com/BasisVR/MediaPipeUnityPlugin.git",
+  "repoUrl": "https://github.com/BasisVR/MediaPipeUnityPlugin",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.16.3",
+  "icon": "🧠"
+}

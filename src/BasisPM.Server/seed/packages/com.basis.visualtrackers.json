@@ -1,0 +1,20 @@
+{
+  "id": "com.basis.visualtrackers",
+  "name": "Basis Visual Trackers",
+  "description": "Basis Visual Trackers",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Tracking",
+  "tags": [
+    "trackers",
+    "visualization",
+    "debugging"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisVisualTrackers.git",
+  "repoUrl": "https://github.com/BasisVR/BasisVisualTrackers",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "👁️"
+}

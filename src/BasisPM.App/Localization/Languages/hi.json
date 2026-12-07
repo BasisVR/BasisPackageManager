@@ -7907,6 +7907,62 @@
       "value": "किसी दूसरे पैकेज को इसकी ज़रूरत है (गहराई {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "प्रीसेट"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "प्रीसेट पैकेजों का एक सेट जोड़ता है, जैसे Basis Labs ऐप, और प्रोजेक्ट उसका पालन करता रहता है। bpm-manifest.json में सूचीबद्ध पैकेज प्रीसेट वाले से ऊपर रहता है।"
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "कोई प्रीसेट नहीं मिला। यहाँ उपयोग करने के लिए प्रोजेक्ट के bpm-presets फ़ोल्डर में प्रीसेट फ़ाइल रखें।"
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "जोड़ें"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "हटाएँ"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "इस प्रीसेट को bpm-manifest.json में जोड़ता है, फिर इसके पैकेज लॉक, रीस्टोर और माउंट करता है।"
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "इस प्रीसेट को bpm-manifest.json से हटाता है और केवल इसके लाए पैकेज अनमाउंट करता है।"
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "उपयोग में"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json में यह प्रीसेट है, इसलिए इसके पैकेज लॉक और माउंट होते हैं।"
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} पैकेज"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "प्रीसेट {0} जोड़ा जा रहा है…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "प्रीसेट {0} हटाया जा रहा है…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "प्रीसेट {0} से: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "यहाँ बंद; एक प्रीसेट में यह है"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "अभी लॉक नहीं"
     },

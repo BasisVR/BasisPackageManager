@@ -128,6 +128,25 @@ public sealed class SeedValidatorTests
     }
 
     [Fact]
+    public void Published_package_lists_cannot_point_at_local_folders()
+    {
+        using var t = new TempDir();
+        t.WriteFile("seed/packagelists.json", JsonSerializer.Serialize(new object[]
+        {
+            new { id = "fine", name = "Fine", preset = true, packages = new[] { new { id = "com.a.one", gitUrl = "https://github.com/a/one.git" } } },
+            new { id = "labs", name = "Labs", preset = true, packages = new[] { new { id = "com.a.two", version = "file:../../BasisPackages/com.a.two" } } },
+        }));
+
+        var result = SeedValidator.Load(t.Combine("seed"));
+
+        var issue = Assert.Single(result.Issues);
+        Assert.True(issue.Error);
+        Assert.Equal("labs", issue.Package);
+        Assert.Contains("com.a.two", issue.Message);
+        Assert.True(PackageListStore.LoadSeed(t.Combine("seed", "packagelists.json")).All(l => l.Preset));
+    }
+
+    [Fact]
     public void Leftover_legacy_entries_are_flagged_and_still_checked()
     {
         using var t = new TempDir();

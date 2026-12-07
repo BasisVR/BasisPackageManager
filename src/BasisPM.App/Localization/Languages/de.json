@@ -7907,6 +7907,62 @@
       "value": "Von einem anderen Paket benötigt (Tiefe {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Voreinstellungen"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "Eine Voreinstellung fügt eine Reihe von Paketen hinzu, etwa die App Basis Labs, und das Projekt folgt ihr weiter. Ein Paket in bpm-manifest.json hat Vorrang vor dem einer Voreinstellung."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "Keine Voreinstellungen gefunden. Lege eine Voreinstellungsdatei in den Ordner bpm-presets des Projekts, um sie hier zu nutzen."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Hinzufügen"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Entfernen"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Fügt diese Voreinstellung zu bpm-manifest.json hinzu und sperrt, stellt wieder her und bindet dann ihre Pakete ein."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Nimmt diese Voreinstellung aus bpm-manifest.json und hängt die Pakete aus, die nur sie mitgebracht hat."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "In Verwendung"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json führt diese Voreinstellung auf, daher werden ihre Pakete gesperrt und eingebunden."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} Pakete"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Voreinstellung {0} wird hinzugefügt…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Voreinstellung {0} wird entfernt…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "Aus Voreinstellung {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Hier ausgeschaltet; eine Voreinstellung führt es auf"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "noch nicht gesperrt"
     },

@@ -7907,6 +7907,62 @@
       "value": "別のパッケージが必要としています（深さ {0}）"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "プリセット"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "プリセットは Basis Labs アプリなどのパッケージ一式を追加し、プロジェクトはその後もプリセットに従います。bpm-manifest.json に書かれたパッケージはプリセットより優先されます。"
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "プリセットが見つかりません。ここで使うには、プロジェクトの bpm-presets フォルダーにプリセットファイルを置いてください。"
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "追加"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "削除"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "このプリセットを bpm-manifest.json に追加し、パッケージをロック、復元、マウントします。"
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "このプリセットを bpm-manifest.json から外し、このプリセットだけが追加したパッケージをアンマウントします。"
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "使用中"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json にこのプリセットが書かれているため、そのパッケージはロックされマウントされます。"
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} 個のパッケージ"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "プリセット {0} を追加しています…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "プリセット {0} を削除しています…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "プリセット {0} から: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "ここでオフ。プリセットに含まれています"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "未ロック"
     },

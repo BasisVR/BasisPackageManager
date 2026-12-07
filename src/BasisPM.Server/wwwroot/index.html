@@ -340,7 +340,7 @@ function loadPackageLists(){
     (b.description||'').toLowerCase().includes(s) || (b.author||'').toLowerCase().includes(s) ||
     (b.tags||[]).some(t=>t.toLowerCase().includes(s)) ||
     (b.packages||[]).some(p=>(p.id||'').toLowerCase().includes(s)));
-  q.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  q.sort((a,b)=>(b.preset?1:0)-(a.preset?1:0) || (a.name||'').localeCompare(b.name||''));
   ALL = q;
   renderGrid();
 }
@@ -534,6 +534,8 @@ async function renderDeps(p){
   paint(pj && pj.dependencies);
 }
 
+// A preset is a list a project keeps in its bpm-manifest.json, so it follows the list as it changes.
+const presetBadge = b => b.preset ? `<span title="A project with a bpm-manifest.json takes this list as a preset and keeps following it as it changes" class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/30">Preset</span>` : '';
 function packageListCard(b){
   const n = (b.packages||[]).length;
   const basis = b.basisBranch ? `${esc(b.basisBranch)}${b.basisCommit?'@'+esc(b.basisCommit):''}` : '';
@@ -543,7 +545,7 @@ function packageListCard(b){
         <div class="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-xl ring-1 ring-gray-200 dark:bg-white/5 dark:ring-white/10">${imgOrIcon({image:b.image,icon:b.icon||'🧩'})}</div>
         <div class="min-w-0">
           <h3 class="flex flex-wrap items-center gap-2 font-semibold">${esc(b.name)}
-            <span class="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30">${n} pkg${n===1?'':'s'}</span></h3>
+            <span class="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30">${n} pkg${n===1?'':'s'}</span>${presetBadge(b)}</h3>
           <p class="text-xs text-gray-500 dark:text-gray-400">by ${esc(b.author||'—')}${basis?' · Basis '+basis:''}</p>
         </div>
       </div>
@@ -560,7 +562,7 @@ function packageListRow(b){
       <div class="min-w-0 flex-1">
         <h3 class="flex flex-wrap items-center gap-2 font-semibold">
           <span class="truncate">${esc(b.name)}</span>
-          <span class="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30">${n} pkg${n===1?'':'s'}</span>
+          <span class="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand ring-1 ring-brand/30">${n} pkg${n===1?'':'s'}</span>${presetBadge(b)}
           <span class="text-xs font-normal text-gray-500 dark:text-gray-400">by ${esc(b.author||'—')}${basis?' · Basis '+basis:''}</span>
         </h3>
         <p class="mt-0.5 truncate text-sm text-gray-600 dark:text-gray-300">${esc(b.description||'')}</p>
@@ -593,7 +595,7 @@ function openPackageList(id){
     <div class="flex items-start gap-4 border-b border-gray-200 p-6 dark:border-white/10">
       <div class="inline-flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gray-100 text-3xl ring-1 ring-gray-200 dark:bg-white/5 dark:ring-white/10">${imgOrIcon({image:b.image,icon:b.icon||'🧩'})}</div>
       <div class="min-w-0 flex-1">
-        <h2 class="text-xl font-bold">${esc(b.name)}</h2>
+        <h2 class="flex flex-wrap items-center gap-2 text-xl font-bold">${esc(b.name)}${presetBadge(b)}</h2>
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">by ${b.authorUrl?`<a href="${esc(safeUrl(b.authorUrl))}" target="_blank" rel="noopener noreferrer" class="underline hover:text-brand">${esc(b.author||'—')}</a>`:esc(b.author||'—')} · Basis ${basis}${b.unity?' · Unity '+esc(b.unity):''}</p>
       </div>
       <button onclick="closeModals()" class="text-2xl leading-none text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">&times;</button>
@@ -652,9 +654,10 @@ function openPackageList(id){
     track.className = `relative inline-flex h-5 w-9 shrink-0 rounded-full transition ${on?'bg-brand':'bg-gray-300 dark:bg-white/20'}`;
     thumb.className = `absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition ${on?'translate-x-4':'translate-x-0.5'}`;
     step.classList.toggle('hidden', !on);
+    const keeps = b.preset ? ' A project with a bpm-manifest.json takes it as a preset and keeps following it.' : '';
     hint.innerHTML = on
-      ? `Then adds all ${n} package${n===1?'':'s'} to the Basis you just cloned — pick it in the app. ${getApp}`
-      : `Adds all ${n} package${n===1?'':'s'} to a project you already have. ${getApp}`;
+      ? `Then adds all ${n} package${n===1?'':'s'} to the Basis you just cloned — pick it in the app.${keeps} ${getApp}`
+      : `Adds all ${n} package${n===1?'':'s'} to a project you already have.${keeps} ${getApp}`;
   };
   let cloneOn = true;
   try{ cloneOn = localStorage.getItem('basis:bundleClone') !== '0'; }catch{}

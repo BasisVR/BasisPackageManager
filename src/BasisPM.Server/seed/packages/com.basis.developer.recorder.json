@@ -1,0 +1,20 @@
+{
+  "id": "com.basis.developer.recorder",
+  "name": "Basis Developer - Avatar Recorder",
+  "description": "Records the local humanoid avatar's pose, root motion and additional bones to disk every frame and converts recordings into Unity humanoid AnimationClips. Split out of the framework Developer tab into its own package.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Developer Tools",
+  "tags": [
+    "recording",
+    "debugging",
+    "replay"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisDeveloperRecorder.git",
+  "repoUrl": "https://github.com/BasisVR/BasisDeveloperRecorder",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "⏺️"
+}

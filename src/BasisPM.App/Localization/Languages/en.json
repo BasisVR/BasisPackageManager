@@ -7907,6 +7907,62 @@
       "value": "Needed by another package (depth {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Presets"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "A preset adds a set of packages, such as the Basis Labs app, and the project keeps following it. A package listed in bpm-manifest.json wins over a preset's."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "No presets found. Put a preset file in the project's bpm-presets folder to use one here."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Add"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Remove"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Adds this preset to bpm-manifest.json, then locks, restores and mounts its packages."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Takes this preset out of bpm-manifest.json and unmounts the packages only it brought in."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "In use"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json lists this preset, so its packages are locked and mounted."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} package(s)"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Adding preset {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Removing preset {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "From preset {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Turned off here; a preset lists it"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "not locked yet"
     },

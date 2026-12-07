@@ -1,0 +1,21 @@
+{
+  "id": "dev.hai-vr.basis.ndmf",
+  "name": "HVR Basis NDMF Hook",
+  "description": "Runs NDMF avatar build plugins when Basis builds an avatar.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Avatars",
+  "tags": [
+    "ndmf",
+    "avatar",
+    "build",
+    "hai"
+  ],
+  "gitUrl": "https://github.com/BasisVR/HVRBasisNDMF.git",
+  "repoUrl": "https://github.com/BasisVR/HVRBasisNDMF",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "🧩"
+}

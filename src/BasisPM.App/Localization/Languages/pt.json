@@ -7907,6 +7907,62 @@
       "value": "Necessário para outro pacote (profundidade {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Predefinições"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "Uma predefinição adiciona um conjunto de pacotes, como o app Basis Labs, e o projeto continua a segui-la. Um pacote listado em bpm-manifest.json tem prioridade sobre o da predefinição."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "Nenhuma predefinição encontrada. Coloque um arquivo de predefinição na pasta bpm-presets do projeto para usá-lo aqui."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Adicionar"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Remover"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Adiciona esta predefinição ao bpm-manifest.json e depois bloqueia, restaura e monta os pacotes dela."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Tira esta predefinição do bpm-manifest.json e desmonta os pacotes que só ela trouxe."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "Em uso"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "O bpm-manifest.json lista esta predefinição, então os pacotes dela são bloqueados e montados."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} pacotes"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Adicionando a predefinição {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Removendo a predefinição {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "Da predefinição {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Desligado aqui; uma predefinição o lista"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "ainda não travado"
     },

@@ -1,0 +1,20 @@
+{
+  "id": "com.basis.vehicles",
+  "name": "Basis Vehicles",
+  "description": "General-purpose vehicle system for Basis.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Gameplay",
+  "tags": [
+    "vehicles",
+    "driving",
+    "physics"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisVehicles.git",
+  "repoUrl": "https://github.com/BasisVR/BasisVehicles",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "🚗"
+}

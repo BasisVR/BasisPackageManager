@@ -141,6 +141,34 @@ A package's `version` is a registry version (`1.2.3`), a git URL with an optiona
 that comes out of a checkout. A Basis package that's needed but not listed comes from the default
 checkout. `"enabled": "no"` keeps a package's checkout on disk but stops mounting it.
 
+A preset is a set of packages a project takes in as a whole, such as Basis Labs, the Basis app on
+top of the Basis framework. List presets in `presets`, by id or as a path to a `.json` file
+relative to `bpm-manifest.json`:
+
+```json
+{
+  "format": 1,
+  "presets": [ "basis-labs" ],
+  "packages": {
+    "com.basis.camera": { "version": "https://github.com/me/camera.git#my-fix" },
+    "com.basis.pooltable": { "enabled": "no" }
+  }
+}
+```
+
+An id is looked for in the project's `bpm-presets/<id>.json`, then in `Basis/bpm-presets/<id>.json`
+of the default checkout, then in the package registry's lists. A preset file has the same shape as
+a package list: an `id`, a `name`, a `description` and `packages`, each with an `id` and a
+`version` written like the versions above. A `file:` path in a preset starts at the preset's own
+folder, and `lock` moves it so it starts at the project.
+
+`lock` locks every package of every preset as if the manifest listed it, and records the preset in
+the lock entry's `preset`. A package the manifest lists itself always wins, so a version there
+replaces the preset's, and an entry with only `"enabled": "no"` leaves that package out. When two
+presets list one package with different versions, the first preset in the list wins and `lock`
+warns. Removing a preset and mounting again removes the mount lines of the packages only that
+preset brought in.
+
 Checkouts hold more than one package and are held one of three ways. A pinned checkout has a
 `commit` hash; BPM owns it and keeps it in `.basisdev` as a bare repository (`basis.git`) with a
 sparse worktree that holds only the locked packages. A working tree has a `branch` and is yours to
@@ -169,17 +197,21 @@ git URL. Unity's own `dependencies` are left to Unity.
 | `init-project <folder> --game` (or `--app`) | For application developers. Pin Basis, use the Basis packages you list with `--packages`, and leave `Assets` and `ProjectSettings` to you. In an existing project it says which layers and tags Basis expects. |
 | `init-project <folder> --content` | Avatar, world and prop projects. Every Basis package is mounted, and `Assets` and `ProjectSettings` are copied from Basis and keep following it. The Android and desktop app ids in `ProjectSettings.asset` become `org.` ids, so a build doesn't replace Basis Labs on a headset. |
 | `init-project <folder> --fork <git-url> --branch <b> --edit <ids>` | A fork of Basis. The packages named with `--edit` come from a working tree of your fork on that branch, which you rebase onto the pin; the rest come from the pin. Add `--content` when `Assets` and `ProjectSettings` follow Basis. |
+| `init-project <folder> --preset <id>` | Set the project up as above, then add a preset, such as `basis-labs`. |
 | `init-project <folder> --contributor` | A full clone of Basis (or your fork with `--basis`) to work on Basis itself, the same as `clone-basis`. In a clone you already have, it writes a manifest for additional packages and leaves the Basis packages embedded. |
 | `add-working-tree <name> --branch <b> --packages <ids>` | Take some packages from a branch you edit, as a second worktree of the Basis repository in `.basisdev` (`--url` for a fork), or from a checkout elsewhere with `--path`. A branch that isn't on the remote yet starts at the pin. `remove-working-tree` mounts them from the pin again and leaves the folder on disk. |
-| `lock` | Write `bpm-lock.json` from `bpm-manifest.json`. Locked commits only move with `--refresh` or `pin`. |
+| `presets` | List the presets the project can add, from the project, the Basis checkout and the registry, with Basis Labs first. |
+| `add-preset <id\|file>` | Add a preset to `presets`, then lock, restore and mount. `install-package-list` does the same in a project with a `bpm-manifest.json`. |
+| `remove-preset <id\|file>` | Take a preset out, then lock and mount, which unmounts the packages only it brought in. |
+| `lock` | Write `bpm-lock.json` from `bpm-manifest.json` and its presets. Locked commits only move with `--refresh` or `pin`. |
 | `restore` | Rebuild whatever is missing in `.basisdev` from the lock, then mount. Safe to run twice, needs no git in the project, and is what CI runs before Unity starts. |
 | `mount` | Rewrite the mount lines from the lock. |
 | `pin [checkout] <rev>` | Move a pinned checkout (the default one when you leave the name out), list the packages that changed, and for a content project show the `Assets`/`ProjectSettings` changes and ask before applying them. Files you changed are left for you. |
 | `override <id> <folder>` | Mount a package from a folder on this machine only, the Unity side of `server-link`. `override <folder>` mounts a package the project doesn't list, such as an add-on you're developing. |
-| `enable-package`, `disable-package` | Set `enabled` to `yes` or `no` and mount again. |
+| `enable-package`, `disable-package` | Set `enabled` to `yes` or `no` and mount again. A package from a preset is turned off with an entry that has only `enabled`, and turned back on by removing it. |
 | `embed-package <id>` | Copy a locked package into `Packages/` to patch it in a game project. `bpm-manifest.json` points at the copy and records the commit it came from in `copiedFrom`, so it can be diffed against upstream and sent back. |
 | `app-config` | Show or change `basis.config.json`, the app name, company, identifier, version, Basis features and setting defaults for the project. `app-config apply` writes them into `ProjectSettings` with Unity closed. |
-| `manifest` | Show the checkouts and mounts, and anything out of date: a stale lock, edits in a pinned checkout, a fork that isn't rebased onto the pin, or client and Basis Server locks that disagree. |
+| `manifest` | Show the checkouts and mounts with the preset each package came from, and anything out of date: a stale lock, edits in a pinned checkout, a fork that isn't rebased onto the pin, or client and Basis Server locks that disagree. |
 
 A project that still has `Packages/basispackages.json` keeps working; the first change writes the
 two new files and removes it.
@@ -234,7 +266,10 @@ dotnet run --project src/BasisPM.Server   # → http://localhost:5133
   are filled in when the site is generated, so they don't belong in a seed file. A legacy
   `seed/packages.json` list is still read when it exists (a file in `seed/packages/` wins over a
   list entry with the same id), so older forks keep working. Package lists live in
-  `seed/packagelists.json`.
+  `seed/packagelists.json`. A list with `"preset": true` is a preset: the website shows it first
+  with a Preset badge, and the app adds it to the `presets` of a project with a
+  `bpm-manifest.json`. A published list can't use `file:` folders, since they only exist on the
+  machine the list was made on, and `check` reports them as errors.
 - **Submitting a package**: the website's **Submit a package** reads the package's `package.json`,
   then opens GitHub with `src/BasisPM.Server/seed/packages/<id>.json` filled in. Committing it opens
   a pull request, and GitHub makes a fork for you when you can't push here. Adding the file in a

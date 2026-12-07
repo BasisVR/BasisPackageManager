@@ -650,6 +650,13 @@ internal sealed partial class ConsoleApplication
         var assumeYes = TakeFlag(options, "--yes") | TakeFlag(options, "-y");
         Expect(options, 1, 1, "a package list id or .json file");
         var value = options[0];
+        var bpmProject = await BpmProjectAsync();
+        if (File.Exists(BpmStore.ManifestPath(bpmProject)))
+        {
+            Out.Hint($"{bpmProject} has a {BpmStore.ManifestFileName}, so the list is added to it as a preset.");
+            await ApplyPresetAsync(bpmProject, value);
+            return;
+        }
         PackageList list;
         if (File.Exists(FullPath(value)) || value.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {

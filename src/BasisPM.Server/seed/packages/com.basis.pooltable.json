@@ -1,0 +1,21 @@
+{
+  "id": "com.basis.pooltable",
+  "name": "Basis Ported Pooltable",
+  "description": "Allows you to play pool, ported from",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Gameplay",
+  "tags": [
+    "pool",
+    "billiards",
+    "game",
+    "prop"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisPoolTable.git",
+  "repoUrl": "https://github.com/BasisVR/BasisPoolTable",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT AND Unlicense",
+  "version": "0.0.1",
+  "icon": "🎱"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "com.basis.examples",
+  "name": "Basis Examples",
+  "description": "examples for the basis framework",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Examples",
+  "tags": [
+    "examples",
+    "demo",
+    "scenes"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisExamples.git",
+  "repoUrl": "https://github.com/BasisVR/BasisExamples",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "🧪"
+}

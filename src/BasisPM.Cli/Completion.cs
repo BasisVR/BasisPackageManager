@@ -142,6 +142,7 @@ internal sealed partial class ConsoleApplication
                 ArgKind.ServerConfigKey => _server.LoadConfig(root).Select(f => f.Name),
                 ArgKind.ServerContent => _server.ListContent(root).Select(f => f.Name),
                 ArgKind.UnityVersion => UnityVersionCandidates(root),
+                ArgKind.Preset => PresetCandidates(root),
                 _ => Enumerable.Empty<string>(),
             };
         }
@@ -176,6 +177,15 @@ internal sealed partial class ConsoleApplication
         var unity = detection.ResolvedPath;
         var manifest = Wait(_projects.LoadAsync(unity)).Manifest;
         return manifest.Dependencies.Keys.Concat(_projects.ListEmbeddedPackages(unity).Select(p => p.Id)).Concat(_mounts.ListMounts(unity).Select(m => m.PackageId));
+    }
+
+    private static IEnumerable<string> PresetCandidates(string root)
+    {
+        var unity = UnityFolderOf(root);
+        var listed = BpmStore.Exists(unity) ? BpmStore.ReadManifest(unity).Presets ?? new List<string>() : new List<string>();
+        var folder = Path.Combine(unity, BpmService.PresetsFolderName);
+        var files = Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*.json").Select(Path.GetFileNameWithoutExtension).OfType<string>() : Enumerable.Empty<string>();
+        return listed.Concat(files).Append(BpmService.BasisLabsPreset);
     }
 
     private IEnumerable<string> BasisBranchCandidates(string root, bool shell)

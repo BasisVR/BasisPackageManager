@@ -788,7 +788,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// Packages/manifest.json is added or removed. Turning one off leaves its files in the checkout. Returns the first error, or null.</summary>
     private async Task<string?> SetCheckoutPackageAsync(BasisInstall target, string id, bool enabled)
     {
-        var bpm = new BpmService(_gitService);
+        var bpm = new BpmService(_gitService) { PackageLists = RegistryPackageListsAsync };
         var path = target.UnityProjectPath;
         var catalog = _catalog;
         void Progress(string line) => Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(line, StatusKind.Info, target.DisplayName));
@@ -2145,6 +2145,8 @@ public sealed partial class PackagesViewModel : ObservableObject
         await AddPackageListAsync(packageList, target);
     }
 
+    private async Task<IReadOnlyList<PackageList>?> RegistryPackageListsAsync(CancellationToken ct) => await _packageListService.TryLoadAsync(_officialCatalogUrl, ct);
+
     /// <summary>Reads a local package-list file (as saved by "Save to file") and installs its packages into a chosen project.</summary>
     private async Task InstallPackageListFromFileAsync()
     {
@@ -2174,12 +2176,15 @@ public sealed partial class PackagesViewModel : ObservableObject
         if (target is null) return;
 
         _shell.SetActiveInstall(target);
-        await AddPackageListAsync(packageList, target);
+        await AddPackageListAsync(packageList, target, path);
     }
 
-    /// <summary>Adds every package in a package list to the target project's manifest (used by the package-list deep link).</summary>
-    public Task AddPackageListAsync(PackageList packageList, BasisInstall target) =>
-        ProjectWorkAsync(target, L.Tr("packages.status.addingPackageList", packageList.Name), () => AddPackageListNowAsync(packageList, target));
+    /// <summary>Adds every package in a package list to the target project's manifest (used by the package-list deep link). A project with a
+    /// bpm-manifest.json takes the list as a preset instead, through Project files, so it keeps following the list.</summary>
+    public Task AddPackageListAsync(PackageList packageList, BasisInstall target, string? file = null) =>
+        File.Exists(BpmStore.ManifestPath(target.UnityProjectPath))
+            ? ShowProjectFilesAsync(target, model => model.AddPresetAsync(file ?? packageList.Id))
+            : ProjectWorkAsync(target, L.Tr("packages.status.addingPackageList", packageList.Name), () => AddPackageListNowAsync(packageList, target));
 
     private async Task AddPackageListNowAsync(PackageList packageList, BasisInstall target)
     {

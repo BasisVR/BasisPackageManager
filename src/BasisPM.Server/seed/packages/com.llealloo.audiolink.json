@@ -1,0 +1,21 @@
+{
+  "id": "com.llealloo.audiolink",
+  "name": "AudioLink",
+  "description": "Audio reactive prefabs and shaders, by llealloo. This is the copy Basis AudioLink Integration is built against.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Audio",
+  "tags": [
+    "audiolink",
+    "audio",
+    "reactive",
+    "shaders"
+  ],
+  "gitUrl": "https://github.com/BasisVR/audiolink.git",
+  "repoUrl": "https://github.com/BasisVR/audiolink",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "3.1.2",
+  "icon": "🔊"
+}

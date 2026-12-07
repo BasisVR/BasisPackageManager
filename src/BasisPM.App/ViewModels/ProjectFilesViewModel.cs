@@ -31,11 +31,12 @@ public sealed class ProjectFilesViewModel : ObservableObject
     private string _treeUrl = "";
     private PendingPin? _pending;
 
-    public ProjectFilesViewModel(string projectPath, string projectName, GitService git, Func<Catalog?> catalog, Func<Action<string>, Task<string?>> restoreClones, Func<Task> changed)
+    public ProjectFilesViewModel(string projectPath, string projectName, GitService git, Func<Catalog?> catalog, Func<Action<string>, Task<string?>> restoreClones, Func<Task> changed,
+        Func<CancellationToken, Task<IReadOnlyList<PackageList>?>>? packageLists = null)
     {
         ProjectPath = projectPath;
         ProjectName = projectName;
-        _bpm = new BpmService(git);
+        _bpm = new BpmService(git) { PackageLists = packageLists };
         _catalog = catalog;
         _restoreClones = restoreClones;
         _changed = changed;
@@ -57,6 +58,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
     public string BasisDevText => L.Tr("bpm.basisdev", _basisDevRoot);
     public ObservableCollection<BpmCheckoutItem> Checkouts { get; } = new();
     public ObservableCollection<BpmPackageItem> Packages { get; } = new();
+    public ObservableCollection<BpmPresetItem> Presets { get; } = new();
     public ObservableCollection<BpmMessageItem> Messages { get; } = new();
     public ObservableCollection<BpmTemplateChange> PlanChanges { get; } = new();
 
@@ -78,6 +80,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
     public bool CanAct => !_isBusy && _hasManifest && _pending is null;
     public bool HasCheckouts => Checkouts.Count > 0;
     public bool HasPackages => Packages.Count > 0;
+    public bool HasPresets => Presets.Count > 0;
     public bool HasMessages => Messages.Count > 0;
     public bool HasPlan => _pending is not null;
     public string PlanHeading => _pending is null ? "" : L.Tr("bpm.plan.heading", _pending.Checkout, BpmService.Short(_pending.To));
@@ -161,6 +164,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
         }
         Checkouts.Clear();
         Packages.Clear();
+        Presets.Clear();
         if (_hasManifest)
         {
             var report = await Task.Run(() => _bpm.StatusAsync(ProjectPath));
@@ -175,6 +179,21 @@ public sealed class ProjectFilesViewModel : ObservableObject
             foreach (var id in ids)
                 Packages.Add(new BpmPackageItem(this, id, manifest.Packages.GetValueOrDefault(id), locked.Packages.GetValueOrDefault(id), mounts.GetValueOrDefault(id), overrides.GetValueOrDefault(id)));
             ReplaceMessages(report.Issues.Select(i => new BpmMessageItem(i.Level, i.Message)), keepRun: true);
+            IReadOnlyList<BpmPreset> presets;
+            try
+            {
+                presets = await Task.Run(() => _bpm.ListPresetsAsync(ProjectPath));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticLog.Write($"Listing the presets of {ProjectName}", ex);
+                presets = Array.Empty<BpmPreset>();
+            }
+            var unlisted = (manifest.Presets ?? new List<string>()).Where(p => presets.All(found => BpmService.FindPresetEntry(ProjectPath, manifest, found.Reference) != p.Trim()));
+            foreach (var preset in presets)
+                Presets.Add(new BpmPresetItem(this, preset.Reference, preset.Name, preset.List.Description, preset.List.Packages.Count, BpmService.FindPresetEntry(ProjectPath, manifest, preset.Reference)));
+            foreach (var reference in unlisted)
+                Presets.Add(new BpmPresetItem(this, reference, reference, "", null, reference.Trim()));
         }
         _isLoaded = true;
         RaiseState();
@@ -312,6 +331,21 @@ public sealed class ProjectFilesViewModel : ObservableObject
         log(await _bpm.MountAsync(ProjectPath));
     });
 
+    /// <summary>Adds the preset <paramref name="reference"/> (an id or a .json file) to bpm-manifest.json, then locks, restores and mounts.</summary>
+    public Task AddPresetAsync(string reference) => RunAsync(L.Tr("bpm.status.addingPreset", reference), async log =>
+    {
+        var added = await Task.Run(() => _bpm.AddPresetAsync(ProjectPath, reference));
+        log(added);
+        if (added.Ok) await RelockAsync(log, true);
+    });
+
+    internal Task RemovePresetAsync(BpmPresetItem item) => RunAsync(L.Tr("bpm.status.removingPreset", item.Name), async log =>
+    {
+        var removed = BpmService.RemovePreset(ProjectPath, item.Entry ?? item.Reference);
+        log(removed);
+        if (removed.Ok) await RelockAsync(log, false);
+    });
+
     internal Task SetEnabledAsync(BpmPackageItem item, bool enabled) => RunAsync(L.Tr("bpm.status.locking"), async log =>
     {
         BpmService.SetEnabled(ProjectPath, item.Id, enabled);
@@ -409,11 +443,12 @@ public sealed class ProjectFilesViewModel : ObservableObject
 
     private void RaiseState()
     {
-        foreach (var name in new[] { nameof(HasManifest), nameof(ShowSetup), nameof(ShowProject), nameof(CanAct), nameof(HasCheckouts), nameof(HasPackages), nameof(HasMessages), nameof(HasPlan), nameof(PlanHeading), nameof(BasisDevText), nameof(CanContribute), nameof(CanAddTreeFolder) })
+        foreach (var name in new[] { nameof(HasManifest), nameof(ShowSetup), nameof(ShowProject), nameof(CanAct), nameof(HasCheckouts), nameof(HasPackages), nameof(HasPresets), nameof(HasMessages), nameof(HasPlan), nameof(PlanHeading), nameof(BasisDevText), nameof(CanContribute), nameof(CanAddTreeFolder) })
             OnPropertyChanged(name);
         foreach (var command in new[] { RefreshCommand, LockCommand, RestoreCommand, MountCommand, SetupCommand, ApplyPlanCommand, CancelPlanCommand, OpenBasisDevCommand, AddTreeCommand }) command.Raise();
         foreach (var checkout in Checkouts) checkout.Raise();
         foreach (var package in Packages) package.Raise();
+        foreach (var preset in Presets) preset.Raise();
     }
 
     private sealed record PendingPin(string Checkout, string? Before, string? BeforeBranch, string To, BpmTemplatePlan Plan);
@@ -475,7 +510,7 @@ public sealed class BpmPackageItem : ObservableObject
         _locked = locked;
         _mount = mount;
         OverridePath = overridePath;
-        ToggleCommand = new RelayCommand(() => _owner.SetEnabledAsync(this, !IsEnabled), () => _owner.CanAct && _listed is not null);
+        ToggleCommand = new RelayCommand(() => _owner.SetEnabledAsync(this, !IsEnabled), () => _owner.CanAct && CanToggle);
         EmbedCommand = new RelayCommand(() => _owner.EmbedAsync(this), () => _owner.CanAct && CanEmbed);
         ClearOverrideCommand = new RelayCommand(() => _owner.SetOverrideAsync(this, null), () => _owner.CanAct && HasOverride);
     }
@@ -484,10 +519,14 @@ public sealed class BpmPackageItem : ObservableObject
     public string? OverridePath { get; }
     public bool HasOverride => OverridePath is not null;
     public bool IsListed => _listed is not null;
+    public bool CanToggle => _listed is not null || _locked?.Preset is not null;
     public bool IsEnabled => _listed?.IsEnabled ?? true;
     public string ToggleText => L.Tr(IsEnabled ? "bpm.package.turnOff" : "bpm.package.turnOn");
     public bool IsLocalOnly => _listed is null && _locked is null && HasOverride;
-    public string Requested => _listed?.Version ?? (IsLocalOnly ? L.Tr("bpm.package.localOnly") : L.Tr("bpm.package.dependency", _locked?.Depth ?? 1));
+    public string Requested => _listed is { Version.Length: > 0 } ? _listed.Version
+        : _listed is not null ? L.Tr("bpm.package.presetOff")
+        : _locked?.Preset is { } preset ? L.Tr("bpm.package.fromPreset", preset, _locked.Requested ?? _locked.Version)
+        : IsLocalOnly ? L.Tr("bpm.package.localOnly") : L.Tr("bpm.package.dependency", _locked?.Depth ?? 1);
     public string LockedText => IsLocalOnly ? "" : _locked is null ? L.Tr(IsEnabled ? "bpm.package.notLocked" : "bpm.package.off") : _locked.PackageVersion is { } v ? L.Tr("bpm.package.lockedVersion", v) : "";
     public string MountText => HasOverride ? L.Tr("bpm.package.override", OverridePath!) : _mount is null ? "" : _mount.Line ?? L.Tr("bpm.package.embedded");
     public bool HasCopiedFrom => !string.IsNullOrWhiteSpace(_listed?.CopiedFrom);
@@ -509,6 +548,39 @@ public sealed class BpmPackageItem : ObservableObject
     }
 
     public bool CanSetOverrideNow => _owner.CanAct && CanOverride;
+}
+
+public sealed class BpmPresetItem : ObservableObject
+{
+    private readonly ProjectFilesViewModel _owner;
+
+    public BpmPresetItem(ProjectFilesViewModel owner, string reference, string name, string? description, int? packages, string? entry)
+    {
+        _owner = owner;
+        Reference = reference;
+        Name = name;
+        Description = description ?? "";
+        PackagesText = packages is { } count ? L.Tr("bpm.preset.packages", count) : "";
+        Entry = entry;
+        AddCommand = new RelayCommand(() => _owner.AddPresetAsync(Reference), () => _owner.CanAct && !InUse);
+        RemoveCommand = new RelayCommand(() => _owner.RemovePresetAsync(this), () => _owner.CanAct && InUse);
+    }
+
+    public string Reference { get; }
+    public string Name { get; }
+    public string Description { get; }
+    public bool HasDescription => Description.Length > 0;
+    public string PackagesText { get; }
+    public string? Entry { get; }
+    public bool InUse => Entry is not null;
+    public RelayCommand AddCommand { get; }
+    public RelayCommand RemoveCommand { get; }
+
+    public void Raise()
+    {
+        AddCommand.Raise();
+        RemoveCommand.Raise();
+    }
 }
 
 public sealed record BpmMessageItem(BpmIssueLevel Level, string Text, bool FromRun = false, bool Done = false)

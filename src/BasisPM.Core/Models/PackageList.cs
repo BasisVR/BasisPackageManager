@@ -25,6 +25,9 @@ public sealed class PackageList
     [JsonPropertyName("tags")] public List<string> Tags { get; set; } = new();
     [JsonPropertyName("updated")] public string? Updated { get; set; }
 
+    // A preset is a list meant to be kept in a project's bpm-manifest.json "presets", so it follows the list instead of copying it once.
+    [JsonPropertyName("preset"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Preset { get; set; }
+
     [JsonPropertyName("packages")] public List<PackageListEntry> Packages { get; set; } = new();
 }
 
@@ -33,5 +36,5 @@ public sealed class PackageListEntry
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("name")] public string? Name { get; set; }
     [JsonPropertyName("gitUrl")] public string? GitUrl { get; set; }   // UPM git URL (community packages)
-    [JsonPropertyName("version")] public string? Version { get; set; } // version range (registry/Unity packages)
+    [JsonPropertyName("version")] public string? Version { get; set; } // version range (registry/Unity packages), or any BPM version in a preset
 }

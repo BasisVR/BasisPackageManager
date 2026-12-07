@@ -102,9 +102,13 @@ public static class SeedValidator
         {
             try
             {
-                using var document = JsonDocument.Parse(File.ReadAllText(lists));
+                var text = File.ReadAllText(lists);
+                using var document = JsonDocument.Parse(text);
                 if (document.RootElement.ValueKind != JsonValueKind.Array)
                     result.Issues.Add(new SeedIssue("seed/packagelists.json", null, true, "has to hold a JSON array of package lists."));
+                else
+                    foreach (var list in JsonSerializer.Deserialize<List<PackageList>>(text, ReadOptions) ?? new List<PackageList>())
+                        if (list is not null) result.Issues.AddRange(CheckPackageList(list, "seed/packagelists.json"));
             }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
@@ -112,6 +116,24 @@ public static class SeedValidator
             }
         }
         return result;
+    }
+
+    /// <summary>Checks one published package list. Its packages have to work for anyone who installs it, so a file: folder, which only
+    /// exists on the machine the list was made on, is an error.</summary>
+    public static IEnumerable<SeedIssue> CheckPackageList(PackageList list, string file)
+    {
+        var name = string.IsNullOrWhiteSpace(list.Id) ? null : list.Id.Trim();
+        if (name is null) yield return new SeedIssue(file, null, true, "a package list has no id.");
+        else if (!BpmService.IsPresetId(name)) yield return new SeedIssue(file, name, true, "id may only hold letters, digits, '-', '_' and '.'.");
+        foreach (var entry in list.Packages ?? new List<PackageListEntry>())
+        {
+            if (entry is null) continue;
+            foreach (var value in new[] { entry.Version, entry.GitUrl })
+            {
+                if (value is not null && value.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
+                    yield return new SeedIssue(file, name, true, $"{entry.Id} is the local folder {value.Trim()}, which only exists on the machine the list was made on. Publish the package to a git repository and use its URL.");
+            }
+        }
     }
 
     public static IEnumerable<SeedIssue> CheckEntry(RegistryPackage p, string file, string? iconsFolder)

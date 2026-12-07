@@ -7907,6 +7907,62 @@
       "value": "Requerido por otro paquete (profundidad {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Preajustes"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "Un preajuste agrega un conjunto de paquetes, como la app Basis Labs, y el proyecto lo sigue. Un paquete que aparece en bpm-manifest.json tiene prioridad sobre el del preajuste."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "No se encontraron preajustes. Pon un archivo de preajuste en la carpeta bpm-presets del proyecto para usarlo aquí."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Agregar"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Quitar"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Agrega este preajuste a bpm-manifest.json y después bloquea, restaura y monta sus paquetes."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Quita este preajuste de bpm-manifest.json y desmonta los paquetes que solo él trajo."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "En uso"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json incluye este preajuste, así que sus paquetes se bloquean y se montan."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} paquetes"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Agregando el preajuste {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Quitando el preajuste {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "Del preajuste {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Desactivado aquí; un preajuste lo incluye"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "todavía sin bloquear"
     },

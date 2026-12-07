@@ -10,10 +10,12 @@ public sealed class BpmManifest
     public int Format { get; set; } = CurrentFormat;
     public BpmSettings? Settings { get; set; }
     public Dictionary<string, BpmCheckout>? Checkouts { get; set; }
+    /// <summary>Preset files or ids whose packages are locked as if this manifest listed them. A package listed here wins over every preset.</summary>
+    public List<string>? Presets { get; set; }
     public Dictionary<string, BpmManifestPackage> Packages { get; set; } = new();
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 
-    [JsonIgnore] public bool IsEmpty => Packages.Count == 0 && Checkouts is not { Count: > 0 } && Settings is null && Extra is not { Count: > 0 };
+    [JsonIgnore] public bool IsEmpty => Packages.Count == 0 && Checkouts is not { Count: > 0 } && Presets is not { Count: > 0 } && Settings is null && Extra is not { Count: > 0 };
 }
 
 public sealed class BpmSettings
@@ -51,7 +53,9 @@ public sealed class BpmCheckout
 
 public sealed class BpmManifestPackage
 {
-    public string Version { get; set; } = "";
+    /// <summary>Empty for an entry that only turns a preset's package on or off, so the preset keeps choosing the version.</summary>
+    [JsonIgnore] public string Version { get; set; } = "";
+    [JsonInclude, JsonPropertyName("version")] private string? VersionText { get => Version.Length == 0 ? null : Version; set => Version = value ?? ""; }
     public string? Enabled { get; set; }
     public string? CopiedFrom { get; set; }
     public string? ForkOf { get; set; }
@@ -93,6 +97,8 @@ public sealed class BpmLockPackage
     public string? ForkOf { get; set; }
     public string? Folder { get; set; }
     public int Depth { get; set; }
+    /// <summary>The preset in bpm-manifest.json that brought this package in, when the manifest doesn't list it itself.</summary>
+    public string? Preset { get; set; }
     public Dictionary<string, string>? Dependencies { get; set; }
     [JsonExtensionData] public Dictionary<string, JsonElement>? Extra { get; set; }
 }

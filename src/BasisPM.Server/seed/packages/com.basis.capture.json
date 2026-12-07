@@ -1,0 +1,21 @@
+{
+  "id": "com.basis.capture",
+  "name": "Basis Scene Capture",
+  "description": "Records everything needed to rebuild a Basis scene in Blender: every avatar's bones, blend shapes, eyes and jiggle each frame, the world and props with geometry, materials and textures, lights, cameras and microphone audio. Server admins can collect each player's own full-fidelity local capture of the same take and splice it in. Includes a Blender 4.2+ importer in Blender~/basis_capture.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Developer Tools",
+  "tags": [
+    "capture",
+    "recording",
+    "blender",
+    "animation"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisSceneCapture.git",
+  "repoUrl": "https://github.com/BasisVR/BasisSceneCapture",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.1.0",
+  "icon": "🎬"
+}

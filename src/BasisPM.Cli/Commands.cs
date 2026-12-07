@@ -373,8 +373,9 @@ internal sealed partial class ConsoleApplication
             Summary = "Add every package in a package list or .json file",
             Usage = new[] { "install-package-list <list-id|file.json> [--yes]" }, Args = new[] { ArgKind.PackageList }, Run = InstallPackageListAsync,
             Details = "Registry packages are added from the registry's own repository, whatever URL the list gives. A listed package that isn't in the registry is cloned, "
-                + "checked for risky code and shown to you before Unity can load it.",
+                + "checked for risky code and shown to you before Unity can load it. In a project with a bpm-manifest.json the list is added as a preset instead, the same as add-preset.",
             Options = new[] { new CliOption("--yes", "Install packages that need review without asking", Short: "-y") },
+            SeeAlso = new[] { "add-preset", "list-package-lists" },
         },
         new()
         {

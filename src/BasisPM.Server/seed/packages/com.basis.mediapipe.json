@@ -1,0 +1,25 @@
+{
+  "id": "com.basis.mediapipe",
+  "name": "Basis MediaPipe Tracking",
+  "description": "Webcam-driven head/neck/hand/finger/body, eye and face tracking that feeds the avatar as fake VR trackers, finger data, gaze and blendshapes. Backed by the MediaPipe Unity Plugin (homuler). Inert until that plugin is installed.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Tracking",
+  "tags": [
+    "mediapipe",
+    "webcam",
+    "hand tracking",
+    "face tracking"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisMediaPipe.git",
+  "repoUrl": "https://github.com/BasisVR/BasisMediaPipe",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "🖐️",
+  "dependencies": {
+    "com.github.homuler.mediapipe": "0.16.3",
+    "dev.hai-vr.basis.comms": "0.0.1"
+  }
+}

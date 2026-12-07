@@ -1,0 +1,21 @@
+{
+  "id": "com.basis.provider.servers",
+  "name": "Basis Servers Panel",
+  "description": "Optional Servers menu panel for Basis: the server directory, connect, and host UI built on top of the framework's BasisConnectionService. Remove this package to ship a Basis application with no Servers panel; headless --connection= launching keeps working without it.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "UI",
+  "tags": [
+    "servers",
+    "menu",
+    "browser",
+    "networking"
+  ],
+  "gitUrl": "https://github.com/BasisVR/BasisServersPanel.git",
+  "repoUrl": "https://github.com/BasisVR/BasisServersPanel",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "🌐"
+}

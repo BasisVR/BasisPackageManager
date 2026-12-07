@@ -7907,6 +7907,62 @@
       "value": "Nodig voor een ander pakket (diepte {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "Presets"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "Een preset voegt een set pakketten toe, zoals de app Basis Labs, en het project blijft die volgen. Een pakket in bpm-manifest.json gaat voor op dat van een preset."
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "Geen presets gevonden. Zet een presetbestand in de map bpm-presets van het project om het hier te gebruiken."
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "Toevoegen"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "Verwijderen"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "Voegt deze preset toe aan bpm-manifest.json en vergrendelt, herstelt en koppelt daarna de pakketten."
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "Haalt deze preset uit bpm-manifest.json en ontkoppelt de pakketten die alleen deze preset meebracht."
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "In gebruik"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json noemt deze preset, dus de pakketten worden vergrendeld en gekoppeld."
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} pakketten"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "Preset {0} toevoegen…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "Preset {0} verwijderen…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "Uit preset {0}: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "Hier uitgeschakeld; een preset noemt het"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "nog niet vastgelegd"
     },

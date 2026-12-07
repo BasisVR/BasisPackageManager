@@ -9,7 +9,10 @@ public sealed record BpmIssue(BpmIssueLevel Level, string Subject, string Messag
 
 public sealed record BpmCheckoutState(string Name, BpmHeld Held, string Folder, bool Exists, string? Head, string? Branch, string? Locked, int Changes);
 
-public sealed record BpmMountLine(string Id, string? Line, string Source, bool Override);
+public sealed record BpmMountLine(string Id, string? Line, string Source, bool Override)
+{
+    public string? Preset { get; init; }
+}
 
 public sealed record BpmReport(string ProjectPath, string BasisDevRoot, IReadOnlyList<BpmCheckoutState> Checkouts, IReadOnlyList<BpmMountLine> Mounts, IReadOnlyList<BpmIssue> Issues)
 {
@@ -42,7 +45,7 @@ public sealed record BpmTemplatePlan(string Checkout, string From, string To, IR
     public bool IsEmpty => Changes.Count == 0;
 }
 
-public sealed class BpmService
+public sealed partial class BpmService
 {
     public const string DefaultCheckoutName = "Basis";
     public const string BasisUrl = BasisInstallService.BasisRepoUrl;
@@ -90,12 +93,15 @@ public sealed class BpmService
             if (index is not null) indexes[name] = index;
         }
         issues.AddRange(SharedBranchIssues(manifest));
+        var expansion = await ExpandPresetsAsync(projectPath, manifest, locked, true, ct).ConfigureAwait(false);
+        var presetPackages = expansion.Packages;
+        issues.AddRange(expansion.Issues);
 
         var defaultCheckout = DefaultCheckout(manifest);
         if (defaultCheckout is not null && indexes.GetValueOrDefault(defaultCheckout) is { } defaultIndex)
         {
             var lines = ReadManifestLines(projectPath);
-            foreach (var info in defaultIndex.Values.Where(i => i.GitSource is not null && !manifest.Packages.ContainsKey(i.Id)).OrderBy(i => i.Id, StringComparer.Ordinal))
+            foreach (var info in defaultIndex.Values.Where(i => i.GitSource is not null && !manifest.Packages.ContainsKey(i.Id) && !presetPackages.ContainsKey(i.Id)).OrderBy(i => i.Id, StringComparer.Ordinal))
             {
                 if (lines.GetValueOrDefault(info.Id) is not { } line || !string.Equals(line.Trim(), info.GitSource, StringComparison.Ordinal))
                 {
@@ -109,8 +115,10 @@ public sealed class BpmService
         foreach (var (id, package) in manifest.Packages)
         {
             if (!BasisDevStore.IsValidId(id)) { issues.Add(new(BpmIssueLevel.Error, id, $"\"{id}\" isn't a valid package name.")); continue; }
+            if (package.IsEnabled && string.IsNullOrWhiteSpace(package.Version) && presetPackages.ContainsKey(id)) continue;
             if (package.IsEnabled) queue.Enqueue((id, package.Version, package.NeededBy is { Count: > 0 } ? 1 : 0, package.NeededBy is { Count: > 0 } needers ? needers[0] : null));
         }
+        foreach (var package in presetPackages.Values.OrderBy(p => p.Id, StringComparer.Ordinal)) queue.Enqueue((package.Id, package.Version, 0, null));
         var disabled = manifest.Packages.Where(p => !p.Value.IsEnabled).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var embedded = IndexFromDisk(projectPath, "Packages").Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -124,10 +132,12 @@ public sealed class BpmService
                 continue;
             }
             var listed = manifest.Packages.GetValueOrDefault(id);
+            var preset = presetPackages.GetValueOrDefault(id);
             var (entry, info, problem) = await ResolvePackageAsync(projectPath, id, version, listed, previous.Packages.GetValueOrDefault(id), indexes, catalog, refresh, ct).ConfigureAwait(false);
-            if (problem is not null) issues.Add(neededBy is null ? problem : problem with { Message = problem.Message + $" ({neededBy} needs it)" });
+            if (problem is not null) issues.Add(neededBy is null ? preset is null ? problem : problem with { Message = problem.Message + $" (preset {preset.Preset} lists it)" } : problem with { Message = problem.Message + $" ({neededBy} needs it)" });
             if (entry is null) continue;
             entry.Depth = depth;
+            entry.Preset = preset?.Preset;
             locked.Packages[id] = entry;
             if (info is null) continue;
             var fromDefault = defaultCheckout is null ? null : indexes.GetValueOrDefault(defaultCheckout);
@@ -138,7 +148,7 @@ public sealed class BpmService
             if (allNeeds.Count > 0) entry.Dependencies = allNeeds.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
             foreach (var (need, range) in allNeeds)
             {
-                if (locked.Packages.ContainsKey(need) || embedded.Contains(need) || manifest.Packages.ContainsKey(need) && !disabled.Contains(need)) continue;
+                if (locked.Packages.ContainsKey(need) || embedded.Contains(need) || manifest.Packages.ContainsKey(need) && !disabled.Contains(need) || presetPackages.ContainsKey(need)) continue;
                 if (disabled.Contains(need)) { issues.Add(new(BpmIssueLevel.Warning, need, $"{id} needs {need}, which {BpmStore.ManifestFileName} turns off.")); continue; }
                 if (info.GitNeeds.TryGetValue(need, out var gitUrl)) queue.Enqueue((need, gitUrl, depth + 1, id));
                 else if (defaultCheckout is not null && indexes.GetValueOrDefault(defaultCheckout)?.ContainsKey(need) == true) queue.Enqueue((need, "checkout:" + defaultCheckout, depth + 1, id));
@@ -146,7 +156,8 @@ public sealed class BpmService
             }
         }
 
-        var summary = $"Locked {locked.Packages.Count} package(s) from {locked.Checkouts.Count} checkout(s) in {BpmStore.LockFileName}.";
+        var fromPresets = locked.Packages.Values.Count(p => p.Preset is not null);
+        var summary = $"Locked {locked.Packages.Count} package(s) from {locked.Checkouts.Count} checkout(s) in {BpmStore.LockFileName}." + (fromPresets > 0 ? $" {fromPresets} came from preset(s) {string.Join(", ", expansion.Presets.Select(p => p.Reference))}." : "");
         try { BpmStore.Save(projectPath, manifest, locked); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { issues.Add(new(BpmIssueLevel.Error, BpmStore.LockFileName, ex.Message)); }
         done.Add(summary);
@@ -571,7 +582,7 @@ public sealed class BpmService
             {
                 var full = Path.GetFullPath(Path.Combine(projectPath, overridePath));
                 if (!File.Exists(Path.Combine(full, "package.json"))) issues?.Add(new(BpmIssueLevel.Error, id, $"The local override for {id} points at {full}, which has no package.json."));
-                result.Add(new(id, BasisDevStore.ManifestLine(projectPath, full), "override " + overridePath, true));
+                result.Add(new(id, BasisDevStore.ManifestLine(projectPath, full), "override " + overridePath, true) { Preset = package.Preset });
                 continue;
             }
             var version = BpmVersion.Parse(package.Version);
@@ -584,17 +595,17 @@ public sealed class BpmService
                         continue;
                     }
                     var folder = Path.Combine(CheckoutFolder(projectPath, version.Value, checkout), package.Folder.Replace('/', Path.DirectorySeparatorChar));
-                    result.Add(new(id, BasisDevStore.ManifestLine(projectPath, folder), version.Value, false));
+                    result.Add(new(id, BasisDevStore.ManifestLine(projectPath, folder), version.Value, false) { Preset = package.Preset });
                     break;
                 case BpmVersionKind.Git:
                     var clone = BasisDevStore.CloneFolder(projectPath, id);
                     var packageRoot = string.IsNullOrEmpty(version.SubPath) ? clone : Path.Combine(clone, version.SubPath.Replace('/', Path.DirectorySeparatorChar));
-                    result.Add(new(id, BasisDevStore.ManifestLine(projectPath, packageRoot), "clone", false));
+                    result.Add(new(id, BasisDevStore.ManifestLine(projectPath, packageRoot), "clone", false) { Preset = package.Preset });
                     break;
                 case BpmVersionKind.File:
                     var target = Path.GetFullPath(Path.Combine(projectPath, version.Value));
                     var embedded = BasisDevStore.SamePath(Path.GetDirectoryName(target), packagesFolder);
-                    result.Add(new(id, embedded ? null : BasisDevStore.ManifestLine(projectPath, target), embedded ? "embedded" : "file", false));
+                    result.Add(new(id, embedded ? null : BasisDevStore.ManifestLine(projectPath, target), embedded ? "embedded" : "file", false) { Preset = package.Preset });
                     break;
             }
         }
@@ -637,12 +648,28 @@ public sealed class BpmService
         });
     }
 
+    /// <summary>Turns a listed package on or off. A package a preset brings in is turned off with an entry that has no version, so the
+    /// preset keeps choosing it, and turning it back on removes that entry again.</summary>
     public static void SetEnabled(string projectPath, string id, bool enabled)
     {
-        BpmStore.Update(projectPath, (manifest, _) =>
+        BpmStore.Update(projectPath, (manifest, locked) =>
         {
-            var key = manifest.Packages.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase))
-                ?? throw new ArgumentException($"{id} isn't listed in {BpmStore.ManifestFileName}.");
+            var key = manifest.Packages.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase));
+            if (key is null)
+            {
+                var fromPreset = locked.Packages.FirstOrDefault(p => string.Equals(p.Key, id, StringComparison.OrdinalIgnoreCase) && p.Value.Preset is not null).Key
+                    ?? throw new ArgumentException($"{id} isn't listed in {BpmStore.ManifestFileName} or brought in by a preset.");
+                if (!enabled)
+                {
+                    manifest.Packages[fromPreset] = new BpmManifestPackage { Enabled = "no" };
+                }
+                return;
+            }
+            if (enabled && string.IsNullOrWhiteSpace(manifest.Packages[key].Version))
+            {
+                manifest.Packages.Remove(key);
+                return;
+            }
             manifest.Packages[key].Enabled = enabled ? "yes" : "no";
         });
     }
@@ -769,13 +796,26 @@ public sealed class BpmService
         catch (InvalidDataException ex) { return new BpmReport(projectPath, root, checkouts, Array.Empty<BpmMountLine>(), new[] { new BpmIssue(BpmIssueLevel.Error, BpmStore.ManifestFileName, ex.Message) }); }
 
         if (File.Exists(BpmStore.LegacyPath(projectPath))) issues.Add(new(BpmIssueLevel.Info, BpmStore.LegacyFileName, $"Packages/{BpmStore.LegacyFileName} is still the package list. The next change replaces it with {BpmStore.ManifestFileName} and {BpmStore.LockFileName}."));
-        foreach (var (id, package) in manifest.Packages.Where(p => p.Value.IsEnabled))
+        foreach (var (id, package) in manifest.Packages.Where(p => p.Value.IsEnabled && !string.IsNullOrWhiteSpace(p.Value.Version)))
         {
             if (!locked.Packages.TryGetValue(id, out var entry)) issues.Add(new(BpmIssueLevel.Warning, id, $"{id} is in {BpmStore.ManifestFileName} but not in {BpmStore.LockFileName}. Lock again."));
             else if (entry.Requested is { } requested && requested != package.Version) issues.Add(new(BpmIssueLevel.Warning, id, $"{id} asks for {package.Version}, but the lock was made from {requested}. Lock again."));
         }
         foreach (var id in manifest.Packages.Where(p => !p.Value.IsEnabled).Select(p => p.Key).Where(locked.Packages.ContainsKey))
             issues.Add(new(BpmIssueLevel.Warning, id, $"{id} is turned off but still locked. Lock again."));
+        if (manifest.Presets is { Count: > 0 } || locked.Packages.Values.Any(p => p.Preset is not null))
+        {
+            var expansion = await ExpandPresetsAsync(projectPath, manifest, locked, false, ct).ConfigureAwait(false);
+            issues.AddRange(expansion.Issues);
+            foreach (var package in expansion.Packages.Values)
+            {
+                if (!locked.Packages.TryGetValue(package.Id, out var entry)) issues.Add(new(BpmIssueLevel.Warning, package.Id, $"{package.Id} comes from preset {package.Preset} but isn't in {BpmStore.LockFileName}. Lock again."));
+                else if (entry.Requested is { } requested && requested != package.Version) issues.Add(new(BpmIssueLevel.Warning, package.Id, $"Preset {package.Preset} asks for {package.Id} {package.Version}, but the lock was made from {requested}. Lock again."));
+            }
+            var presets = (manifest.Presets ?? new List<string>()).Select(p => p.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (id, package) in locked.Packages.Where(p => p.Value.Preset is { } from && !presets.Contains(from)))
+                issues.Add(new(BpmIssueLevel.Warning, id, $"{id} was locked from preset {package.Preset}, which {BpmStore.ManifestFileName} doesn't use any more. Lock again."));
+        }
         foreach (var (id, package) in manifest.Packages.Where(p => !string.IsNullOrWhiteSpace(p.Value.CopiedFrom)))
             issues.Add(new(BpmIssueLevel.Info, id, $"{id} is your copy in {BpmVersion.Parse(package.Version).Value}, taken from {package.CopiedFrom}. Diff it against that commit to send changes back."));
         issues.AddRange(SharedBranchIssues(manifest));

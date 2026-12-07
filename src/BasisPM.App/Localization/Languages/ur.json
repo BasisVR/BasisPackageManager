@@ -7907,6 +7907,62 @@
       "value": "کسی دوسرے پیکج کو درکار (گہرائی {0})"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "پری سیٹ"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "پری سیٹ پیکجوں کا ایک مجموعہ شامل کرتا ہے، جیسے Basis Labs ایپ، اور پروجیکٹ اس کی پیروی کرتا رہتا ہے۔ bpm-manifest.json میں درج پیکج کو پری سیٹ والے پر ترجیح ملتی ہے۔"
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "کوئی پری سیٹ نہیں ملا۔ یہاں استعمال کرنے کے لیے پروجیکٹ کے bpm-presets فولڈر میں پری سیٹ فائل رکھیں۔"
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "شامل کریں"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "ہٹائیں"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "اس پری سیٹ کو bpm-manifest.json میں شامل کرتا ہے، پھر اس کے پیکج لاک، بحال اور ماؤنٹ کرتا ہے۔"
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "اس پری سیٹ کو bpm-manifest.json سے نکالتا ہے اور صرف اس کے لائے ہوئے پیکج ان ماؤنٹ کرتا ہے۔"
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "زیرِ استعمال"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json میں یہ پری سیٹ درج ہے، اس لیے اس کے پیکج لاک اور ماؤنٹ ہوتے ہیں۔"
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} پیکج"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "پری سیٹ {0} شامل کیا جا رہا ہے…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "پری سیٹ {0} ہٹایا جا رہا ہے…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "پری سیٹ {0} سے: {1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "یہاں بند؛ ایک پری سیٹ میں یہ درج ہے"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "ابھی لاک نہیں"
     },

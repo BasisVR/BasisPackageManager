@@ -7907,6 +7907,62 @@
       "value": "被其他包需要（深度 {0}）"
     },
     {
+      "key": "bpm.section.presets",
+      "value": "预设"
+    },
+    {
+      "key": "bpm.presets.intro",
+      "value": "预设会添加一组软件包（例如 Basis Labs 应用），项目会持续跟随它。bpm-manifest.json 中列出的软件包优先于预设中的。"
+    },
+    {
+      "key": "bpm.presets.none",
+      "value": "未找到预设。将预设文件放入项目的 bpm-presets 文件夹即可在此使用。"
+    },
+    {
+      "key": "bpm.button.addPreset",
+      "value": "添加"
+    },
+    {
+      "key": "bpm.button.removePreset",
+      "value": "移除"
+    },
+    {
+      "key": "bpm.tooltip.addPreset",
+      "value": "将此预设添加到 bpm-manifest.json，然后锁定、恢复并挂载其软件包。"
+    },
+    {
+      "key": "bpm.tooltip.removePreset",
+      "value": "从 bpm-manifest.json 中移除此预设，并卸载只由它带来的软件包。"
+    },
+    {
+      "key": "bpm.preset.inUse",
+      "value": "使用中"
+    },
+    {
+      "key": "bpm.tooltip.presetInUse",
+      "value": "bpm-manifest.json 列出了此预设，因此其软件包会被锁定并挂载。"
+    },
+    {
+      "key": "bpm.preset.packages",
+      "value": "{0} 个软件包"
+    },
+    {
+      "key": "bpm.status.addingPreset",
+      "value": "正在添加预设 {0}…"
+    },
+    {
+      "key": "bpm.status.removingPreset",
+      "value": "正在移除预设 {0}…"
+    },
+    {
+      "key": "bpm.package.fromPreset",
+      "value": "来自预设 {0}：{1}"
+    },
+    {
+      "key": "bpm.package.presetOff",
+      "value": "已在此关闭；预设中列有它"
+    },
+    {
       "key": "bpm.package.notLocked",
       "value": "尚未锁定"
     },

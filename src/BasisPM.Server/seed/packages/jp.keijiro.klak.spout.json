@@ -1,0 +1,20 @@
+{
+  "id": "jp.keijiro.klak.spout",
+  "name": "KlakSpout",
+  "description": "Cross-process texture sharing using Spout.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Dependencies",
+  "tags": [
+    "spout",
+    "video",
+    "windows"
+  ],
+  "gitUrl": "https://github.com/BasisVR/KlakSpout.git",
+  "repoUrl": "https://github.com/BasisVR/KlakSpout",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "Unlicense",
+  "version": "2.0.6",
+  "icon": "🔀"
+}

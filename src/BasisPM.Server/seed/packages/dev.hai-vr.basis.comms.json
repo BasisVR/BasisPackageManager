@@ -1,0 +1,22 @@
+{
+  "id": "dev.hai-vr.basis.comms",
+  "name": "HVR Basis Comms",
+  "description": "Avatar systems for Basis by Hai: OSC and face tracking input, Vixxy menu toggles and effects, and networked avatar parameters.",
+  "author": "BasisVR",
+  "authorUrl": "https://github.com/BasisVR",
+  "category": "Avatars",
+  "tags": [
+    "osc",
+    "face tracking",
+    "vixxy",
+    "avatar",
+    "hai"
+  ],
+  "gitUrl": "https://github.com/BasisVR/HVRBasisComms.git",
+  "repoUrl": "https://github.com/BasisVR/HVRBasisComms",
+  "unity": "6000.7",
+  "basisVersion": "developer",
+  "license": "MIT",
+  "version": "0.0.1",
+  "icon": "📨"
+}

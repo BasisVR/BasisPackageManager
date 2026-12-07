@@ -66,6 +66,11 @@ public static class BpmStore
             locked.Format = BpmLock.CurrentFormat;
             manifest.Packages = Sorted(manifest.Packages);
             if (manifest.Checkouts is { } checkouts) manifest.Checkouts = checkouts.Count == 0 ? null : Sorted(checkouts);
+            if (manifest.Presets is { } presets)
+            {
+                var kept = presets.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                manifest.Presets = kept.Count == 0 ? null : kept;
+            }
             locked.Packages = Sorted(locked.Packages);
             if (locked.Checkouts is { } lockedCheckouts) locked.Checkouts = lockedCheckouts.Count == 0 ? null : Sorted(lockedCheckouts);
             Write(ManifestPath(projectPath), manifest.IsEmpty ? null : manifest);
