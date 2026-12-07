@@ -1739,6 +1739,10 @@
       "value": "Intégrés"
     },
     {
+      "key": "packages.source.basislabs",
+      "value": "Basis Labs"
+    },
+    {
       "key": "packages.category.all",
       "value": "Toutes les catégories"
     },

@@ -1739,6 +1739,10 @@
       "value": "बिल्ट-इन"
     },
     {
+      "key": "packages.source.basislabs",
+      "value": "Basis Labs"
+    },
+    {
       "key": "packages.category.all",
       "value": "सभी श्रेणियाँ"
     },

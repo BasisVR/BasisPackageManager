@@ -154,6 +154,20 @@ static async Task GenerateStaticSiteAsync(string outDir, bool crawlVersions)
         if (builtInIds.Contains(p.Id)) p.Source = "built-in";
     Console.WriteLine($"  built-in (in developer manifest): {packages.Count(p => p.Source == "built-in")} of {packages.Count}");
 
+    // BasisVR packages a preset list brings in are Basis Labs, not part of Basis itself.
+    var presetIds = PackageListStore.LoadSeed(RegistrySite.PackageListsFile(seedDir))
+        .Where(l => l.Preset)
+        .SelectMany(l => l.Packages.Select(e => e.Id))
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    foreach (var p in packages)
+    {
+        if (presetIds.Contains(p.Id) && PackageStore.DeriveSource(p.RepoUrl, p.GitUrl) == "official")
+        {
+            p.Source = "basis-labs";
+        }
+    }
+    Console.WriteLine($"  basis-labs (BasisVR packages in a preset): {packages.Count(p => p.Source == "basis-labs")} of {packages.Count}");
+
     // Bake real stars / forks / last-updated from GitHub/GitLab into the static bundle.
     var stats = new RepoStatsService(Environment.GetEnvironmentVariable("GITHUB_TOKEN"));
     var crawler = new PackageVersionCrawler(new HttpPackageVersionSource(Environment.GetEnvironmentVariable("GITHUB_TOKEN"), git: new GitService()));

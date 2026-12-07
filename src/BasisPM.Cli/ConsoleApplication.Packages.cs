@@ -679,34 +679,71 @@ internal sealed partial class ConsoleApplication
         await LoadAdvisoriesAsync();
         await ReloadManifestAsync(install);
         int added = 0, present = 0, refused = 0;
-        var unlisted = new List<PackageListEntry>();
+        var latest = _catalogs.AllLatest(catalog).ToList();
+        var listedEntries = new List<CatalogPackageVersion>();
+        var unlisted = new List<(PackageListEntry Entry, string Url)>();
         foreach (var package in list.Packages)
         {
             if (string.IsNullOrWhiteSpace(package.Id)) continue;
             if (IsPresentInSource(install, shipped, package.Id) || shipped.IsIncluded(package.Id) || HasDependency(install, package.Id)) { present++; continue; }
-            var listed = _catalogs.AllLatest(catalog).FirstOrDefault(p => p.Name.Equals(package.Id, StringComparison.OrdinalIgnoreCase));
-            if (listed is null && !string.IsNullOrWhiteSpace(package.GitUrl))
+            if (latest.FirstOrDefault(p => p.Name.Equals(package.Id, StringComparison.OrdinalIgnoreCase)) is { } listed)
             {
-                if (!GitUrlPolicy.IsSafeDependencyUrl(package.GitUrl) || !BasisDevStore.IsValidId(package.Id))
-                {
-                    Out.Warning($"Skipped {package.Id}: unsupported git URL.");
-                    refused++;
-                }
-                else unlisted.Add(package);
+                listedEntries.Add(listed);
                 continue;
             }
-            AddCatalogDependencies(install, catalog, new[] { (package.Id, string.IsNullOrWhiteSpace(package.Version) ? "*" : package.Version!) }, shipped);
-            if (!HasDependency(install, package.Id) && !string.IsNullOrWhiteSpace(package.Version)) install.Manifest.Dependencies[package.Id] = package.Version.Trim();
-            if (HasDependency(install, package.Id)) added++;
+            // Not in the registry: a git URL in either field is cloned like a package added by URL.
+            var url = !string.IsNullOrWhiteSpace(package.GitUrl) ? package.GitUrl.Trim() : UpmGitUrl.Parse(package.Version) is not null ? package.Version!.Trim() : null;
+            if (url is null || !GitUrlPolicy.IsSafeDependencyUrl(url) || !BasisDevStore.IsValidId(package.Id))
+            {
+                Out.Warning($"Skipped {package.Id}: it isn't in the registry and has no git URL BPM will fetch.");
+                refused++;
+            }
+            else
+            {
+                unlisted.Add((package, url));
+            }
         }
-        await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, install.Manifest);
-        foreach (var package in unlisted)
+        // Every package installs the way install-package does: cloned into .basisdev/ and mounted,
+        // registry dependencies first. Nothing is written to Packages/manifest.json as a bare git URL.
+        var requestedEntries = listedEntries.DistinctBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase);
+        var ordered = InstallOrder.DependenciesFirst(requestedEntries.Values.ToList(), e => e.Name,
+            name => InstallOrder.DependencyIds(requestedEntries.GetValueOrDefault(name) ?? latest.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))));
+        foreach (var entry in ordered)
+        {
+            await ReloadManifestAsync(install);
+            if (HasDependency(install, entry.Name))
+            {
+                added++;   // installed earlier in this run as another package's dependency
+                BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                continue;
+            }
+            try
+            {
+                if (await InstallCatalogPackageAsync(install, catalog, entry, null, assumeYes, shipped))
+                {
+                    BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                    added++;
+                }
+            }
+            catch (DeclinedException)
+            {
+                Out.Warning($"Left {entry.DisplayName} uninstalled.");
+                refused++;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            {
+                DiagnosticLog.Write($"Installing {entry.Name} from package list {list.Id}", ex);
+                Out.Error($"{entry.DisplayName}: {ex.Message}");
+                refused++;
+            }
+        }
+        foreach (var (package, url) in unlisted)
         {
             var label = string.IsNullOrWhiteSpace(package.Name) ? package.Id : package.Name;
             try
             {
-                await RefuseAdvisedAsync(package.Id, package.GitUrl, label);
-                await CloneInstallAsync(install, package.Id, package.GitUrl!.Trim(), false, ReviewGate($"{label} from {list.Name} isn't in the Basis registry, so nobody has checked it for you.", null, false, assumeYes), reviewRequired: true);
+                await RefuseAdvisedAsync(package.Id, url, label);
+                await CloneInstallAsync(install, package.Id, url, false, ReviewGate($"{label} from {list.Name} isn't in the Basis registry, so nobody has checked it for you.", null, false, assumeYes), reviewRequired: true);
                 added++;
             }
             catch (DeclinedException)

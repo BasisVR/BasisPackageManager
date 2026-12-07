@@ -1739,6 +1739,10 @@
       "value": "內建"
     },
     {
+      "key": "packages.source.basislabs",
+      "value": "Basis Labs"
+    },
+    {
       "key": "packages.category.all",
       "value": "所有類別"
     },

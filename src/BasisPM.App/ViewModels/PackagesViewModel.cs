@@ -13,6 +13,7 @@ namespace BasisPM.App.ViewModels;
 public sealed partial class PackagesViewModel : ObservableObject
 {
     private const string BuiltInSource = "built-in";
+    private const string BasisLabsSource = "basis-labs";
     private readonly UserSettingsService _settingsService;
     private readonly CatalogService _catalogService;
     private readonly UnityProjectService _projectService;
@@ -716,6 +717,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         "official" => L.Tr("packages.source.official"),
         "community" => L.Tr("packages.source.community"),
         "built-in" or "builtin" => L.Tr("packages.source.builtin"),
+        BasisLabsSource => L.Tr("packages.source.basislabs"),
         _ => source.Trim(),
     };
 
@@ -732,12 +734,18 @@ public sealed partial class PackagesViewModel : ObservableObject
 
     private static bool IsBuiltInSource(string? source) => source?.Trim().ToLowerInvariant() is BuiltInSource or "builtin";
 
+    private static bool IsBasisLabsSource(string? source) => string.Equals(source?.Trim(), BasisLabsSource, StringComparison.OrdinalIgnoreCase);
+
     private bool IsBasisEmbedded(string id) =>
         (_embeddedPackages.TryGetValue(id, out var package) || _shadowedMounts.TryGetValue(id, out package))
         && (_basisEmbeddedFolders?.Contains(package.FolderName) ?? true);
 
+    // A Basis Labs package only counts as shipped when this project really embeds it: an older Basis that still
+    // carries it in its history must not hide it from the browser.
     private bool IsBuiltIn(string id, string? source) =>
-        !_checkoutPackages.ContainsKey(id) && (IsBasisEmbedded(id) || _basisDependencies.Contains(id) || IsBuiltInSource(source));
+        !_checkoutPackages.ContainsKey(id) && (IsBasisLabsSource(source)
+            ? _embeddedPackages.ContainsKey(id)
+            : IsBasisEmbedded(id) || _basisDependencies.Contains(id) || IsBuiltInSource(source));
 
     private bool IsIncluded(string id) =>
         !_checkoutPackages.ContainsKey(id) && (IsBasisEmbedded(id) || (_basisDependencies.Contains(id) && (_mounts.ContainsKey(id) || _install?.Manifest.Dependencies.ContainsKey(id) == true)));
@@ -2194,29 +2202,55 @@ public sealed partial class PackagesViewModel : ObservableObject
         {
             await ReloadManifestAsync(target);
             var skipped = 0;
-            var unlisted = new List<PackageListEntry>();
+            var listed = new List<CatalogPackageVersion>();
+            var unlisted = new List<(PackageListEntry Entry, string Url)>();
             foreach (var p in packageList.Packages)
             {
                 if (string.IsNullOrWhiteSpace(p.Id)) continue;
                 if (IsPackagePresentInSource(target, p.Id) || (ReferenceEquals(target, _install) && IsIncluded(p.Id))) continue; // already bundled or mounted in the project
-                var listed = CatalogEntryFor(p.Id);
-                if (listed is null && !string.IsNullOrWhiteSpace(p.GitUrl))
+                if (CatalogEntryFor(p.Id) is { } entry)
                 {
-                    if (!GitUrlPolicy.IsSafeDependencyUrl(p.GitUrl) || !BasisDevStore.IsValidId(p.Id)) skipped++;
-                    else unlisted.Add(p);
+                    listed.Add(entry);
                     continue;
                 }
-                if (listed is not null && RefuseAdvised(target, p.Id, listed.Url, listed.DisplayName)) { skipped++; continue; }
-                // Resolve the package + its registry dependencies from the catalog…
-                AddCatalogDependencies(target, new[] { (p.Id, string.IsNullOrWhiteSpace(p.Version) ? "*" : p.Version!) });
-                // …otherwise fall back to the declared version so Unity's registry can resolve it.
-                if (!target.Manifest.Dependencies.ContainsKey(p.Id) && !string.IsNullOrWhiteSpace(p.Version))
-                    target.Manifest.Dependencies[p.Id] = p.Version!.Trim();
-            }
-            await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
-            foreach (var p in unlisted)
-                if (!await InstallFromUrlNowAsync(target, p.Id, string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name, p.GitUrl!, InstallOrigin.PackageList, claimedName: p.Name))
+                // Not in the registry: a git URL in either field is cloned like a package added by URL.
+                var url = !string.IsNullOrWhiteSpace(p.GitUrl) ? p.GitUrl.Trim() : UpmGitUrl.Parse(p.Version) is not null ? p.Version!.Trim() : null;
+                if (url is null || !GitUrlPolicy.IsSafeDependencyUrl(url) || !BasisDevStore.IsValidId(p.Id))
+                {
                     skipped++;
+                }
+                else
+                {
+                    unlisted.Add((p, url));
+                }
+            }
+            // Every package installs the way its own Install button does: cloned into .basisdev/ and mounted,
+            // registry dependencies first. Nothing is written to Packages/manifest.json as a bare git URL.
+            foreach (var entry in listed)
+            {
+                if (IsPackagePresentInSource(target, entry.Name))
+                {
+                    continue;
+                }
+                await ReloadManifestAsync(target);
+                if (target.Manifest.Dependencies.ContainsKey(entry.Name) && IsMountedIn(target, entry.Name))
+                {
+                    continue;   // already installed as a dependency of an earlier package in the list
+                }
+                await InstallCuratedAsync(target, entry);
+                await ReloadManifestAsync(target);
+                if (!target.Manifest.Dependencies.ContainsKey(entry.Name))
+                {
+                    skipped++;
+                }
+            }
+            foreach (var (p, url) in unlisted)
+            {
+                if (!await InstallFromUrlNowAsync(target, p.Id, string.IsNullOrWhiteSpace(p.Name) ? p.Id : p.Name, url, InstallOrigin.PackageList, claimedName: p.Name))
+                {
+                    skipped++;
+                }
+            }
             var skipNote = skipped > 0 ? L.Tr("packages.status.skipNote", skipped) : "";
             _shell.ClearFailure(key);
             SetStatus(L.Tr("packages.status.addedPackageList", packageList.Name, packageList.Packages.Count, skipNote, target.DisplayName),

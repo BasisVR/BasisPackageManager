@@ -1739,6 +1739,10 @@
       "value": "বিল্ট-ইন"
     },
     {
+      "key": "packages.source.basislabs",
+      "value": "Basis Labs"
+    },
+    {
       "key": "packages.category.all",
       "value": "সব বিভাগ"
     },
