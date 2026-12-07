@@ -104,7 +104,9 @@ public sealed class PackageStore
                 p.Tags.Any(t => t.Contains(s, StringComparison.OrdinalIgnoreCase)));
         }
         if (!string.IsNullOrWhiteSpace(source) && !source.Equals("all", StringComparison.OrdinalIgnoreCase))
-            q = q.Where(p => p.Source.Equals(source, StringComparison.OrdinalIgnoreCase));
+        {
+            q = q.Where(p => p.Source.Equals(source, StringComparison.OrdinalIgnoreCase) || p.Sources?.Contains(source, StringComparer.OrdinalIgnoreCase) == true);
+        }
         if (!string.IsNullOrWhiteSpace(category) && !category.Equals("all", StringComparison.OrdinalIgnoreCase))
             q = q.Where(p => p.Category.Equals(category, StringComparison.OrdinalIgnoreCase));
 
@@ -291,6 +293,7 @@ public sealed class PackageStore
         // Filter/sort metadata for the desktop client (mirrors the website's browser).
         Category = p.Category,
         Source = p.Source,
+        Sources = p.Sources,
         Tags = p.Tags,
         Stars = p.Stars,
         Forks = p.Forks,
@@ -315,6 +318,7 @@ public sealed class PackageStore
         GitDependencies = v.GitDependencies is { Count: > 0 } git ? git : null,
         Author = new CatalogAuthor { Name = p.Author, Url = p.AuthorUrl },
         Source = p.Source,
+        Sources = p.Sources,
         Server = p.Server,
     };
 

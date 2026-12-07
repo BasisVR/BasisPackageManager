@@ -173,6 +173,33 @@ public sealed class RegistryFolderTests
     }
 
     [Fact]
+    public async Task Refresh_tags_a_package_with_every_source_it_belongs_to()
+    {
+        using var t = new TempDir();
+        t.WriteFile("packages.json", JsonSerializer.Serialize(new[]
+        {
+            Package("com.basis.labs", "Labs", "https://github.com/BasisVR/labs.git"),
+            Package("com.other.labs", "Other labs"),
+            Package("com.basis.alone", "Alone", "https://github.com/BasisVR/alone.git"),
+            Package("com.other.alone", "Other"),
+        }));
+        t.WriteFile("packagelists.json", JsonSerializer.Serialize(new[]
+        {
+            new { id = "basis-labs", name = "Basis Labs", preset = true, packages = new[] { new { id = "com.basis.labs", version = "1.0.0" }, new { id = "com.other.labs", version = "1.0.0" } } },
+        }));
+
+        await new RegistryRefresher(null, null, null, crawlVersions: false).RefreshAsync(t.Path);
+
+        var written = JsonSerializer.Deserialize<List<RegistryPackage>>(File.ReadAllText(t.Combine("packages.json")))!.ToDictionary(p => p.Id);
+        Assert.Equal(new[] { "official", "basis-labs" }, written["com.basis.labs"].Sources);
+        Assert.Equal(new[] { "community", "basis-labs" }, written["com.other.labs"].Sources);
+        Assert.Equal(new[] { "official" }, written["com.basis.alone"].Sources);
+        Assert.Equal(new[] { "community" }, written["com.other.alone"].Sources);
+        Assert.Equal("basis-labs", written["com.basis.labs"].Source);
+        Assert.Contains("\"sources\"", File.ReadAllText(t.Combine("catalog.json")));
+    }
+
+    [Fact]
     public async Task Refresh_needs_a_packages_json()
     {
         using var t = new TempDir();

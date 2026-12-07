@@ -41,6 +41,7 @@ public sealed class CatalogPackageVersion
     // and every filter treats "missing" gracefully.
     [JsonPropertyName("category")] public string? Category { get; set; }
     [JsonPropertyName("source")] public string? Source { get; set; }
+    [JsonPropertyName("sources"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Sources { get; set; }
     [JsonPropertyName("tags")] public List<string>? Tags { get; set; }
     [JsonPropertyName("stars")] public int Stars { get; set; }
     [JsonPropertyName("forks")] public int Forks { get; set; }

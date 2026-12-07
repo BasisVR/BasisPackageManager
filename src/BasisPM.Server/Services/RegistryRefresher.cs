@@ -75,6 +75,21 @@ public sealed class RegistryRefresher
         }
         _log.WriteLine($"  basis-labs (BasisVR packages in a preset): {packages.Count(p => p.Source == "basis-labs")} of {packages.Count}");
 
+        // A package can be several of these at once: made by the Basis team (official) and part of Basis Labs.
+        foreach (var p in packages)
+        {
+            var sources = new List<string> { PackageStore.DeriveSource(p.RepoUrl, p.GitUrl) };
+            if (presetIds.Contains(p.Id))
+            {
+                sources.Add("basis-labs");
+            }
+            else if (builtInIds.Contains(p.Id))
+            {
+                sources.Add("built-in");
+            }
+            p.Sources = sources;
+        }
+
         var missingStats = 0;
         foreach (var p in packages)
         {

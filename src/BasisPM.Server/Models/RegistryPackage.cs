@@ -15,6 +15,10 @@ public sealed class RegistryPackage
     // official | community
     [JsonPropertyName("source")] public string Source { get; set; } = "community";
 
+    // Every source the package belongs to, for example official and basis-labs together. Source stays the
+    // single primary value older clients read.
+    [JsonPropertyName("sources"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Sources { get; set; }
+
     // UPM git dependency URL — works for both GitHub and GitLab.
     [JsonPropertyName("gitUrl")] public string? GitUrl { get; set; }
     [JsonPropertyName("repoUrl")] public string? RepoUrl { get; set; }
