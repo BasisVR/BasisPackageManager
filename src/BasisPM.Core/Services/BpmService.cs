@@ -94,8 +94,8 @@ public sealed partial class BpmService
         }
         issues.AddRange(SharedBranchIssues(manifest));
         var expansion = await ExpandPresetsAsync(projectPath, manifest, locked, true, ct).ConfigureAwait(false);
-        var presetPackages = expansion.Packages;
         issues.AddRange(expansion.Issues);
+        var presetPackages = await HoldToLtsAsync(manifest, expansion.Packages, catalog, done, issues, ct).ConfigureAwait(false);
 
         var defaultCheckout = DefaultCheckout(manifest);
         if (defaultCheckout is not null && indexes.GetValueOrDefault(defaultCheckout) is { } defaultIndex)

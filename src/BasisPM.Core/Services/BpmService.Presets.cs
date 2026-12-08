@@ -33,6 +33,70 @@ public sealed partial class BpmService
 
     private IReadOnlyList<PackageList>? _registryLists;
 
+    /// <summary>Loads the registry's lts.json. Left null, the default registry is used.</summary>
+    public Func<CancellationToken, Task<IReadOnlyDictionary<string, LtsRelease>?>>? LtsReleases { get; init; }
+
+    /// <summary>The long-term-support branch the project's Basis checkout follows, or null when it follows another branch or a commit.</summary>
+    public static string? LtsBranch(BpmManifest manifest) =>
+        DefaultCheckout(manifest) is { } name && manifest.Checkouts?.GetValueOrDefault(name) is { } checkout
+            && BasisChannels.Classify(checkout.Branch) == BasisChannel.LongTermSupport ? checkout.Branch!.Trim() : null;
+
+    // A project whose Basis checkout follows a long-term-support branch takes each preset package at the version lts.json records as
+    // known good for that branch, or at a newer release that lists the branch under basis.lts in its package.json. Packages the
+    // project lists itself keep their own version; presets that list git URLs or local folders are left as they are.
+    private async Task<IReadOnlyDictionary<string, BpmPresetPackage>> HoldToLtsAsync(BpmManifest manifest, IReadOnlyDictionary<string, BpmPresetPackage> packages,
+        Catalog? catalog, List<string> done, List<BpmIssue> issues, CancellationToken ct)
+    {
+        if (packages.Count == 0 || LtsBranch(manifest) is not { } branch)
+        {
+            return packages;
+        }
+        var releases = LtsReleases is not null ? await LtsReleases(ct).ConfigureAwait(false) : await new LtsService().TryLoadAsync(null, ct).ConfigureAwait(false);
+        if (releases is null)
+        {
+            issues.Add(new BpmIssue(BpmIssueLevel.Warning, branch, $"The registry's {LtsService.FileName} couldn't be read, so preset packages use the versions their presets list instead of the ones known good for {branch}."));
+            return packages;
+        }
+        if (LtsService.Find(releases, branch) is not { } release)
+        {
+            return packages;
+        }
+        var (held, count, fixes) = HoldToLts(packages, branch, release, catalog);
+        if (count > 0)
+        {
+            done.Add($"{branch} holds {count} preset package(s) at the versions known good for it" + (fixes.Count > 0 ? $", with LTS fixes {string.Join(", ", fixes)}." : "."));
+        }
+        return held;
+    }
+
+    /// <summary>Puts each registry-versioned preset package at the version <paramref name="release"/> records for <paramref name="branch"/>,
+    /// or at a newer release that lists the branch under basis.lts. Returns the packages, how many were held and the LTS fixes taken.</summary>
+    public static (IReadOnlyDictionary<string, BpmPresetPackage> Packages, int Held, IReadOnlyList<string> Fixes) HoldToLts(
+        IReadOnlyDictionary<string, BpmPresetPackage> packages, string branch, LtsRelease release, Catalog? catalog)
+    {
+        var held = new Dictionary<string, BpmPresetPackage>(packages, StringComparer.OrdinalIgnoreCase);
+        var count = 0;
+        var fixes = new List<string>();
+        foreach (var (id, package) in packages)
+        {
+            if (BpmVersion.Parse(package.Version).Kind != BpmVersionKind.Registry)
+            {
+                continue;
+            }
+            if (LtsService.KnownGood(release, branch, id, catalog?.Packages.GetValueOrDefault(id)) is not { } version)
+            {
+                continue;
+            }
+            held[id] = package with { Version = version };
+            count++;
+            if (!string.Equals(version, release.Packages[id].Trim(), StringComparison.Ordinal))
+            {
+                fixes.Add($"{id} {version}");
+            }
+        }
+        return (held, count, fixes);
+    }
+
     public static bool IsPresetFile(string reference) =>
         reference.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || reference.Contains('/') || reference.Contains('\\');
 

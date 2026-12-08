@@ -32,6 +32,8 @@ public sealed class BasisCompatibility
     [JsonPropertyName("from"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? From { get; set; }
     [JsonPropertyName("before"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Before { get; set; }
     [JsonPropertyName("channels"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Channels { get; set; }
+    /// <summary>Basis long-term-support branches this release is a known-good fix for, such as long-term-support-20261208.</summary>
+    [JsonPropertyName("lts"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Lts { get; set; }
 }
 
 public sealed class UpmAuthorConverter : JsonConverter<UpmAuthor?>
@@ -117,12 +119,17 @@ public sealed class BasisCompatibilityConverter : JsonConverter<BasisCompatibili
                 result.Channels = ReadChannels(ref reader);
                 continue;
             }
+            if (string.Equals(name, "lts", StringComparison.OrdinalIgnoreCase))
+            {
+                result.Lts = ReadChannels(ref reader);
+                continue;
+            }
             var value = reader.TokenType == JsonTokenType.String ? reader.GetString()?.Trim() : null;
             if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
             if (string.Equals(name, "from", StringComparison.OrdinalIgnoreCase)) result.From = string.IsNullOrEmpty(value) ? null : value;
             else if (string.Equals(name, "before", StringComparison.OrdinalIgnoreCase)) result.Before = string.IsNullOrEmpty(value) ? null : value;
         }
-        return result.From is null && result.Before is null && result.Channels is null ? null : result;
+        return result.From is null && result.Before is null && result.Channels is null && result.Lts is null ? null : result;
     }
 
     private static List<string>? ReadChannels(ref Utf8JsonReader reader)
@@ -157,6 +164,12 @@ public sealed class BasisCompatibilityConverter : JsonConverter<BasisCompatibili
         {
             writer.WriteStartArray("channels");
             foreach (var channel in channels) writer.WriteStringValue(channel);
+            writer.WriteEndArray();
+        }
+        if (value.Lts is { Count: > 0 } lts)
+        {
+            writer.WriteStartArray("lts");
+            foreach (var branch in lts) writer.WriteStringValue(branch);
             writer.WriteEndArray();
         }
         writer.WriteEndObject();

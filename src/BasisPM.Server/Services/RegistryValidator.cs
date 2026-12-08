@@ -89,6 +89,7 @@ public static class RegistryValidator
                 }
             }
         }
+        result.Issues.AddRange(LtsRegistry.Check(registryFolder, result.Packages.Select(p => p.Package).ToList()));
         return result;
     }
 

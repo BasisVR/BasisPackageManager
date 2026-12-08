@@ -4,9 +4,36 @@ using BasisPM.Core.Services;
 using BasisPM.Server.Models;
 using BasisPM.Server.Services;
 
-// The registry lives in the website's packages/ folder (BasisVR/basisvr.github.io). These two commands are run
-// there: `check <registryDir> [--offline]` on pull requests and `refresh <registryDir> [--offline] [--no-versions]`
-// on a schedule, which rewrites packages.json, catalog.json, packagelists.json and bundles.json in place.
+// The registry lives in the website's packages/ folder (BasisVR/basisvr.github.io). These commands are run
+// there: `check <registryDir> [--offline]` on pull requests, `refresh <registryDir> [--offline] [--no-versions]`
+// on a schedule, which rewrites packages.json, catalog.json, packagelists.json and bundles.json in place, and
+// `lts-cut <registryDir> <long-term-support-YYYYMMDD> [--replace]` when Basis cuts a long-term-support branch,
+// which records the preset packages' current tagged versions as that branch's known-good set in lts.json.
+if (args.Length >= 1 && args[0].Equals("lts-cut", StringComparison.OrdinalIgnoreCase))
+{
+    var positional = args.Skip(1).Where(a => !a.StartsWith("--", StringComparison.Ordinal)).ToList();
+    var folder = RegistrySite.RegistryFolder(positional.Count >= 2 ? positional[0] : null);
+    var branch = positional.Count >= 2 ? positional[1] : positional.FirstOrDefault();
+    if (folder is null || !Directory.Exists(folder) || string.IsNullOrWhiteSpace(branch))
+    {
+        Console.Error.WriteLine($"Usage: lts-cut <registryDir> <long-term-support-YYYYMMDD> [--replace] (or set {RegistrySite.RegistryFolderEnvironment} and give only the branch).");
+        Environment.ExitCode = 1;
+        return;
+    }
+    var cut = LtsRegistry.Cut(folder, branch, DateOnly.FromDateTime(DateTime.UtcNow), args.Any(a => a.Equals("--replace", StringComparison.OrdinalIgnoreCase)));
+    Console.WriteLine(cut.Message);
+    foreach (var (id, version) in cut.Packages)
+    {
+        Console.WriteLine($"  {id} {version}");
+    }
+    foreach (var skipped in cut.Skipped)
+    {
+        Console.WriteLine($"  left out: {skipped}");
+    }
+    Environment.ExitCode = cut.Ok ? 0 : 1;
+    return;
+}
+
 if (args.Length >= 1 && args[0].Equals("refresh", StringComparison.OrdinalIgnoreCase))
 {
     var flags = args.Skip(1).Where(a => a.StartsWith("--", StringComparison.Ordinal)).Select(a => a.ToLowerInvariant()).ToHashSet();

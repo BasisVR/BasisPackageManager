@@ -33,7 +33,7 @@ public sealed class PackageListService
     private static string LegacyPackageListsUrlFor(string? catalogUrl) =>
         UrlFor(catalogUrl, "bundles.json", LegacyPackageListsUrl);
 
-    private static string UrlFor(string? catalogUrl, string leafName, string fallback)
+    internal static string UrlFor(string? catalogUrl, string leafName, string fallback)
     {
         var b = string.IsNullOrWhiteSpace(catalogUrl) ? CatalogService.DefaultCatalogUrl : catalogUrl.Trim();
         if (!Uri.TryCreate(b, UriKind.Absolute, out var uri)) return fallback;
