@@ -59,6 +59,27 @@ public sealed class BasisPackagesStoreTests
     }
 
     [Fact]
+    public void Packages_a_preset_brings_in_and_registry_versions_count_as_listed()
+    {
+        using var t = new TempDir("basispackages");
+        var project = t.CreateDir("Proj");
+        File.WriteAllText(BpmStore.ManifestPath(project), """{ "format": 1, "presets": ["labs"], "packages": { "com.listed": { "version": "1.2.0" } } }""");
+        File.WriteAllText(BpmStore.LockPath(project), """
+            { "format": 1, "packages": {
+              "com.listed": { "version": "https://github.com/o/listed.git#1111111111111111111111111111111111111111", "requested": "1.2.0", "packageVersion": "1.2.0", "depth": 0 },
+              "com.preset": { "version": "https://github.com/o/preset.git#2222222222222222222222222222222222222222", "requested": "0.0.1", "packageVersion": "0.0.1", "preset": "labs", "depth": 0 }
+            } }
+            """);
+
+        var read = BasisPackagesStore.Read(project);
+
+        Assert.Equal(new[] { "com.listed", "com.preset" }, read.Keys.Order());
+        Assert.Equal("https://github.com/o/preset.git", read["com.preset"].Url);
+        Assert.Equal("2222222222222222222222222222222222222222", read["com.preset"].Commit);
+        Assert.Equal("https://github.com/o/listed.git", read["com.listed"].Url);
+    }
+
+    [Fact]
     public void Removing_the_last_entry_deletes_both_files()
     {
         using var t = new TempDir("basispackages");

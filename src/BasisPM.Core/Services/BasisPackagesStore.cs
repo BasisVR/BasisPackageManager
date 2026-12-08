@@ -20,6 +20,18 @@ public static class BasisPackagesStore
             var locked = BpmStore.ReadLock(unityProjectPath);
             foreach (var (id, package) in manifest.Packages)
                 if (BasisDevStore.IsValidId(id) && package.IsEnabled && ToEntry(package, Find(locked.Packages, id)) is { } entry) result.TryAdd(id, entry);
+            // Packages a preset or another package brings in are listed through bpm-lock.json, not as their own line in bpm-manifest.json.
+            foreach (var (id, lockedPackage) in locked.Packages)
+            {
+                if (!BasisDevStore.IsValidId(id) || result.ContainsKey(id) || Key(manifest.Packages, id) is not null)
+                {
+                    continue;
+                }
+                if (ToEntry(new BpmManifestPackage { Version = lockedPackage.Requested ?? lockedPackage.Version }, lockedPackage) is { } entry)
+                {
+                    result.TryAdd(id, entry);
+                }
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { DiagnosticLog.Write($"Reading {FilePath(unityProjectPath)}", ex); }
         return result;
@@ -139,7 +151,7 @@ public static class BasisPackagesStore
     {
         var wanted = BpmVersion.Parse(package.Version);
         var pinned = locked is null ? null : BpmVersion.Parse(locked.Version);
-        if (wanted.Kind == BpmVersionKind.Checkout && pinned is { Kind: BpmVersionKind.Git })
+        if (wanted.Kind is BpmVersionKind.Checkout or BpmVersionKind.Registry && pinned is { Kind: BpmVersionKind.Git })
         {
             wanted = pinned;
         }
