@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} bpm-manifest.json में पिन किया गया चेकआउट नहीं है।"
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "पैकेज सूचियाँ"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "नए प्रोजेक्ट में भी किसी सूची के पैकेज इंस्टॉल करने के लिए उस पर टिक करें। प्रोजेक्ट सूची का पालन करता है, इसलिए बाद में जोड़े गए पैकेज अपडेट करने पर आ जाएँगे।"
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} पैकेज"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "इस सूची को प्रीसेट के रूप में प्रोजेक्ट में जोड़ें और इसके पैकेज इंस्टॉल करें"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "पैकेज सूची {0} ({1} पैकेज) को प्रीसेट के रूप में जोड़ें और इसके पैकेज इंस्टॉल करें।"
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "पैकेज सूची {0} जोड़ी जा रही है…"
     }
   ]
 }

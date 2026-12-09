@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} 不是 bpm-manifest.json 中的固定檢出。"
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "套件清單"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "勾選清單即可將其中的套件一併安裝到新專案。專案會跟隨該清單，之後加入清單的套件會在更新時安裝。"
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} 個套件"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "將此清單作為預設加入專案並安裝其套件"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "將套件清單 {0}（{1} 個套件）作為預設加入並安裝其套件。"
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "正在加入套件清單 {0}…"
     }
   ]
 }

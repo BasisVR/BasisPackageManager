@@ -2202,7 +2202,17 @@ public sealed partial class PackagesViewModel : ObservableObject
         await AddPackageListAsync(packageList, target);
     }
 
-    private async Task<IReadOnlyList<PackageList>?> RegistryPackageListsAsync(CancellationToken ct) => await _packageListService.TryLoadAsync(_officialCatalogUrl, ct);
+    internal async Task<IReadOnlyList<PackageList>?> RegistryPackageListsAsync(CancellationToken ct) => await _packageListService.TryLoadAsync(_officialCatalogUrl, ct);
+
+    /// <summary>The package registry for a project being set up: the one already loaded, or a fresh read when it hasn't loaded yet.</summary>
+    internal async Task<Catalog?> CatalogForSetupAsync()
+    {
+        if (_catalog.Packages.Count > 0)
+        {
+            return _catalog;
+        }
+        return await _catalogService.TryLoadAsync(string.IsNullOrWhiteSpace(_officialCatalogUrl) ? CatalogService.DefaultCatalogUrl : _officialCatalogUrl);
+    }
 
     /// <summary>Reads a local package-list file (as saved by "Save to file") and installs its packages into a chosen project.</summary>
     private async Task InstallPackageListFromFileAsync()

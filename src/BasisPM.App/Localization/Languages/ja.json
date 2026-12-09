@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} は bpm-manifest.json の固定チェックアウトではありません。"
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "パッケージリスト"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "リストにチェックを入れると、そのパッケージも新しいプロジェクトにインストールされます。プロジェクトはリストに追従するので、後から追加されたパッケージは更新時に届きます。"
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} 個のパッケージ"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "このリストをプリセットとしてプロジェクトに追加し、パッケージをインストールします"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "パッケージリスト {0}（{1} 個のパッケージ）をプリセットとして追加し、パッケージをインストールします。"
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "パッケージリスト {0} を追加しています…"
     }
   ]
 }

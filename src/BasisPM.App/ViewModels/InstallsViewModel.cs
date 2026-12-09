@@ -1597,7 +1597,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         var label = L.Tr("installs.status.settingUpProject");
         _shell.SetStatus(label, StatusKind.Info, Path.GetFileName(picked));
         var (activity, cancel) = _shell.BeginCancellableActivity(label, Path.GetFileName(picked));
-        var bpm = new BpmService(_git);
+        var bpm = new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync };
         BpmResult result;
         try
         {
@@ -1607,6 +1607,11 @@ public sealed partial class InstallsViewModel : ObservableObject
             {
                 var tree = await Task.Run(() => bpm.AddWorkingTreeAsync(picked, choice.TreeName, choice.Url, choice.Branch, choice.Edits, null, Progress, cancel));
                 result = new BpmResult(tree.Ok, result.Issues.Concat(tree.Issues).ToList(), result.Done.Concat(tree.Done).ToList());
+            }
+            if (result.Ok && choice.PackageLists is { Count: > 0 } lists)
+            {
+                var added = await AddPackageListsAsync(bpm, picked, lists, Progress, cancel);
+                result = new BpmResult(added.Ok, result.Issues.Concat(added.Issues).ToList(), result.Done.Concat(added.Done).ToList());
             }
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -1651,6 +1656,34 @@ public sealed partial class InstallsViewModel : ObservableObject
             _shell.SetStatus(L.Tr("installs.status.projectSetUp", install.DisplayName), StatusKind.Success);
         }
         _shell.NavigateTo("packages");
+    }
+
+    /// <summary>Adds each chosen package list to a new project as a preset, then locks, restores and mounts once for all of them.</summary>
+    private async Task<BpmResult> AddPackageListsAsync(BpmService bpm, string picked, IReadOnlyList<string> lists, Action<string> progress, CancellationToken cancel)
+    {
+        var issues = new List<BpmIssue>();
+        var done = new List<string>();
+        bool Step(BpmResult step)
+        {
+            issues.AddRange(step.Issues);
+            done.AddRange(step.Done);
+            return step.Ok;
+        }
+        var any = false;
+        foreach (var list in lists)
+        {
+            progress(L.Tr("installs.status.addingPackageList", list));
+            any |= Step(await Task.Run(() => bpm.AddPresetAsync(picked, list, cancel)));
+        }
+        if (any)
+        {
+            var catalog = await _shell.PackagesVM.CatalogForSetupAsync();
+            if (Step(await Task.Run(() => bpm.ResolveAsync(picked, catalog, false, progress, cancel))) && Step(await Task.Run(() => bpm.RestoreAsync(picked, progress, cancel))))
+            {
+                Step(await bpm.MountAsync(picked, cancel));
+            }
+        }
+        return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
     }
 
     private async Task CloneNewProjectAsync(string picked, IReadOnlyList<BasisPart> leaveOut, string? url = null, string? branch = null, string? displayName = null)
@@ -1738,7 +1771,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         {
             location = remembered;
         }
-        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(location, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync));
+        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(location, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync, _shell.PackagesVM.RegistryPackageListsAsync));
         if (choice is null)
         {
             return null;

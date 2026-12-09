@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} bpm-manifest.json میں پن شدہ چیک آؤٹ نہیں ہے۔"
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "پیکیج فہرستیں"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "نئے پروجیکٹ میں بھی کسی فہرست کے پیکیج انسٹال کرنے کے لیے اس پر نشان لگائیں۔ پروجیکٹ فہرست کی پیروی کرتا ہے، اس لیے بعد میں شامل کیے گئے پیکیج اپ ڈیٹ کرنے پر آ جائیں گے۔"
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} پیکیج"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "اس فہرست کو پری سیٹ کے طور پر پروجیکٹ میں شامل کریں اور اس کے پیکیج انسٹال کریں"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "پیکیج فہرست {0} ({1} پیکیج) کو پری سیٹ کے طور پر شامل کریں اور اس کے پیکیج انسٹال کریں۔"
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "پیکیج فہرست {0} شامل کی جا رہی ہے…"
     }
   ]
 }

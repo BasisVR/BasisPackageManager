@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} ليست نسخة مثبّتة في bpm-manifest.json."
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "قوائم الحزم"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "حدد قائمة لتثبيت حزمها في المشروع الجديد أيضًا. يتبع المشروع القائمة، لذا تصل الحزم المضافة إليها لاحقًا عند التحديث."
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} حزمة"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "أضف هذه القائمة إلى المشروع كإعداد مسبق وثبّت حزمها"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "أضف قائمة الحزم {0} ({1} حزمة) كإعداد مسبق وثبّت حزمها."
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "جارٍ إضافة قائمة الحزم {0}…"
     }
   ]
 }

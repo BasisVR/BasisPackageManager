@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} не является закреплённым checkout в bpm-manifest.json."
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "Списки пакетов"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "Отметьте список, чтобы установить его пакеты и в новый проект. Проект следует за списком, поэтому пакеты, добавленные в него позже, придут при обновлении."
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "Пакетов: {0}"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "Добавить этот список в проект как пресет и установить его пакеты"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "Добавить список пакетов {0} (пакетов: {1}) как пресет и установить его пакеты."
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "Добавление списка пакетов {0}…"
     }
   ]
 }

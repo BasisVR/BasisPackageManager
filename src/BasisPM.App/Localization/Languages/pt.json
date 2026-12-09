@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} não é um checkout fixado em bpm-manifest.json."
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "Listas de pacotes"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "Marque uma lista para instalar também os pacotes dela no novo projeto. O projeto segue a lista, então os pacotes adicionados depois chegam quando você atualizar."
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} pacotes"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "Adicionar esta lista ao projeto como preset e instalar os pacotes"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "Adicionar a lista de pacotes {0} ({1} pacotes) como preset e instalar os pacotes."
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "Adicionando a lista de pacotes {0}…"
     }
   ]
 }

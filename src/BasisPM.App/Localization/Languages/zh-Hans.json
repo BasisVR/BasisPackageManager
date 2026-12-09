@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} 不是 bpm-manifest.json 中的固定检出。"
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "软件包列表"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "勾选列表即可将其中的软件包一并安装到新项目。项目会跟随该列表，之后添加到列表的软件包会在更新时安装。"
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0} 个软件包"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "将此列表作为预设添加到项目并安装其软件包"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "将软件包列表 {0}（{1} 个软件包）作为预设添加并安装其软件包。"
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "正在添加软件包列表 {0}…"
     }
   ]
 }

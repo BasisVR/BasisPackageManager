@@ -8885,6 +8885,30 @@
     {
       "key": "bpm.pin.notPinned",
       "value": "{0} bpm-manifest.json-এ পিন করা চেকআউট নয়।"
+    },
+    {
+      "key": "dialog.newProject.packageLists",
+      "value": "প্যাকেজ তালিকা"
+    },
+    {
+      "key": "dialog.newProject.packageListsIntro",
+      "value": "নতুন প্রজেক্টেও একটি তালিকার প্যাকেজগুলো ইনস্টল করতে সেটিতে টিক দিন। প্রজেক্টটি তালিকাটি অনুসরণ করে, তাই পরে যোগ হওয়া প্যাকেজ আপডেট করলে চলে আসবে।"
+    },
+    {
+      "key": "dialog.newProject.packageList.count",
+      "value": "{0}টি প্যাকেজ"
+    },
+    {
+      "key": "dialog.newProject.tooltip.packageList",
+      "value": "এই তালিকাটি প্রিসেট হিসেবে প্রজেক্টে যোগ করুন এবং এর প্যাকেজগুলো ইনস্টল করুন"
+    },
+    {
+      "key": "dialog.newProject.plan.packageList",
+      "value": "প্যাকেজ তালিকা {0} ({1}টি প্যাকেজ) প্রিসেট হিসেবে যোগ করুন এবং এর প্যাকেজগুলো ইনস্টল করুন।"
+    },
+    {
+      "key": "installs.status.addingPackageList",
+      "value": "প্যাকেজ তালিকা {0} যোগ করা হচ্ছে…"
     }
   ]
 }

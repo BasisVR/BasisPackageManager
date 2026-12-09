@@ -4,7 +4,7 @@ using BasisPM.Core.Services;
 
 namespace BasisPM.App.ViewModels;
 
-public sealed record NewProjectChoice(string Folder, BpmSetupKind Kind, IReadOnlyList<BasisPart> LeaveOut, string? Url, string? At, IReadOnlyList<string> Packages, string? Branch, IReadOnlyList<string> Edits, bool FollowsBasis, string? DisplayName = null)
+public sealed record NewProjectChoice(string Folder, BpmSetupKind Kind, IReadOnlyList<BasisPart> LeaveOut, string? Url, string? At, IReadOnlyList<string> Packages, string? Branch, IReadOnlyList<string> Edits, bool FollowsBasis, string? DisplayName = null, IReadOnlyList<string>? PackageLists = null)
 {
     public bool UsesBpm => Kind != BpmSetupKind.Contributor;
     public bool Content => Kind == BpmSetupKind.Content || Kind == BpmSetupKind.Fork && FollowsBasis;
@@ -34,8 +34,10 @@ public sealed class CloneBasisViewModel : ObservableObject
     private string _projectName;
     private string _location;
     private string _displayName = "";
+    private IReadOnlyList<PackageListOption> _packageListOptions = Array.Empty<PackageListOption>();
 
-    public CloneBasisViewModel(string location, IEnumerable<string>? leaveOut, Func<string, CancellationToken, Task<IReadOnlyList<string>>>? listBranches = null, Func<string, CancellationToken, Task<string?>>? mainBranchOf = null)
+    public CloneBasisViewModel(string location, IEnumerable<string>? leaveOut, Func<string, CancellationToken, Task<IReadOnlyList<string>>>? listBranches = null, Func<string, CancellationToken, Task<string?>>? mainBranchOf = null,
+        Func<CancellationToken, Task<IReadOnlyList<PackageList>?>>? packageLists = null)
     {
         _location = location;
         _projectName = FreeName(location, L.Tr("dialog.newProject.defaultName"));
@@ -47,6 +49,10 @@ public sealed class CloneBasisViewModel : ObservableObject
         BackCommand = new RelayCommand(() => Step--, () => _step > ChooseStep);
         NextCommand = new RelayCommand(() => Step++, () => _step < ReviewStep && CanLeaveStep);
         RefreshBranches();
+        if (packageLists is not null)
+        {
+            _ = LoadPackageListsAsync(packageLists);
+        }
     }
 
     public string ProjectName { get => _projectName; set { if (SetField(ref _projectName, value ?? "")) RaiseAll(); } }
@@ -307,6 +313,38 @@ public sealed class CloneBasisViewModel : ObservableObject
             DiagnosticLog.Write("Listing Basis branches for a new project", ex);
         }
     }
+    /// <summary>The registry's package lists, offered on the details step so the new project can take some as presets. Preset lists come first.</summary>
+    public IReadOnlyList<PackageListOption> PackageListOptions { get => _packageListOptions; private set => SetField(ref _packageListOptions, value); }
+    public bool ShowPackageLists => UsesBpm && _packageListOptions.Count > 0;
+    public IReadOnlyList<PackageListOption> ChosenPackageLists => UsesBpm ? _packageListOptions.Where(o => o.IsChosen).ToList() : Array.Empty<PackageListOption>();
+
+    public void ApplyPackageLists(IReadOnlyList<PackageList> lists)
+    {
+        PackageListOptions = lists
+            .Where(l => l is not null && !string.IsNullOrWhiteSpace(l.Id) && l.Packages.Count > 0)
+            .OrderBy(l => l.Preset ? 0 : 1).ThenBy(l => l.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(l => new PackageListOption(this, l))
+            .ToList();
+        RaiseAll();
+    }
+
+    internal void PackageListChosen() => RaiseAll();
+
+    private async Task LoadPackageListsAsync(Func<CancellationToken, Task<IReadOnlyList<PackageList>?>> load)
+    {
+        try
+        {
+            if (await load(CancellationToken.None) is { } lists)
+            {
+                ApplyPackageLists(lists);
+            }
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Loading package lists for a new project", ex);
+        }
+    }
+
     public string PackagesText { get => _packages; set { if (SetField(ref _packages, value)) RaiseAll(); } }
     public string Branch { get => _branch; set { if (SetField(ref _branch, value)) RaiseAll(); } }
     public string Edits { get => _edits; set { if (SetField(ref _edits, value)) RaiseAll(); } }
@@ -381,6 +419,10 @@ public sealed class CloneBasisViewModel : ObservableObject
                 lines.Add(L.Tr("dialog.newProject.plan.fork", edits, choice.Branch ?? "", choice.Url ?? "", choice.TreeName));
                 lines.Add(L.Tr("dialog.newProject.plan.push"));
             }
+            foreach (var option in ChosenPackageLists)
+            {
+                lines.Add(L.Tr("dialog.newProject.plan.packageList", option.Name, option.List.Packages.Count));
+            }
             lines.Add(L.Tr("dialog.newProject.plan.commit"));
             lines.Add(L.Tr("dialog.newProject.plan.restore"));
             return lines;
@@ -397,7 +439,8 @@ public sealed class CloneBasisViewModel : ObservableObject
         ShowTree ? Blank(_branch) : null,
         ShowTree ? Split(_edits) : Array.Empty<string>(),
         _followsBasis,
-        Blank(_displayName) is { } shown && shown != Blank(_projectName) ? shown : null);
+        Blank(_displayName) is { } shown && shown != Blank(_projectName) ? shown : null,
+        ChosenPackageLists.Select(o => o.List.Id).ToList());
 
     public static IReadOnlyList<string> Split(string text) =>
         text.Split(new[] { ',', ' ', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -411,6 +454,7 @@ public sealed class CloneBasisViewModel : ObservableObject
             nameof(OnChoose), nameof(OnDetails), nameof(OnReview), nameof(StepText), nameof(StepHeading), nameof(KindName), nameof(IsContent), nameof(IsGame), nameof(IsContributor), nameof(IsFork),
             nameof(UsesBpm), nameof(ShowPackages), nameof(ShowTree), nameof(ShowUrl), nameof(UrlLabel), nameof(BranchLabel), nameof(EditLabel), nameof(AtLabel), nameof(DetailsIntro), nameof(SelectedAtChoice),
             nameof(Problem), nameof(HasProblem), nameof(CanLeaveStep), nameof(CanCreate), nameof(Plan), nameof(Folder), nameof(NameProblem), nameof(HasNameProblem),
+            nameof(ShowPackageLists), nameof(ChosenPackageLists),
         })
         {
             OnPropertyChanged(name);
@@ -454,6 +498,37 @@ public sealed class NewProjectKindOption : ObservableObject
     };
 
     public void Raise() => OnPropertyChanged(nameof(IsSelected));
+}
+
+public sealed class PackageListOption : ObservableObject
+{
+    private readonly CloneBasisViewModel _owner;
+    private bool _isChosen;
+
+    public PackageListOption(CloneBasisViewModel owner, PackageList list)
+    {
+        _owner = owner;
+        List = list;
+    }
+
+    public PackageList List { get; }
+    public string Name => string.IsNullOrWhiteSpace(List.Name) ? List.Id : List.Name;
+    public string Description => List.Description ?? "";
+    public bool HasDescription => !string.IsNullOrWhiteSpace(List.Description);
+    public string CountText => L.Tr("dialog.newProject.packageList.count", List.Packages.Count);
+    public bool IsPreset => List.Preset;
+
+    public bool IsChosen
+    {
+        get => _isChosen;
+        set
+        {
+            if (SetField(ref _isChosen, value))
+            {
+                _owner.PackageListChosen();
+            }
+        }
+    }
 }
 
 public sealed record BranchOptionItem(string Name, bool IsMain)
