@@ -331,16 +331,12 @@
       "value": "完成切換"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "檢視專案"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "稍後"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "前往「專案」並開啟此專案的 Basis 更新，你可以在套用任何內容前先查看即將引入的變更，或完成已暫停的更新或分支切換。若列出多個專案，則只會開啟「專案」。"
+      "value": "前往「專案」並開啟此專案的 Basis 更新，你可以在套用任何內容前先查看即將引入的變更，或完成已暫停的更新或分支切換。"
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

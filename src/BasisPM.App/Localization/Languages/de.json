@@ -331,16 +331,12 @@
       "value": "Wechsel abschließen"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "Projekte anzeigen"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Später"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Wechselt zu „Projekte“ und öffnet das Basis-Update dieses Projekts. Dort siehst du die eingehenden Änderungen, bevor etwas angewendet wird, oder schließt ein pausiertes Update oder einen pausierten Branch-Wechsel ab. Sind mehrere Projekte aufgeführt, wird nur „Projekte“ geöffnet."
+      "value": "Wechselt zu „Projekte“ und öffnet das Basis-Update dieses Projekts. Dort siehst du die eingehenden Änderungen, bevor etwas angewendet wird, oder schließt ein pausiertes Update oder einen pausierten Branch-Wechsel ab."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

@@ -331,16 +331,12 @@
       "value": "Completa cambio branch"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "Visualizza progetti"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Più tardi"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Vai a Progetti e apri l'aggiornamento di Basis di questo progetto, dove vedi le modifiche in arrivo prima che venga applicato qualcosa, oppure completa un aggiornamento o un cambio di branch in pausa. Se sono elencati più progetti, apre solo Progetti."
+      "value": "Vai a Progetti e apri l'aggiornamento di Basis di questo progetto, dove vedi le modifiche in arrivo prima che venga applicato qualcosa, oppure completa un aggiornamento o un cambio di branch in pausa."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

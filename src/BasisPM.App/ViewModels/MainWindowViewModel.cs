@@ -59,6 +59,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private bool _basisBannerVisible;
     private string _basisBannerText = "";
     private string _basisBannerAction = "";
+    private string _basisBannerTooltip = "";
 
     public InstallsViewModel InstallsVM { get; }
     public PackagesViewModel PackagesVM { get; }
@@ -234,6 +235,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public bool BasisBannerShown => _basisBannerVisible && (ReferenceEquals(_currentView, InstallsVM) || ReferenceEquals(_currentView, CommunityVM));
     public string BasisBannerText { get => _basisBannerText; private set => SetField(ref _basisBannerText, value); }
     public string BasisBannerAction { get => _basisBannerAction; private set => SetField(ref _basisBannerAction, value); }
+    public string BasisBannerTooltip { get => _basisBannerTooltip; private set => SetField(ref _basisBannerTooltip, value); }
 
     public bool UpdateAvailable { get => _updateAvailable; private set => SetField(ref _updateAvailable, value); }
     public string UpdateBannerText { get => _updateBannerText; private set => SetField(ref _updateBannerText, value); }
@@ -818,11 +820,13 @@ public sealed class MainWindowViewModel : ObservableObject
                 : L.Tr("shell.basisUpdate.bannerOne", row.Name);
             BasisBannerAction = row.BranchSwitchInProgress ? L.Tr("shell.basisUpdate.finishSwitch")
                 : row.BasisUpdateInProgress ? L.Tr("shell.basisUpdate.finish") : L.Tr("shell.basisUpdate.review");
+            BasisBannerTooltip = L.Tr("shell.basisUpdate.reviewTooltip");
         }
         else if (_basisBannerRows.Count > 1)
         {
             BasisBannerText = L.Tr("shell.basisUpdate.bannerMany", _basisBannerRows.Count);
-            BasisBannerAction = L.Tr("shell.basisUpdate.viewProjects");
+            BasisBannerAction = L.Tr("installs.button.updateAll");
+            BasisBannerTooltip = L.Tr("installs.tooltip.updateAll");
         }
         RefreshBlockers();
     }
@@ -832,7 +836,14 @@ public sealed class MainWindowViewModel : ObservableObject
     private void ReviewBasisUpdate()
     {
         NavigateTo("installs");
-        if (_basisBannerRows.Count == 1) InstallsVM.UpdateBasisCommand.Execute(_basisBannerRows[0]);
+        if (_basisBannerRows.Count == 1)
+        {
+            InstallsVM.UpdateBasisCommand.Execute(_basisBannerRows[0]);
+        }
+        else if (_basisBannerRows.Count > 1)
+        {
+            InstallsVM.UpdateAllCommand.Execute(null);
+        }
     }
 
     private async Task DismissBasisUpdateAsync()

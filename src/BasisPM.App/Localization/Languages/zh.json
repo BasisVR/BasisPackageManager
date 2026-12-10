@@ -331,16 +331,12 @@
       "value": "完成切换"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "查看项目"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "稍后"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "前往项目选项卡并打开此项目的 Basis 更新，你可以在应用任何更改之前查看传入的更改，或完成已暂停的更新或分支切换。如果列出了多个项目，则只会打开项目选项卡。"
+      "value": "前往项目选项卡并打开此项目的 Basis 更新，你可以在应用任何更改之前查看传入的更改，或完成已暂停的更新或分支切换。"
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

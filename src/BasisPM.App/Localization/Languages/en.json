@@ -331,16 +331,12 @@
       "value": "Finish switch"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "View projects"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Later"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Go to Projects and open this project's Basis update, where you see the incoming changes before anything is applied, or finish a paused update or branch switch. With several projects listed, this only opens Projects."
+      "value": "Go to Projects and open this project's Basis update, where you see the incoming changes before anything is applied, or finish a paused update or branch switch."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

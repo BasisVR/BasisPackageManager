@@ -154,7 +154,7 @@
                                     Margin="16,0,0,0" VerticalAlignment="Center">
                             <Button Classes="primary"
                                     Command="{Binding ReviewBasisUpdateCommand}"
-                                    ToolTip.Tip="{loc:Tr shell.basisUpdate.reviewTooltip}">
+                                    ToolTip.Tip="{Binding BasisBannerTooltip}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <PathIcon Classes="leadingIcon" Data="{StaticResource IconUpdate}" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding BasisBannerAction}" VerticalAlignment="Center"/>

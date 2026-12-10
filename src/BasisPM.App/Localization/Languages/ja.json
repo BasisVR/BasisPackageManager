@@ -331,16 +331,12 @@
       "value": "切り替えを完了"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "プロジェクトを表示"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "後で"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "「プロジェクト」に移動して、このプロジェクトの Basis の更新を開きます。何かが適用される前に取り込まれる変更を確認したり、一時停止中の更新やブランチの切り替えを完了したりできます。複数のプロジェクトが表示されている場合は、「プロジェクト」を開くだけです。"
+      "value": "「プロジェクト」に移動して、このプロジェクトの Basis の更新を開きます。何かが適用される前に取り込まれる変更を確認したり、一時停止中の更新やブランチの切り替えを完了したりできます。"
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

@@ -331,16 +331,12 @@
       "value": "Terminer le changement"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "Voir les projets"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Plus tard"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Aller dans Projets et ouvrir la mise à jour de Basis de ce projet, pour voir les modifications entrantes avant que quoi que ce soit ne soit appliqué, ou terminer une mise à jour ou un changement de branche en pause. Si plusieurs projets sont listés, cela ouvre seulement Projets."
+      "value": "Aller dans Projets et ouvrir la mise à jour de Basis de ce projet, pour voir les modifications entrantes avant que quoi que ce soit ne soit appliqué, ou terminer une mise à jour ou un changement de branche en pause."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

@@ -331,16 +331,12 @@
       "value": "Concluir troca"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "Ver projetos"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Mais tarde"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Vai para Projetos e abre a atualização do Basis deste projeto, onde você vê as alterações recebidas antes que algo seja aplicado, ou conclui uma atualização ou troca de branch pausada. Com vários projetos listados, apenas abre Projetos."
+      "value": "Vai para Projetos e abre a atualização do Basis deste projeto, onde você vê as alterações recebidas antes que algo seja aplicado, ou conclui uma atualização ou troca de branch pausada."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

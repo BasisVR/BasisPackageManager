@@ -331,16 +331,12 @@
       "value": "Wissel voltooien"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "Projecten bekijken"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Later"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Ga naar Projecten en open de Basis-update van dit project, waar je de binnenkomende wijzigingen ziet voordat er iets wordt toegepast, of voltooi een gepauzeerde update of branchwissel. Als er meerdere projecten in de lijst staan, opent dit alleen Projecten."
+      "value": "Ga naar Projecten en open de Basis-update van dit project, waar je de binnenkomende wijzigingen ziet voordat er iets wordt toegepast, of voltooi een gepauzeerde update of branchwissel."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",

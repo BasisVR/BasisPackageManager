@@ -331,16 +331,12 @@
       "value": "Terminar cambio"
     },
     {
-      "key": "shell.basisUpdate.viewProjects",
-      "value": "Ver proyectos"
-    },
-    {
       "key": "shell.basisUpdate.later",
       "value": "Más tarde"
     },
     {
       "key": "shell.basisUpdate.reviewTooltip",
-      "value": "Ve a Proyectos y abre la actualización de Basis de este proyecto, donde ves los cambios entrantes antes de que se aplique nada, o termina una actualización o un cambio de rama en pausa. Si hay varios proyectos en la lista, solo abre Proyectos."
+      "value": "Ve a Proyectos y abre la actualización de Basis de este proyecto, donde ves los cambios entrantes antes de que se aplique nada, o termina una actualización o un cambio de rama en pausa."
     },
     {
       "key": "shell.basisUpdate.laterTooltip",
