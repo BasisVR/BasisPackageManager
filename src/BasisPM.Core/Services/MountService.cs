@@ -234,9 +234,8 @@ public sealed class MountService
         }
         install.Manifest = info.Manifest;
 
-        if (sidecar is not null && (sidecar.HandledByProject is not null || !string.Equals(sidecar.Manifest.Mounted, line, StringComparison.Ordinal)))
+        if (sidecar is not null && !string.Equals(sidecar.Manifest.Mounted, line, StringComparison.Ordinal))
         {
-            sidecar.HandledByProject = null;
             sidecar.Manifest.Mounted = line;
             try { BasisDevStore.Write(project, sidecar); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Recording the {BasisDevStore.FolderName} sidecar for {packageId}", ex); }

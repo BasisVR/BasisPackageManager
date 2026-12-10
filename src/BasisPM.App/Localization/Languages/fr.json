@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity ne charge pas ces clones de .basisdev. Choisis quoi faire pour chacun."
+      "value": "Ces paquets ont un clone git dans .basisdev, où cette app garde des copies modifiables des paquets, mais Unity les charge depuis ailleurs, donc les clones ne servent pas. Choisis quoi faire pour chacun."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "Restaurer fait de nouveau charger le clone par Unity. Supprimer le clone supprime le clone, et Unity continue de charger le paquet depuis l'endroit actuel."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Tout restaurer ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Supprimer tous les clones ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Restaurer chaque clone de la liste qui peut l'être, pour qu'Unity les charge tous. Une confirmation vous est demandée une fois si l'un d'eux modifie une ligne validée de manifest.json."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Supprimer chaque clone de la liste. Unity continue de charger ces paquets depuis leur emplacement actuel. Une confirmation vous est demandée avant, puis à nouveau si un clone contient du travail non validé ou non poussé."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "Supprimer {0} clones ?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "Les clones de .basisdev de ces paquets sont supprimés : {0}. Unity continue de les charger depuis leur emplacement actuel."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "Ces clones contiennent du travail non validé ou non poussé : {0}. Les supprimer supprime aussi ce travail."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "Le projet a validé des lignes de manifest.json pour {0}. Restaurer les clones modifie ces lignes jusqu'à ce que vous supprimiez les clones : ne validez donc pas manifest.json entre-temps."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} clone(s) restauré(s)."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} clone(s) supprimé(s)."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} Non terminés : {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (non utilisé)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (non utilisé, géré par le dépôt Basis)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (non utilisé, géré par le projet)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Oublier l'enregistrement"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Géré par le dépôt Basis"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Géré par le projet"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Signaler à nouveau"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Utiliser le clone"
+      "value": "Restaurer"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Libérer le clone"
+      "value": "Supprimer le clone"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Oublier l'ancien enregistrement de montage de {0}, qui n'est plus un clone git. Le dossier lui-même est laissé tel quel."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Garder le clone dans {0} mais ne plus le signaler, car c'est le dépôt Basis qui décide comment {1} est chargé. Rien n'est supprimé et manifest.json n'est pas modifié."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Garder le clone dans {0} mais ne plus le signaler, car c'est le projet qui décide comment {1} est chargé. Rien n'est supprimé et manifest.json n'est pas modifié."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Signaler à nouveau le clone dans {0} tant que {1} n'est pas chargé depuis celui-ci, pour que vous puissiez l'utiliser ou le libérer."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} contient du travail non validé ou non poussé pour {0}. Libérer le clone supprime ce travail."
+      "value": "{1} contient du travail non validé ou non poussé pour {0}. Supprimer le clone supprime aussi ce travail."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "Clone de {0} libéré."
+      "value": "Clone de {0} supprimé."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "Déplacer le clone vers {0}, la version indiquée dans bpm-manifest.json. Vos modifications sont conservées si elles n'entrent pas en conflit."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} ne sera plus signalé ; son clone est conservé."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "Le clone de {0} est de nouveau signalé tant qu'il n'est pas utilisé."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json n'a aucune entrée pour {0}, Unity ne charge donc pas le clone dans {1}."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "Le projet a validé {0} sous la forme {1}. Utiliser le clone modifie cette ligne dans manifest.json jusqu'à ce que vous libériez le clone : ne validez donc pas manifest.json entre-temps."
+      "value": "Le projet a validé {0} sous la forme {1}. Restaurer le clone modifie cette ligne dans manifest.json jusqu'à ce que vous supprimiez le clone : ne validez donc pas manifest.json entre-temps."
     },
     {
       "key": "basisChanges.title",

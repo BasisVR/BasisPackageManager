@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "لا يحمّل Unity هذه النسخ في .basisdev. اختر ما تريد فعله بكل واحدة."
+      "value": "لهذه الحزم نسخة git مستنسخة في .basisdev، حيث يحتفظ هذا التطبيق بنسخ قابلة للتعديل من الحزم، لكن Unity يحمّلها من مكان آخر، لذا تبقى النسخ غير مستخدمة. اختر ما تريد فعله بكل واحدة."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "«استعادة» تجعل Unity يحمّل النسخة المستنسخة مجددًا. «حذف النسخة المستنسخة» يحذف النسخة، ويستمر Unity في تحميل الحزمة من مكانها الحالي."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "استعادة الكل ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "حذف كل النسخ المستنسخة ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "يستعيد كل نسخة مستنسخة في القائمة أدناه يمكن استعادتها، ليحمّلها Unity جميعًا. ستُسأل مرة واحدة إذا كانت إحداها تغيّر سطرًا مودَعًا في manifest.json."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "يحذف كل نسخة مستنسخة في القائمة أدناه. يستمر Unity في تحميل هذه الحزم من مكانها الحالي. ستُسأل أولًا، ثم مرة أخرى إذا كانت إحدى النسخ تحتوي على عمل غير مودَع أو غير مدفوع."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "حذف {0} من النسخ المستنسخة؟"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "ستُحذف النسخ المستنسخة في .basisdev لهذه الحزم: {0}. يستمر Unity في تحميلها من مكانها الحالي."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "تحتوي هذه النسخ على عمل غير مودَع أو غير مدفوع: {0}. سيؤدي حذفها إلى حذف ذلك العمل أيضًا."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "أودع المشروع أسطر manifest.json لـ {0}. تؤدي استعادة النسخ إلى تغيير تلك الأسطر حتى تحذف النسخ، لذا لا تُودِع manifest.json خلال ذلك."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "تمت استعادة {0} نسخة."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "تم حذف {0} نسخة."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} لم تكتمل هذه: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (غير مستخدمة)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (غير مستخدمة، يتولاها مستودع Basis)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (غير مستخدمة، يتولاها المشروع)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "نسيان السجلّ"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "يتولاها مستودع Basis"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "يتولاها المشروع"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "التنبيه مجددًا"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "استخدام النسخة المستنسخة"
+      "value": "استعادة"
     },
     {
       "key": "basisdev.action.release",
-      "value": "تحرير النسخة المستنسخة"
+      "value": "حذف النسخة المستنسخة"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "ينسى سجلّ التركيب القديم لـ {0}، الذي لم يعد نسخة git مستنسخة. يُترك المجلّد نفسه كما هو."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "يُبقي النسخة المستنسخة في {0} لكن يتوقف عن التنبيه بشأنها، لأن مستودع Basis هو الذي يحدّد طريقة تحميل {1}. لا يُحذف أي شيء ولا يتغيّر manifest.json."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "يُبقي النسخة المستنسخة في {0} لكن يتوقف عن التنبيه بشأنها، لأن المشروع هو الذي يحدّد طريقة تحميل {1}. لا يُحذف أي شيء ولا يتغيّر manifest.json."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "يعيد التنبيه بشأن النسخة المستنسخة في {0} ما دامت {1} لا تُحمَّل منها، لتتمكن من استخدامها أو تحريرها."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "يحتوي {1} على عمل غير مودَع أو غير مدفوع لـ {0}. سيؤدي تحرير النسخة المستنسخة إلى حذف ذلك العمل."
+      "value": "يحتوي {1} على عمل غير مودَع أو غير مدفوع لـ {0}. سيؤدي حذف النسخة المستنسخة إلى حذف ذلك العمل أيضًا."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "تم تحرير النسخة المستنسخة من {0}."
+      "value": "تم حذف النسخة المستنسخة من {0}."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "ينقل النسخة المستنسخة إلى {0}، وهو الإصدار المذكور في bpm-manifest.json. يُحتفظ بتعديلاتك ما لم تتعارض."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "لن يُنبَّه بشأن {0} بعد الآن؛ ويُحتفظ بنسختها المستنسخة."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "سيُنبَّه مجددًا بشأن النسخة المستنسخة من {0} ما دامت غير مستخدمة."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "لا يحتوي manifest.json على إدخال لـ {0}، لذا لا يحمّل Unity النسخة المستنسخة في {1}."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "أودع المشروع {0} بالقيمة {1}. يؤدي استخدام النسخة المستنسخة إلى تغيير ذلك السطر في manifest.json حتى تحرّر النسخة المستنسخة، لذا لا تُودِع manifest.json خلال ذلك."
+      "value": "أودع المشروع {0} بالقيمة {1}. تؤدي استعادة النسخة المستنسخة إلى تغيير ذلك السطر في manifest.json حتى تحذف النسخة المستنسخة، لذا لا تُودِع manifest.json خلال ذلك."
     },
     {
       "key": "basisChanges.title",

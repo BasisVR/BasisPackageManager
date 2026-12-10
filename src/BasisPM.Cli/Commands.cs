@@ -415,13 +415,12 @@ internal sealed partial class ConsoleApplication
         {
             Name = "basisdev", Group = DevGroup, Aliases = new[] { "dev-packages" },
             Summary = "Show and reconcile the development clones",
-            Usage = new[] { "basisdev [--all]", "basisdev reconcile", "basisdev record|forget|use|release|restore|reclone|ignore|unignore|move|switch <package-id> [--force]", "basisdev share <package-id> [--branch <name>] [--message <text>]" },
+            Usage = new[] { "basisdev [--all]", "basisdev reconcile", "basisdev record|forget|use|release|restore|reclone|move|switch <package-id> [--force]", "basisdev share <package-id> [--branch <name>] [--message <text>]" },
             Details = "Lists the development clones with their recorded upstream and anything that needs reconciling (--all lists every package). Installed packages are cloned into "
                 + ".basisdev and listed in bpm-manifest.json, which the project can commit even when .basisdev is ignored. When the Basis repo has its own copy "
                 + "of a cloned package, it compares the two. 'reconcile' records clones without a sidecar or bpm-manifest.json entry and forgets stale mount records. 'use' points manifest.json at a clone that "
                 + "isn't in use; 'release' deletes a clone (the project's own copy or manifest source stays); 'restore' and 'reclone' fix a missing clone, such as one listed in "
-                + "bpm-manifest.json on a fresh checkout; 'ignore' stops flagging a clone that isn't used because the project, such as the Basis repo, handles the package itself; "
-                + "'move' moves an older clone from Packages into .basisdev; 'switch' moves a clone to the version bpm-manifest.json lists when a teammate changed it; "
+                + "bpm-manifest.json on a fresh checkout; 'move' moves an older clone from Packages into .basisdev; 'switch' moves a clone to the version bpm-manifest.json lists when a teammate changed it; "
                 + "'share' commits your edits, pushes them to your fork on GitHub (or a branch you can push to) and points bpm-manifest.json at that branch so teammates get them.",
             Options = new[]
             {
@@ -432,7 +431,7 @@ internal sealed partial class ConsoleApplication
             {
                 ["reconcile"] = Array.Empty<ArgKind>(), ["record"] = new[] { ArgKind.InstalledPackage }, ["forget"] = new[] { ArgKind.InstalledPackage }, ["use"] = new[] { ArgKind.InstalledPackage },
                 ["release"] = new[] { ArgKind.InstalledPackage }, ["restore"] = new[] { ArgKind.InstalledPackage }, ["reclone"] = new[] { ArgKind.InstalledPackage },
-                ["ignore"] = new[] { ArgKind.InstalledPackage }, ["unignore"] = new[] { ArgKind.InstalledPackage }, ["move"] = new[] { ArgKind.InstalledPackage },
+                ["move"] = new[] { ArgKind.InstalledPackage },
                 ["switch"] = new[] { ArgKind.InstalledPackage }, ["share"] = new[] { ArgKind.InstalledPackage },
             },
             Run = BasisDevAsync,

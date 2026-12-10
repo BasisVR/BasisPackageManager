@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity lädt diese Klone in .basisdev nicht. Wähle für jeden, was passieren soll."
+      "value": "Für diese Pakete gibt es einen Git-Klon in .basisdev, wo diese App bearbeitbare Kopien von Paketen ablegt. Unity lädt sie aber von woanders, daher bleiben die Klone ungenutzt. Wähle für jeden, was passieren soll."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "Wiederherstellen lässt Unity den Klon wieder laden. Klon löschen löscht den Klon, und Unity lädt das Paket weiter von dort, wo es es jetzt lädt."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Alle wiederherstellen ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Alle Klone löschen ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Stellt jeden unten aufgeführten Klon wieder her, der sich wiederherstellen lässt, damit Unity alle lädt. Du wirst einmal gefragt, wenn einer davon eine in manifest.json committete Zeile ändert."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Löscht jeden unten aufgeführten Klon. Unity lädt diese Pakete weiter von dort, wo es sie jetzt lädt. Du wirst vorher gefragt, und noch einmal, wenn ein Klon nicht committete oder nicht gepushte Arbeit enthält."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "{0} Klone löschen?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "Die Klone in .basisdev für diese Pakete werden gelöscht: {0}. Unity lädt sie weiter von dort, wo es sie jetzt lädt."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "Diese Klone enthalten nicht committete oder nicht gepushte Arbeit: {0}. Beim Löschen wird auch diese Arbeit gelöscht."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "Im Projekt sind manifest.json-Zeilen für {0} committet. Wenn du die Klone wiederherstellst, ändern sich diese Zeilen, bis du die Klone löschst. Committe manifest.json daher in der Zwischenzeit nicht."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} Klon(e) wiederhergestellt."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} Klon(e) gelöscht."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} Nicht abgeschlossen: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (nicht in Verwendung)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (nicht verwendet, vom Basis-Repo verwaltet)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (nicht verwendet, vom Projekt verwaltet)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Eintrag vergessen"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Vom Basis-Repo verwaltet"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Vom Projekt verwaltet"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Wieder melden"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Klon verwenden"
+      "value": "Wiederherstellen"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Klon freigeben"
+      "value": "Klon löschen"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Vergisst den alten Einbindungseintrag für {0}; dort befindet sich kein Git-Klon mehr. Der Ordner selbst bleibt unverändert."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Behält den Klon in {0}, meldet ihn aber nicht mehr, da das Basis-Repo bestimmt, wie {1} geladen wird. Es wird nichts gelöscht und manifest.json nicht geändert."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Behält den Klon in {0}, meldet ihn aber nicht mehr, da das Projekt bestimmt, wie {1} geladen wird. Es wird nichts gelöscht und manifest.json nicht geändert."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Meldet den Klon in {0} wieder, solange {1} nicht daraus geladen wird, damit du ihn verwenden oder freigeben kannst."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} enthält nicht committete oder nicht gepushte Arbeit für {0}. Beim Freigeben des Klons wird diese Arbeit gelöscht."
+      "value": "{1} enthält nicht committete oder nicht gepushte Arbeit für {0}. Beim Löschen des Klons wird auch diese Arbeit gelöscht."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "Klon von {0} freigegeben."
+      "value": "Klon von {0} gelöscht."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "Stellt den Klon auf {0} um, die Version in bpm-manifest.json. Deine Änderungen bleiben erhalten, sofern sie nicht kollidieren."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} wird nicht mehr gemeldet; sein Klon bleibt erhalten."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "Der Klon von {0} wird wieder gemeldet, solange er nicht verwendet wird."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json hat keinen Eintrag für {0}, daher lädt Unity den Klon in {1} nicht."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "Im Projekt ist {0} als {1} committet. Wenn du den Klon verwendest, ändert sich diese Zeile in manifest.json, bis du den Klon freigibst. Committe manifest.json daher in der Zwischenzeit nicht."
+      "value": "Im Projekt ist {0} als {1} committet. Wenn du den Klon wiederherstellst, ändert sich diese Zeile in manifest.json, bis du den Klon löschst. Committe manifest.json daher in der Zwischenzeit nicht."
     },
     {
       "key": "basisChanges.title",

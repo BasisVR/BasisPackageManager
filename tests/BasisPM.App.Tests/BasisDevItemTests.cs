@@ -52,11 +52,10 @@ public sealed class BasisDevItemTests
         Assert.Equal("37 file(s) differ from the clone: 4 only here, 0 only upstream, 33 changed. This copy matches no upstream commit, so it has changes of its own.", item.ComparisonText);
         Assert.Equal("Clone not in use", item.IssueLabel);
         Assert.Equal("Unity loads Packages/dev.x from the project, so the clone in .basisdev/dev.x isn't used.", item.IssueText);
-        Assert.Equal(new[] { BasisDevAction.Release, BasisDevAction.Ignore }, item.Choices.Select(c => c.Action));
+        Assert.Equal(new[] { BasisDevAction.Release }, item.Choices.Select(c => c.Action));
         Assert.True(item.Choices[0].IsDestructive);
         Assert.False(item.Choices[0].IsPrimary);
-        Assert.Equal("Handled by Basis repo", item.Choices[1].Label);
-        Assert.False(item.Choices[1].IsDestructive);
+        Assert.Equal("Delete clone", item.Choices[0].Label);
     }
 
     [AvaloniaFact]
@@ -86,7 +85,7 @@ public sealed class BasisDevItemTests
 
         Assert.Equal("Git: https://github.com/v/u.git?path=com.v#28c3b8d9", item.SourceText);
         Assert.Equal("https://github.com/v/u.git ?path=com.v @ b933e9322 (not recorded yet)", item.UpstreamText);
-        Assert.Equal(new[] { BasisDevAction.UseClone, BasisDevAction.Release, BasisDevAction.Ignore, BasisDevAction.Record }, item.Choices.Select(c => c.Action));
+        Assert.Equal(new[] { BasisDevAction.UseClone, BasisDevAction.Release, BasisDevAction.Record }, item.Choices.Select(c => c.Action));
         Assert.True(item.Choices[0].IsPrimary);
         Assert.Contains("manifest.json points at https://github.com/v/u.git?path=com.v#28c3b8d9", item.IssueText);
         Assert.Contains(".basisdev/com.v has no .basisdev sidecar yet", item.IssueText);
@@ -121,22 +120,6 @@ public sealed class BasisDevItemTests
         Assert.Equal("Clone not in use", row.BasisDevIssueLabel);
         Assert.Contains(nameof(PackageRow.HasBasisDevIssue), raised);
         Assert.Contains(nameof(PackageRow.BasisDevIssueLabel), raised);
-    }
-
-    [AvaloniaFact]
-    public void Clone_left_to_the_basis_repo_shows_no_issue_and_can_be_flagged_again()
-    {
-        Localizer.Instance.SetLanguage("en");
-        var sidecar = Shadowed().Sidecar!;
-        sidecar.HandledByProject = true;
-        var item = new BasisDevItem(Shadowed() with { Sidecar = sidecar, Issues = Array.Empty<BasisDevIssueKind>() }, Install());
-
-        Assert.False(item.HasIssue);
-        Assert.Equal(".basisdev/dev.x (not used, handled by the Basis repo)", item.CloneText);
-        Assert.Equal(new[] { BasisDevAction.Unignore, BasisDevAction.Release }, item.Choices.Select(c => c.Action));
-        Assert.Equal("Flag again", item.Choices[0].Label);
-        Assert.False(item.Choices[0].IsPrimary);
-        Assert.Equal(".basisdev/dev.x (not used, handled by the project)", new BasisDevItem(Shadowed() with { Sidecar = sidecar, Issues = Array.Empty<BasisDevIssueKind>() }, Install(basisCheckout: false)).CloneText);
     }
 
     [AvaloniaFact]

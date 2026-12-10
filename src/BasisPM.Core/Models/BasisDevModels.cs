@@ -12,7 +12,6 @@ public sealed class BasisDevSidecar
     public string Folder { get; set; } = "";
     public BasisDevUpstream Upstream { get; set; } = new();
     public BasisDevManifestLine Manifest { get; set; } = new();
-    public bool? HandledByProject { get; set; }
     public DateTimeOffset? Recorded { get; set; }
     public string? Tool { get; set; }
 }
@@ -86,8 +85,6 @@ public enum BasisDevAction
     Release,
     Restore,
     Reclone,
-    Ignore,
-    Unignore,
     Move,
     Switch,
 }
@@ -118,7 +115,6 @@ public sealed record BasisDevPackage
 
     public bool HasRecord => RecordFolder is not null;
     public bool IsTracked => Sidecar is not null || HasRecord;
-    public bool HandledByProject => Sidecar?.HandledByProject == true && CloneExists && !CloneActive;
     public BasisDevIssueKind? Issue => Issues.Count == 0 ? null : Issues.Min();
     public BasisDevUpstream? Upstream => Sidecar?.Upstream ?? Proposed?.Upstream;
     public string? OriginalManifestValue => Sidecar?.Manifest.Original ?? RecordOriginal;
@@ -128,7 +124,6 @@ public sealed record BasisDevPackage
         get
         {
             var actions = new List<BasisDevAction>();
-            if (HandledByProject) actions.AddRange(new[] { BasisDevAction.Unignore, BasisDevAction.Release });
             foreach (var issue in Issues.Order())
             {
                 switch (issue)
@@ -140,11 +135,9 @@ public sealed record BasisDevPackage
                     case BasisDevIssueKind.Detached:
                         if (PackageRoot is not null) actions.Add(BasisDevAction.UseClone);
                         actions.Add(BasisDevAction.Release);
-                        actions.Add(BasisDevAction.Ignore);
                         break;
                     case BasisDevIssueKind.Shadowed:
                         actions.Add(BasisDevAction.Release);
-                        actions.Add(BasisDevAction.Ignore);
                         break;
                     case BasisDevIssueKind.StaleRecord:
                         actions.Add(BasisDevAction.Prune);

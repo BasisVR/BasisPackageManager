@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity .basisdev-এর এই ক্লোনগুলো লোড করছে না। প্রতিটির জন্য কী করবেন বেছে নিন।"
+      "value": "এই প্যাকেজগুলোর .basisdev-এ একটি git ক্লোন আছে, যেখানে এই অ্যাপ প্যাকেজের সম্পাদনাযোগ্য কপি রাখে, কিন্তু Unity এগুলো অন্য জায়গা থেকে লোড করে, তাই ক্লোনগুলো অব্যবহৃত থাকে। প্রতিটির জন্য কী করবেন বেছে নিন।"
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "\"পুনরুদ্ধার করুন\" Unity-কে আবার ক্লোনটি লোড করায়। \"ক্লোন মুছুন\" ক্লোনটি মুছে দেয়, আর Unity এখন যেখান থেকে প্যাকেজটি লোড করে সেখান থেকেই লোড করতে থাকে।"
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "সব পুনরুদ্ধার করুন ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "সব ক্লোন মুছুন ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "নিচের তালিকার যেসব ক্লোন পুনরুদ্ধার করা যায় সেগুলো পুনরুদ্ধার করুন, যাতে Unity সবগুলো লোড করে। এর কোনোটি manifest.json-এ কমিট করা কোনো লাইন বদলালে আপনাকে একবার জিজ্ঞাসা করা হয়।"
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "নিচের তালিকার প্রতিটি ক্লোন মুছুন। Unity এখন যেখান থেকে এই প্যাকেজগুলো লোড করে সেখান থেকেই লোড করতে থাকে। আগে আপনাকে জিজ্ঞাসা করা হয়, আর কোনো ক্লোনে কমিট না করা বা পুশ না করা কাজ থাকলে আবার জিজ্ঞাসা করা হয়।"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "{0}টি ক্লোন মুছবেন?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "এই প্যাকেজগুলোর .basisdev-এর ক্লোন মুছে ফেলা হবে: {0}। Unity এখন যেখান থেকে লোড করে সেখান থেকেই লোড করতে থাকে।"
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "এই ক্লোনগুলোতে কমিট না করা বা পুশ না করা কাজ আছে: {0}। এগুলো মুছলে সেই কাজও মুছে যাবে।"
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "প্রকল্পটি {0}-এর জন্য manifest.json-এর লাইন কমিট করেছে। ক্লোনগুলো পুনরুদ্ধার করলে, আপনি ক্লোনগুলো না মোছা পর্যন্ত সেই লাইনগুলো পরিবর্তিত থাকবে, তাই এর মধ্যে manifest.json কমিট করবেন না।"
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0}টি ক্লোন পুনরুদ্ধার করা হয়েছে।"
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0}টি ক্লোন মুছে ফেলা হয়েছে।"
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} এগুলো শেষ হয়নি: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (ব্যবহৃত হচ্ছে না)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (ব্যবহৃত নয়, Basis রিপো পরিচালনা করে)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (ব্যবহৃত নয়, প্রকল্প পরিচালনা করে)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "রেকর্ড ভুলে যান"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Basis রিপো পরিচালনা করে"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "প্রকল্প পরিচালনা করে"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "আবার চিহ্নিত করুন"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "ক্লোন ব্যবহার করুন"
+      "value": "পুনরুদ্ধার করুন"
     },
     {
       "key": "basisdev.action.release",
-      "value": "ক্লোন ছেড়ে দিন"
+      "value": "ক্লোন মুছুন"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "{0}-এর পুরোনো মাউন্ট রেকর্ডটি ভুলে যান, যা আর git ক্লোন নয়। ফোল্ডারটি নিজে যেমন আছে তেমনই রাখা হয়।"
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "{0}-এর ক্লোনটি রাখুন কিন্তু এটিকে চিহ্নিত করা বন্ধ করুন, কারণ {1} কীভাবে লোড হবে তা Basis রিপো ঠিক করে। কিছুই মোছা হয় না এবং manifest.json পরিবর্তন করা হয় না।"
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "{0}-এর ক্লোনটি রাখুন কিন্তু এটিকে চিহ্নিত করা বন্ধ করুন, কারণ {1} কীভাবে লোড হবে তা প্রকল্প ঠিক করে। কিছুই মোছা হয় না এবং manifest.json পরিবর্তন করা হয় না।"
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "{1} যতক্ষণ {0}-এর ক্লোন থেকে লোড না হয়, ততক্ষণ ক্লোনটিকে আবার চিহ্নিত করুন, যাতে আপনি এটি ব্যবহার করতে বা ছেড়ে দিতে পারেন।"
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1}-এ {0}-এর জন্য কমিট না করা বা পুশ না করা কাজ আছে। ক্লোনটি ছেড়ে দিলে সেই কাজ মুছে যাবে।"
+      "value": "{1}-এ {0}-এর জন্য কমিট না করা বা পুশ না করা কাজ আছে। ক্লোনটি মুছলে সেই কাজও মুছে যাবে।"
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "{0}-এর ক্লোন ছেড়ে দেওয়া হয়েছে।"
+      "value": "{0}-এর ক্লোন মুছে ফেলা হয়েছে।"
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "ক্লোনটিকে {0}-এ সরিয়ে নিন, যা bpm-manifest.json-এর সংস্করণ। আপনার সম্পাদনা সাংঘর্ষিক না হলে সেগুলো রাখা হয়।"
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} আর চিহ্নিত করা হবে না; এর ক্লোন রাখা হয়েছে।"
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "{0}-এর ক্লোন যতক্ষণ ব্যবহৃত না হয়, ততক্ষণ এটিকে আবার চিহ্নিত করা হবে।"
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json-এ {0}-এর কোনো এন্ট্রি নেই, তাই Unity {1}-এর ক্লোনটি লোড করে না।"
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "প্রকল্পটি {0}-কে {1} হিসেবে কমিট করেছে। ক্লোনটি ব্যবহার করলে, আপনি ক্লোনটি ছেড়ে না দেওয়া পর্যন্ত manifest.json-এ সেই লাইনটি পরিবর্তিত থাকবে, তাই এর মধ্যে manifest.json কমিট করবেন না।"
+      "value": "প্রকল্পটি {0}-কে {1} হিসেবে কমিট করেছে। ক্লোনটি পুনরুদ্ধার করলে, আপনি ক্লোনটি না মোছা পর্যন্ত manifest.json-এ সেই লাইনটি পরিবর্তিত থাকবে, তাই এর মধ্যে manifest.json কমিট করবেন না।"
     },
     {
       "key": "basisChanges.title",

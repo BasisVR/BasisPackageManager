@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity 没有加载 .basisdev 中的这些克隆。请为每一个选择处理方式。"
+      "value": "这些包在 .basisdev 中有 git 克隆。.basisdev 是本应用存放可编辑包副本的地方，但 Unity 从别处加载这些包，所以克隆没有被使用。请为每一个选择处理方式。"
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "“还原”让 Unity 重新加载克隆。“删除克隆”删除克隆，Unity 继续从当前位置加载该软件包。"
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "全部还原 ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "删除所有克隆 ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "还原下方列表中所有可以还原的克隆，让 Unity 全部加载。如果其中有克隆会更改 manifest.json 中已提交的条目，会询问你一次。"
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "删除下方列表中的所有克隆。Unity 会继续从当前位置加载这些软件包。删除前会询问你，如果有克隆包含未提交或未推送的工作，会再询问一次。"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "删除 {0} 个克隆？"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "将删除这些软件包在 .basisdev 中的克隆：{0}。Unity 会继续从当前位置加载它们。"
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "这些克隆有未提交或未推送的工作：{0}。删除它们也会删除这些工作。"
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "项目已提交 {0} 在 manifest.json 中的条目。还原克隆会更改这些条目，直到你删除克隆为止，因此在此期间请不要提交 manifest.json。"
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "已还原 {0} 个克隆。"
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "已删除 {0} 个克隆。"
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} 以下未完成：{1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0}（未使用）"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0}（未使用，由 Basis 仓库处理）"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0}（未使用，由项目处理）"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "清除记录"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "由 Basis 仓库处理"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "由项目处理"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "重新标记"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "使用克隆"
+      "value": "还原"
     },
     {
       "key": "basisdev.action.release",
-      "value": "释放克隆"
+      "value": "删除克隆"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "清除 {0} 的旧挂载记录，它已不再是 git 克隆。文件夹本身保持原样。"
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "保留 {0} 中的克隆但不再标记它，因为 {1} 的加载方式由 Basis 仓库决定。不会删除任何内容，manifest.json 也不会改变。"
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "保留 {0} 中的克隆但不再标记它，因为 {1} 的加载方式由项目决定。不会删除任何内容，manifest.json 也不会改变。"
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "在 {1} 不从 {0} 中的克隆加载期间重新标记该克隆，以便你使用或释放它。"
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} 中有 {0} 未提交或未推送的工作。释放该克隆会删除这些工作。"
+      "value": "{1} 中有 {0} 未提交或未推送的工作。删除该克隆也会删除这些工作。"
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "已释放 {0} 的克隆。"
+      "value": "已删除 {0} 的克隆。"
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "将克隆移动到 {0}，即 bpm-manifest.json 中的版本。在不冲突时会保留你的编辑。"
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "将不再标记 {0}；其克隆会被保留。"
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "{0} 的克隆在未被使用期间会被重新标记。"
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json 中没有 {0} 的条目，因此 Unity 不会加载 {1} 中的克隆。"
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "项目已将 {0} 以 {1} 的形式提交。使用克隆会更改 manifest.json 中的该条目，直到你释放克隆为止，因此在此期间请不要提交 manifest.json。"
+      "value": "项目已将 {0} 以 {1} 的形式提交。还原克隆会更改 manifest.json 中的该条目，直到你删除克隆为止，因此在此期间请不要提交 manifest.json。"
     },
     {
       "key": "basisChanges.title",

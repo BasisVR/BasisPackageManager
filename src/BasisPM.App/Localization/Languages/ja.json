@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity は .basisdev 内のこれらのクローンを読み込んでいません。それぞれの扱いを選んでください。"
+      "value": "これらのパッケージには .basisdev 内に git クローンがあります。.basisdev はこのアプリがパッケージの編集用コピーを置く場所ですが、Unity は別の場所から読み込んでいるため、クローンは使われていません。それぞれの扱いを選んでください。"
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "「復元」は Unity にクローンを再び読み込ませます。「クローンを削除」はクローンを削除し、Unity は今と同じ場所からパッケージを読み込み続けます。"
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "すべて復元 ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "すべてのクローンを削除 ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "復元できる一覧内のクローンをすべて復元し、Unity にすべて読み込ませます。いずれかが manifest.json のコミット済みの行を変更する場合は、一度だけ確認を求められます。"
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "一覧内のクローンをすべて削除します。Unity は今と同じ場所からこれらのパッケージを読み込み続けます。事前に確認を求められ、未コミットまたは未プッシュの作業があるクローンがある場合はもう一度確認されます。"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "{0} 個のクローンを削除しますか?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "次のパッケージの .basisdev 内のクローンを削除します: {0}。Unity は今と同じ場所から読み込み続けます。"
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "次のクローンには未コミットまたは未プッシュの作業があります: {0}。削除するとその作業も削除されます。"
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "プロジェクトでは {0} の manifest.json の行がコミットされています。クローンを復元すると、クローンを削除するまでそれらの行が変更されるため、その間は manifest.json をコミットしないでください。"
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} 個のクローンを復元しました。"
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} 個のクローンを削除しました。"
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} 完了しなかったもの: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0}（未使用）"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0}（未使用、Basis リポジトリが管理）"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0}（未使用、プロジェクトが管理）"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "記録を破棄"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Basis リポジトリが管理"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "プロジェクトが管理"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "再び指摘する"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "クローンを使用"
+      "value": "復元"
     },
     {
       "key": "basisdev.action.release",
-      "value": "クローンを解放"
+      "value": "クローンを削除"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "もう git クローンではない {0} の古いマウント記録を破棄します。フォルダー自体はそのまま残ります。"
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "{1} の読み込み方法は Basis リポジトリが決めるため、{0} のクローンは残したまま指摘を止めます。何も削除されず、manifest.json も変更されません。"
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "{1} の読み込み方法はプロジェクトが決めるため、{0} のクローンは残したまま指摘を止めます。何も削除されず、manifest.json も変更されません。"
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "{1} が {0} のクローンから読み込まれていない間、再びそのクローンを指摘して、使用または解放できるようにします。"
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} には {0} の未コミットまたは未プッシュの作業があります。クローンを解放すると、その作業は削除されます。"
+      "value": "{1} には {0} の未コミットまたは未プッシュの作業があります。クローンを削除すると、その作業も削除されます。"
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "{0} のクローンを解放しました。"
+      "value": "{0} のクローンを削除しました。"
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "クローンを bpm-manifest.json のバージョンである {0} に移動します。競合しない編集内容は保持されます。"
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} は今後指摘されません。クローンは保持されます。"
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "{0} のクローンは、使用されていない間、再び指摘されます。"
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json に {0} のエントリがないため、Unity は {1} のクローンを読み込みません。"
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "プロジェクトでは {0} が {1} としてコミットされています。クローンを使用すると、クローンを解放するまで manifest.json のその行が変更されるため、その間は manifest.json をコミットしないでください。"
+      "value": "プロジェクトでは {0} が {1} としてコミットされています。クローンを復元すると、クローンを削除するまで manifest.json のその行が変更されるため、その間は manifest.json をコミットしないでください。"
     },
     {
       "key": "basisChanges.title",

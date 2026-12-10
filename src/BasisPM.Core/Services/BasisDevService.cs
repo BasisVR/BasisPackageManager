@@ -48,7 +48,7 @@ public sealed class BasisDevService
                 current = current with { PackageRoot = FindPackageRoot(current.CloneFolder!, current.Id, current.Sidecar?.Upstream.Path ?? UpmGitUrl.Parse(current.RecordOriginal)?.Path, null, deep: true) };
             if (current.CloneExists && current.Sidecar is null)
                 current = current with { Proposed = await ProposeAsync(install, current, ct).ConfigureAwait(false) };
-            if (compare && (current.Issues.Contains(BasisDevIssueKind.Shadowed) || current.HandledByProject))
+            if (compare && (current.Issues.Contains(BasisDevIssueKind.Shadowed)))
                 current = current with { Comparison = await CompareAsync(install, current, ct).ConfigureAwait(false) };
             packages.Add(current);
         }
@@ -59,7 +59,7 @@ public sealed class BasisDevService
     {
         var package = (await ScanAsync(install, compare: false, ct).ConfigureAwait(false)).Find(packageId);
         if (package is null) return BasisDevResult.Fail($"{packageId} isn't part of this project.");
-        if (!package.Actions.Contains(action) && !(action == BasisDevAction.Release && package.CloneExists) && !(action == BasisDevAction.Unignore && package.Sidecar?.HandledByProject == true))
+        if (!package.Actions.Contains(action) && !(action == BasisDevAction.Release && package.CloneExists))
             return BasisDevResult.Fail($"{Describe(action)} doesn't apply to {package.Id} right now.");
         try
         {
@@ -71,8 +71,6 @@ public sealed class BasisDevService
                 BasisDevAction.Release => await ReleaseAsync(install, package, force, ct).ConfigureAwait(false),
                 BasisDevAction.Restore => await RestoreAsync(install, package, ct).ConfigureAwait(false),
                 BasisDevAction.Reclone => await RecloneAsync(install, package, onProgress, ct).ConfigureAwait(false),
-                BasisDevAction.Ignore => MarkHandledByProject(install, package, true),
-                BasisDevAction.Unignore => MarkHandledByProject(install, package, false),
                 BasisDevAction.Move => await MoveAsync(install, package, ct).ConfigureAwait(false),
                 BasisDevAction.Switch => await SwitchAsync(install, package, onProgress, ct).ConfigureAwait(false),
                 _ => BasisDevResult.Fail($"{Describe(action)} isn't supported."),
@@ -113,12 +111,10 @@ public sealed class BasisDevService
     {
         BasisDevAction.Record => "Record",
         BasisDevAction.Prune => "Forget",
-        BasisDevAction.UseClone => "Use clone",
-        BasisDevAction.Release => "Release clone",
+        BasisDevAction.UseClone => "Restore",
+        BasisDevAction.Release => "Delete clone",
         BasisDevAction.Restore => "Restore",
         BasisDevAction.Reclone => "Clone again",
-        BasisDevAction.Ignore => "Ignore",
-        BasisDevAction.Unignore => "Unignore",
         BasisDevAction.Move => "Move to " + BasisDevStore.FolderName,
         BasisDevAction.Switch => "Use the listed version",
         _ => action.ToString(),
@@ -181,11 +177,11 @@ public sealed class BasisDevService
         var issues = new List<BasisDevIssueKind>();
         if (cloneExists)
         {
-            if (!cloneActive && sidecar?.HandledByProject != true) issues.Add(local is not null ? BasisDevIssueKind.Shadowed : BasisDevIssueKind.Detached);
+            if (!cloneActive) issues.Add(local is not null ? BasisDevIssueKind.Shadowed : BasisDevIssueKind.Detached);
             if (sidecar is null) issues.Add(BasisDevIssueKind.Unrecorded);
             else if (entry is null && cloneActive && BasisDevStore.IsCloneFolder(project, cloneFolder) && !string.IsNullOrWhiteSpace(sidecar.Upstream.Url)) issues.Add(BasisDevIssueKind.Unlisted);
             if (embeddedIsClone && (sidecar is not null || record is not null)) issues.Add(BasisDevIssueKind.InPackages);
-            if (entry is not null && recorded is not null && recorded.HandledByProject != true && DiffersFromListed(recorded.Upstream, entry)) issues.Add(BasisDevIssueKind.VersionMismatch);
+            if (entry is not null && recorded is not null && DiffersFromListed(recorded.Upstream, entry)) issues.Add(BasisDevIssueKind.VersionMismatch);
         }
         else if ((sidecar is not null || record is not null) && cloneFolder is not null)
         {
@@ -284,26 +280,6 @@ public sealed class BasisDevService
         return true;
     }
 
-    private BasisDevResult MarkHandledByProject(BasisInstall install, BasisDevPackage package, bool handled)
-    {
-        if (package.CloneFolder is null) return BasisDevResult.Fail($"{package.Id} has no clone.");
-        var sidecar = package.Sidecar ?? package.Proposed ?? new BasisDevSidecar
-        {
-            Package = package.Id,
-            Folder = BasisDevStore.RelativeFolder(install.UnityProjectPath, package.CloneFolder),
-            Tool = BasisDevStore.ToolName,
-        };
-        sidecar.HandledByProject = handled ? true : null;
-        sidecar.Recorded ??= DateTimeOffset.UtcNow;
-        BasisDevStore.Write(install.UnityProjectPath, sidecar);
-        if (handled && package.Listed is not null) BasisPackagesStore.Remove(install.UnityProjectPath, package.Id);
-        ExcludeFromProject(install, package.CloneFolder);
-        var folder = RelativeTo(install.UnityProjectPath, package.CloneFolder);
-        return BasisDevResult.Success(handled
-            ? $"{package.Id} is left to {DescribeSource(package)}; {folder} is kept and no longer flagged."
-            : $"{folder} is flagged again while {package.Id} doesn't load from it.");
-    }
-
     private BasisDevResult Prune(BasisInstall install, BasisDevPackage package)
     {
         _mounts.Forget(install, package.Id, package.CloneFolder);
@@ -313,14 +289,14 @@ public sealed class BasisDevService
     private async Task<BasisDevResult> UseCloneAsync(BasisInstall install, BasisDevPackage package, bool force, CancellationToken ct)
     {
         if (package.CloneFolder is null || package.PackageRoot is null) return BasisDevResult.Fail($"No package.json for {package.Id} was found in its clone.");
-        if (package.EmbeddedFolder is not null) return BasisDevResult.Fail($"Packages/{Path.GetFileName(package.EmbeddedFolder)} takes precedence over the clone. Release one of them first.");
+        if (package.EmbeddedFolder is not null) return BasisDevResult.Fail($"Packages/{Path.GetFileName(package.EmbeddedFolder)} takes precedence over the clone. Delete one of them first.");
         if (!IsSafeCloneFolder(install.UnityProjectPath, package.CloneFolder)) return BasisDevResult.Fail($"{package.CloneFolder} is outside this project's Packages and {BasisDevStore.FolderName} folders.");
 
         var line = BasisDevStore.ManifestLine(install.UnityProjectPath, package.PackageRoot);
         var info = await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false);
         info.Manifest.Dependencies.TryGetValue(package.Id, out var previous);
         if (!force && !string.IsNullOrWhiteSpace(previous) && string.Equals(previous, await CommittedLineAsync(install, package.Id, ct).ConfigureAwait(false), StringComparison.Ordinal))
-            return BasisDevResult.Fail($"The project has committed {package.Id} as {previous}. Using the clone changes that line in manifest.json until you release the clone, so don't commit manifest.json in the meantime.", needsForce: true);
+            return BasisDevResult.Fail($"The project has committed {package.Id} as {previous}. Restoring the clone changes that line in manifest.json until you delete the clone, so don't commit manifest.json in the meantime.", needsForce: true);
         info.Manifest.Dependencies[package.Id] = line;
         await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, info.Manifest, ct).ConfigureAwait(false);
         install.Manifest = info.Manifest;
@@ -335,7 +311,6 @@ public sealed class BasisDevService
         if (!string.IsNullOrWhiteSpace(previous) && (previousTarget is null || !IsInside(previousTarget, package.CloneFolder)))
             sidecar.Manifest.Original = previous;
         sidecar.Manifest.Mounted = line;
-        sidecar.HandledByProject = null;
         sidecar.Recorded = DateTimeOffset.UtcNow;
         BasisDevStore.Write(install.UnityProjectPath, sidecar);
         ExcludeFromProject(install, package.CloneFolder);
@@ -345,11 +320,11 @@ public sealed class BasisDevService
 
     private async Task<BasisDevResult> ReleaseAsync(BasisInstall install, BasisDevPackage package, bool force, CancellationToken ct)
     {
-        if (!package.CloneExists || package.CloneFolder is null) return BasisDevResult.Fail($"{package.Id} has no clone to release.");
+        if (!package.CloneExists || package.CloneFolder is null) return BasisDevResult.Fail($"{package.Id} has no clone to delete.");
         if (!IsSafeCloneFolder(install.UnityProjectPath, package.CloneFolder)) return BasisDevResult.Fail($"{package.CloneFolder} is outside this project's Packages and {BasisDevStore.FolderName} folders, so it was left alone.");
         var folder = RelativeTo(install.UnityProjectPath, package.CloneFolder);
         if (!force && await _mounts.HasLocalWorkAsync(package.CloneFolder, ct).ConfigureAwait(false))
-            return BasisDevResult.Fail($"{folder} has uncommitted or unpushed work. Release it anyway to delete that work.", needsForce: true);
+            return BasisDevResult.Fail($"{folder} has uncommitted or unpushed work. Delete it anyway to lose that work.", needsForce: true);
 
         var target = LocalTarget(install.UnityProjectPath, package.ManifestValue);
         var pointsAtClone = target is not null && IsInside(target, package.CloneFolder);
@@ -357,7 +332,7 @@ public sealed class BasisDevService
         var restore = !shadowed && (package.CloneActive || pointsAtClone);
         var line = restore ? await RestoreLineAsync(install, package, ct).ConfigureAwait(false) : null;
         var result = await _mounts.UnmountAsync(install, package.Id, restore, package.CloneFolder, line, ct).ConfigureAwait(false);
-        if (!result.Ok) return BasisDevResult.Fail(result.Error ?? $"Couldn't release {folder}.");
+        if (!result.Ok) return BasisDevResult.Fail(result.Error ?? $"Couldn't delete {folder}.");
 
         if (shadowed && pointsAtClone)
         {
@@ -369,8 +344,8 @@ public sealed class BasisDevService
             }
         }
         return BasisDevResult.Success(restore
-            ? $"Released {folder}; {package.Id} is back on {install.Manifest.Dependencies.GetValueOrDefault(package.Id)}."
-            : $"Released {folder}; {package.Id} still loads from {DescribeSource(package)}.");
+            ? $"Deleted {folder}; {package.Id} is back on {install.Manifest.Dependencies.GetValueOrDefault(package.Id)}."
+            : $"Deleted {folder}; {package.Id} still loads from {DescribeSource(package)}.");
     }
 
     private async Task<BasisDevResult> RestoreAsync(BasisInstall install, BasisDevPackage package, CancellationToken ct)
@@ -423,7 +398,6 @@ public sealed class BasisDevService
             Tool = BasisDevStore.ToolName,
         };
         sidecar.Upstream.Commit = await _git.ResolveCommitAsync(folder, "HEAD", ct).ConfigureAwait(false);
-        sidecar.HandledByProject = null;
         sidecar.Recorded = DateTimeOffset.UtcNow;
         BasisDevStore.Write(install.UnityProjectPath, sidecar);
         ExcludeFromProject(install, folder);

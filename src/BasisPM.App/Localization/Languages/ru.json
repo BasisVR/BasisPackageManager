@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity не загружает эти клоны в .basisdev. Выберите, что сделать с каждым."
+      "value": "У этих пакетов есть git-клон в .basisdev, где приложение хранит редактируемые копии пакетов, но Unity загружает их из другого места, поэтому клоны не используются. Выберите, что сделать с каждым."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "«Восстановить» снова заставляет Unity загружать клон. «Удалить клон» удаляет клон, а Unity продолжает загружать пакет оттуда же, откуда сейчас."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Восстановить все ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Удалить все клоны ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Восстановить каждый клон из списка, который можно восстановить, чтобы Unity загружал их все. Вас спросят один раз, если какой-то из них меняет зафиксированную строку в manifest.json."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Удалить каждый клон из списка. Unity продолжит загружать эти пакеты оттуда же, откуда сейчас. Вас спросят заранее и ещё раз, если в каком-то клоне есть незафиксированная или неотправленная работа."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "Удалить клоны ({0})?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "Клоны в .basisdev для этих пакетов будут удалены: {0}. Unity продолжит загружать их оттуда же, откуда сейчас."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "В этих клонах есть незафиксированная или неотправленная работа: {0}. При их удалении эта работа тоже удалится."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "В проекте зафиксированы строки manifest.json для {0}. Восстановление клонов изменит эти строки до тех пор, пока вы не удалите клоны, поэтому до этого не фиксируйте manifest.json."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "Восстановлено клонов: {0}."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "Удалено клонов: {0}."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} Не завершены: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (не используется)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (не используется, управляется репозиторием Basis)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (не используется, управляется проектом)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Забыть запись"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Управляется репозиторием Basis"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Управляется проектом"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Снова отмечать"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Использовать клон"
+      "value": "Восстановить"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Отказаться от клона"
+      "value": "Удалить клон"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Забыть старую запись о подключении для {0}, который больше не является git-клоном. Сама папка остаётся как есть."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Оставить клон в {0}, но больше не отмечать его как проблему, так как способ загрузки {1} определяет репозиторий Basis. Ничего не удаляется, и manifest.json не изменяется."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Оставить клон в {0}, но больше не отмечать его как проблему, так как способ загрузки {1} определяет проект. Ничего не удаляется, и manifest.json не изменяется."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Снова отмечать клон в {0} как проблему, пока {1} загружается не из него, чтобы вы могли использовать его или отказаться от него."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "В {1} есть незафиксированная или неотправленная работа для {0}. Отказ от клона удалит эту работу."
+      "value": "В {1} есть незафиксированная или неотправленная работа для {0}. При удалении клона эта работа тоже удалится."
     },
     {
       "key": "basisdev.status.working",
@@ -4627,14 +4643,6 @@
       "value": "Перевести клон на {0}, версию из bpm-manifest.json. Ваши правки сохраняются, если они не конфликтуют."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} больше не будет отмечаться как проблема; его клон сохранён."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "Клон {0} снова отмечается как проблема, пока он не используется."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "В manifest.json нет записи для {0}, поэтому Unity не загружает клон в {1}."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "В проекте зафиксирован {0} как {1}. Использование клона изменит эту строку в manifest.json до тех пор, пока вы не откажетесь от клона, поэтому до этого не фиксируйте manifest.json."
+      "value": "В проекте зафиксирован {0} как {1}. Восстановление клона изменит эту строку в manifest.json до тех пор, пока вы не удалите клон, поэтому до этого не фиксируйте manifest.json."
     },
     {
       "key": "basisChanges.title",

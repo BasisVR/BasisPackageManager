@@ -184,7 +184,7 @@ public sealed partial class BasisDevServiceTests
         Assert.False(package.CloneActive);
         Assert.True(package.Comparison!.Identical);
         Assert.Equal(GitSandbox.Run(clone, "rev-parse", "HEAD"), package.Comparison.MatchingCommit);
-        Assert.Equal(new[] { BasisDevAction.Release, BasisDevAction.Ignore, BasisDevAction.Record }, package.Actions);
+        Assert.Equal(new[] { BasisDevAction.Release, BasisDevAction.Record }, package.Actions);
     }
 
     [GitFact]
@@ -261,7 +261,7 @@ public sealed partial class BasisDevServiceTests
         var detached = (await p.Service.ScanAsync(p.Install)).Find("com.x")!;
         Assert.Equal(PackageSourceKind.Git, detached.Source);
         Assert.Contains(BasisDevIssueKind.Detached, detached.Issues);
-        Assert.Equal(new[] { BasisDevAction.UseClone, BasisDevAction.Release, BasisDevAction.Ignore, BasisDevAction.Record }, detached.Actions);
+        Assert.Equal(new[] { BasisDevAction.UseClone, BasisDevAction.Release, BasisDevAction.Record }, detached.Actions);
 
         var committed = await p.Service.ApplyAsync(p.Install, "com.x", BasisDevAction.UseClone);
         Assert.False(committed.Ok);

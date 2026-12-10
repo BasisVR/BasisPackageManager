@@ -41,8 +41,6 @@ internal sealed partial class ConsoleApplication
                 "release" => BasisDevAction.Release,
                 "restore" => BasisDevAction.Restore,
                 "reclone" => BasisDevAction.Reclone,
-                "ignore" => BasisDevAction.Ignore,
-                "unignore" => BasisDevAction.Unignore,
                 "move" => BasisDevAction.Move,
                 "switch" => BasisDevAction.Switch,
                 _ => throw new UsageException($"'basisdev {options[0]}' isn't something basisdev can do." + (Suggest(options[0], BasisDevVerbs) is { Count: > 0 } s ? $" Did you mean '{s[0]}'?" : "")),
@@ -56,7 +54,7 @@ internal sealed partial class ConsoleApplication
         Out.Success(result.Message);
     }
 
-    private static readonly string[] BasisDevVerbs = { "reconcile", "record", "forget", "use", "release", "restore", "reclone", "ignore", "unignore", "move", "switch", "share" };
+    private static readonly string[] BasisDevVerbs = { "reconcile", "record", "forget", "use", "release", "restore", "reclone", "move", "switch", "share" };
 
     private void PrintBasisDev(BasisInstall install, BasisDevReport report, bool all)
     {
@@ -76,7 +74,7 @@ internal sealed partial class ConsoleApplication
             Out.Say(new Span(package.Id, package.Issues.Count > 0 ? Tone.Warn : Tone.Bold), new Span("  " + DescribeSource(package.Source, install), Tone.Dim));
             if (package.EmbeddedFolder is not null) Detail("folder", $"{Relative(install, package.EmbeddedFolder)}{(package.EmbeddedTracked ? $" (tracked by the {DescribeSource(PackageSourceKind.ProjectRepo, install)})" : "")}");
             if (package.CloneFolder is not null)
-                Detail("clone", $"{Relative(install, package.CloneFolder)} ({(package.HandledByProject ? $"not used, handled by the {DescribeSource(PackageSourceKind.ProjectRepo, install)}" : package.CloneExists ? package.CloneActive ? "in use" : "not in use" : Directory.Exists(package.CloneFolder) ? "no longer a clone" : "missing")})");
+                Detail("clone", $"{Relative(install, package.CloneFolder)} ({(package.CloneExists ? package.CloneActive ? "in use" : "not in use" : Directory.Exists(package.CloneFolder) ? "no longer a clone" : "missing")})");
             if (package.Upstream is { } upstream) Detail("upstream", $"{DescribeUpstream(upstream)}{(package.Sidecar is null ? " (not recorded yet)" : "")}");
             if (package.Comparison is { } comparison) Detail("compare", DescribeComparison(comparison));
             foreach (var issue in package.Issues.Order()) Out.Say(new Span("    ! ", Tone.Warn), new Span(DescribeIssue(issue, package)));
@@ -132,8 +130,6 @@ internal sealed partial class ConsoleApplication
         BasisDevAction.UseClone => "use",
         BasisDevAction.Release => "release",
         BasisDevAction.Restore => "restore",
-        BasisDevAction.Ignore => "ignore",
-        BasisDevAction.Unignore => "unignore",
         BasisDevAction.Move => "move",
         _ => "reclone",
     };

@@ -21,7 +21,8 @@ public sealed partial class PackagesViewModel
     private bool _rescanBasisDev;
     private RelayCommand<BasisDevChoice>? _runBasisDevChoiceCommand;
     private RelayCommand? _fixBasisDevRecordsCommand;
-    private RelayCommand<BasisDevItem>? _openBasisDevFolderCommand;
+    private RelayCommand? _restoreAllClonesCommand;
+    private RelayCommand? _deleteAllClonesCommand;
     private RelayCommand<PackageRow>? _sendToBasisCommand;
 
     private BasisDevService BasisDev => _basisDevService ??= new BasisDevService(_gitService, _projectService, _mountRegistry, _mountService, Updates);
@@ -33,12 +34,19 @@ public sealed partial class PackagesViewModel
     public string BasisDevTitle => BasisDevIssues.Count > 0 ? L.Tr("basisdev.banner.titleDecide", BasisDevIssues.Count) : L.Tr("basisdev.banner.titleDownload", _basisDevDownloads.Count);
     public string BasisDevDownloadText => L.Tr("basisdev.banner.summaryDownload", string.Join(", ", _basisDevDownloads));
     public bool HasBasisDevStale => _basisDevStale.Count > 0;
+    public int RestorableCloneCount => BasisDevIssues.Count(i => i.Package.Actions.Contains(BasisDevAction.UseClone));
+    public int DeletableCloneCount => BasisDevIssues.Count(i => i.Package.Actions.Contains(BasisDevAction.Release));
+    public bool CanRestoreAllClones => RestorableCloneCount > 1;
+    public bool CanDeleteAllClones => DeletableCloneCount > 1;
+    public string RestoreAllClonesLabel => L.Tr("basisdev.button.restoreClones", RestorableCloneCount);
+    public string DeleteAllClonesLabel => L.Tr("basisdev.button.deleteClones", DeletableCloneCount);
     public bool CanFixBasisDevRecords => _basisDevReport.SafeFixes.Count > 0;
     public string BasisDevStaleText => L.Tr("basisdev.stale.summary", _basisDevStale.Count, string.Join(", ", _basisDevStale.Select(p => p.Id)));
 
     public RelayCommand<BasisDevChoice> RunBasisDevChoiceCommand => _runBasisDevChoiceCommand ??= new RelayCommand<BasisDevChoice>(RunBasisDevChoiceAsync);
     public RelayCommand FixBasisDevRecordsCommand => _fixBasisDevRecordsCommand ??= new RelayCommand(FixBasisDevRecordsAsync);
-    public RelayCommand<BasisDevItem> OpenBasisDevFolderCommand => _openBasisDevFolderCommand ??= new RelayCommand<BasisDevItem>(OpenBasisDevFolder);
+    public RelayCommand RestoreAllClonesCommand => _restoreAllClonesCommand ??= new RelayCommand(() => RunAllClonesAsync(BasisDevAction.UseClone));
+    public RelayCommand DeleteAllClonesCommand => _deleteAllClonesCommand ??= new RelayCommand(() => RunAllClonesAsync(BasisDevAction.Release));
     public RelayCommand<PackageRow> SendToBasisCommand => _sendToBasisCommand ??= new RelayCommand<PackageRow>(row =>
         row is null || _install is null ? Task.CompletedTask : _shell.OpenBasisChangesAsync(_install, row.Name));
 
@@ -131,6 +139,10 @@ public sealed partial class PackagesViewModel
         OnPropertyChanged(nameof(HasBasisDevStale));
         OnPropertyChanged(nameof(CanFixBasisDevRecords));
         OnPropertyChanged(nameof(BasisDevStaleText));
+        OnPropertyChanged(nameof(CanRestoreAllClones));
+        OnPropertyChanged(nameof(CanDeleteAllClones));
+        OnPropertyChanged(nameof(RestoreAllClonesLabel));
+        OnPropertyChanged(nameof(DeleteAllClonesLabel));
         OnPropertyChanged(nameof(CanRestoreAll));
         OnPropertyChanged(nameof(RestorableCount));
         OnPropertyChanged(nameof(RestoreAllLabel));
@@ -192,6 +204,86 @@ public sealed partial class PackagesViewModel
             }
         });
 
+    private async Task RunAllClonesAsync(BasisDevAction action)
+    {
+        if (_install is not { HasUnityProject: true } install) return;
+        var ids = BasisDevIssues.Where(i => i.Package.Actions.Contains(action)).Select(i => i.Id).ToList();
+        if (ids.Count == 0) return;
+        var delete = action == BasisDevAction.Release;
+        if (delete && !await Dialogs.ConfirmAsync(L.Tr("basisdev.confirm.deleteAllTitle", ids.Count), L.Tr("basisdev.confirm.deleteAllBody", string.Join(", ", ids)))) return;
+        await ProjectWorkAsync(install, delete ? DeleteAllClonesLabel : RestoreAllClonesLabel, async () =>
+        {
+            var key = "basisdev-all|" + install.UnityProjectPath;
+            var done = new List<string>();
+            var failed = new List<string>();
+            var needsForce = new List<string>();
+            IsBusy = true;
+            try
+            {
+                async Task Apply(string id, bool force)
+                {
+                    SetStatus(L.Tr("basisdev.status.working", id), StatusKind.Info, install.DisplayName);
+                    var result = await BasisDev.ApplyAsync(install, id, action, force);
+                    if (result.Ok)
+                    {
+                        _mountEditedIds.Remove(id);
+                        _mountEditSummaries.Remove(id);
+                        done.Add(id);
+                    }
+                    else if (!force && result.NeedsForce)
+                    {
+                        needsForce.Add(id);
+                    }
+                    else
+                    {
+                        failed.Add(id + ": " + result.Message);
+                    }
+                }
+                foreach (var id in ids)
+                {
+                    await Apply(id, false);
+                }
+                if (needsForce.Count > 0)
+                {
+                    var names = string.Join(", ", needsForce);
+                    var confirmed = delete
+                        ? await Dialogs.ConfirmAsync(L.Tr("basisdev.confirm.localWorkTitle"), L.Tr("basisdev.confirm.localWorkAllBody", names))
+                        : await Dialogs.ConfirmAsync(L.Tr("basisdev.confirm.committedTitle"), L.Tr("basisdev.confirm.committedAllBody", names));
+                    foreach (var id in needsForce.ToList())
+                    {
+                        if (confirmed)
+                        {
+                            await Apply(id, true);
+                        }
+                        else
+                        {
+                            failed.Add(L.Tr("basisdev.status.cancelled", id));
+                        }
+                    }
+                }
+                var summary = L.Tr(delete ? "basisdev.status.deletedClones" : "basisdev.status.restoredClones", done.Count);
+                if (failed.Count == 0)
+                {
+                    SetStatus(summary, StatusKind.Success, install.DisplayName, key: key);
+                }
+                else
+                {
+                    SetStatus(L.Tr("basisdev.status.clonesFailed", summary, string.Join(" ", failed)), StatusKind.Error, install.DisplayName, () => RunAllClonesAsync(action), key);
+                }
+                await ReloadInstalledAsync();
+            }
+            catch (Exception ex)
+            {
+                DiagnosticLog.Write(delete ? "Deleting every unused clone" : "Restoring every unused clone", ex);
+                SetStatus(L.Tr("basisdev.status.clonesFailed", L.Tr(delete ? "basisdev.status.deletedClones" : "basisdev.status.restoredClones", done.Count), ex.Message), StatusKind.Error, install.DisplayName, () => RunAllClonesAsync(action), key);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        });
+    }
+
     private async Task FixBasisDevRecordsAsync()
     {
         if (_install is null || !_install.HasUnityProject) return;
@@ -220,13 +312,6 @@ public sealed partial class PackagesViewModel
             finally { IsBusy = false; }
         });
 
-    private void OpenBasisDevFolder(BasisDevItem? item)
-    {
-        var folder = Directory.Exists(item?.Package.CloneFolder) ? item!.Package.CloneFolder : item?.Package.EmbeddedFolder;
-        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) ExternalLink.OpenFolder(folder);
-        else if (item is not null) SetStatus(L.Tr("packages.status.mountFolderMissing", item.Id), StatusKind.Error);
-    }
-
     private static string SucceededText(BasisDevAction action, string id) => action switch
     {
         BasisDevAction.Record => L.Tr("basisdev.status.recorded", id),
@@ -234,8 +319,6 @@ public sealed partial class PackagesViewModel
         BasisDevAction.UseClone => L.Tr("basisdev.status.usingClone", id),
         BasisDevAction.Release => L.Tr("basisdev.status.released", id),
         BasisDevAction.Restore => L.Tr("basisdev.status.restored", id),
-        BasisDevAction.Ignore => L.Tr("basisdev.status.ignored", id),
-        BasisDevAction.Unignore => L.Tr("basisdev.status.unignored", id),
         BasisDevAction.Move => L.Tr("basisdev.status.moved", id),
         BasisDevAction.Switch => L.Tr("basisdev.status.switched", id),
         _ => L.Tr("basisdev.status.recloned", id),

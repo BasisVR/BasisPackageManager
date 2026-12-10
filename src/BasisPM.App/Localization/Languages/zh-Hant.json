@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity 沒有載入 .basisdev 中的這些複製。請為每一個選擇處理方式。"
+      "value": "這些套件在 .basisdev 中有 git 複製項目。.basisdev 是本應用程式存放可編輯套件副本的地方，但 Unity 從別處載入這些套件，所以複製項目沒有被使用。請為每一個選擇處理方式。"
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "「還原」讓 Unity 重新載入複製項目。「刪除複製項目」刪除複製項目，Unity 繼續從目前位置載入該套件。"
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "全部還原 ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "刪除所有複製項目 ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "還原下方清單中所有可還原的複製項目，讓 Unity 全部載入。若其中有複製項目會變更 manifest.json 中已提交的行，會詢問你一次。"
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "刪除下方清單中的所有複製項目。Unity 繼續從目前位置載入這些套件。刪除前會先詢問你，若有複製項目含有尚未提交或尚未推送的成果，會再詢問一次。"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "刪除 {0} 個複製項目？"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "將刪除這些套件在 .basisdev 中的複製項目：{0}。Unity 繼續從目前位置載入它們。"
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "這些複製項目有尚未提交或尚未推送的成果：{0}。刪除它們也會刪除這些成果。"
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "專案已提交 {0} 在 manifest.json 中的行。還原複製項目會變更這些行，直到你刪除複製項目為止，因此在此期間請勿提交 manifest.json。"
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "已還原 {0} 個複製項目。"
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "已刪除 {0} 個複製項目。"
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} 以下未完成：{1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0}（未使用）"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0}（未使用，由 Basis 儲存庫處理）"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0}（未使用，由專案處理）"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "忘記紀錄"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "由 Basis 儲存庫處理"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "由專案處理"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "重新標示"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "使用複製項目"
+      "value": "還原"
     },
     {
       "key": "basisdev.action.release",
-      "value": "釋放複製項目"
+      "value": "刪除複製項目"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "忘記 {0} 的舊掛載紀錄，它已不再是 git 複製項目。資料夾本身會維持原狀。"
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "保留 {0} 中的複製項目，但不再標示它，因為 {1} 的載入方式由 Basis 儲存庫決定。不會刪除任何內容，manifest.json 也不會變更。"
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "保留 {0} 中的複製項目，但不再標示它，因為 {1} 的載入方式由專案決定。不會刪除任何內容，manifest.json 也不會變更。"
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "當 {1} 未從 {0} 中的複製項目載入時，重新標示該複製項目，讓你可以使用或釋放它。"
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} 中有 {0} 尚未提交或尚未推送的成果。釋放複製項目將會刪除這些成果。"
+      "value": "{1} 中有 {0} 尚未提交或尚未推送的成果。刪除複製項目也會刪除這些成果。"
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "已釋放 {0} 的複製項目。"
+      "value": "已刪除 {0} 的複製項目。"
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "將複製項目移至 {0}（bpm-manifest.json 中的版本）。若你的編輯沒有衝突則會保留。"
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} 將不再被標示；其複製項目會保留。"
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "{0} 的複製項目在未使用時會再次被標示。"
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json 中沒有 {0} 的項目，因此 Unity 不會載入 {1} 中的複製項目。"
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "專案已提交的 {0} 來源為 {1}。使用複製項目會變更 manifest.json 中的那一行，直到你釋放複製項目為止，因此在此期間請勿提交 manifest.json。"
+      "value": "專案已提交的 {0} 來源為 {1}。還原複製項目會變更 manifest.json 中的那一行，直到你刪除複製項目為止，因此在此期間請勿提交 manifest.json。"
     },
     {
       "key": "basisChanges.title",

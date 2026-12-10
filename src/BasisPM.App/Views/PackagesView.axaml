@@ -195,8 +195,13 @@
                                     <TextBlock Text="{Binding BasisDevTitle}" FontWeight="SemiBold" FontSize="14"/>
                                     <TextBlock Text="{Binding BasisDevDownloadText}" IsVisible="{Binding HasBasisDevDownloads}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
                                     <TextBlock Text="{loc:Tr basisdev.banner.summaryDecide}" IsVisible="{Binding HasBasisDevDecisions}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{loc:Tr basisdev.banner.choices}" IsVisible="{Binding HasBasisDevDecisions}" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button IsVisible="{Binding CanRestoreAllClones}" Command="{Binding RestoreAllClonesCommand}"
+                                            Content="{Binding RestoreAllClonesLabel}" ToolTip.Tip="{loc:Tr basisdev.tooltip.restoreClones}"/>
+                                    <Button Classes="danger" IsVisible="{Binding CanDeleteAllClones}" Command="{Binding DeleteAllClonesCommand}"
+                                            Content="{Binding DeleteAllClonesLabel}" ToolTip.Tip="{loc:Tr basisdev.tooltip.deleteClones}"/>
                                     <Button IsVisible="{Binding CanRestoreAll}" Command="{Binding RestoreAllCommand}"
                                             ToolTip.Tip="{loc:Tr basisdev.tooltip.restoreAll}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -245,14 +250,6 @@
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-                                                    <Button Classes="link" HorizontalAlignment="Center" IsVisible="{Binding CanOpenFolder}"
-                                                            Command="{Binding #Root.((vm:PackagesViewModel)DataContext).OpenBasisDevFolderCommand}"
-                                                            CommandParameter="{Binding}" ToolTip.Tip="{loc:Tr packages.tooltip.openFolder}">
-                                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                                            <PathIcon Width="13" Height="13" Data="{StaticResource IconFolderOpen}" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{loc:Tr packages.button.openFolder}" VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                    </Button>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>

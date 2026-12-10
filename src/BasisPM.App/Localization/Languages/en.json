@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity isn't loading these clones in .basisdev. Pick what to do with each one."
+      "value": "These packages have a git clone in .basisdev, where this app keeps editable copies of packages, but Unity loads them from somewhere else, so the clones sit unused. Pick what to do with each one."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "Restore makes Unity load the clone again. Delete clone deletes the clone, and Unity keeps loading the package from where it loads it now."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Restore all ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Delete all clones ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Restore every clone listed below that can be restored, so Unity loads them all. You are asked once if any of them changes a line committed to manifest.json."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Delete every clone listed below. Unity keeps loading these packages from where it loads them now. You are asked first, and again if any clone has uncommitted or unpushed work."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "Delete {0} clones?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "The clones in .basisdev for these packages are deleted: {0}. Unity keeps loading them from where it loads them now."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "These clones have uncommitted or unpushed work: {0}. Deleting them deletes that work too."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "The project has committed manifest.json lines for {0}. Restoring the clones changes those lines until you delete the clones, so don't commit manifest.json in the meantime."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "Restored {0} clone(s)."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "Deleted {0} clone(s)."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} These didn't finish: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (not in use)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (not used, handled by the Basis repo)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (not used, handled by the project)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Forget record"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Handled by Basis repo"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Handled by the project"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Flag again"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Use clone"
+      "value": "Restore"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Release clone"
+      "value": "Delete clone"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Forget the old mount record for {0}, which is no longer a git clone. The folder itself is left as it is."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Keep the clone in {0} but stop flagging it, because the Basis repo decides how {1} loads. Nothing is deleted and manifest.json is not changed."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Keep the clone in {0} but stop flagging it, because the project decides how {1} loads. Nothing is deleted and manifest.json is not changed."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Flag the clone in {0} again while {1} does not load from it, so you can use or release it."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} has uncommitted or unpushed work for {0}. Releasing the clone deletes that work."
+      "value": "{1} has uncommitted or unpushed work for {0}. Deleting the clone deletes that work too."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "Released the clone of {0}."
+      "value": "Deleted the clone of {0}."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "Move the clone to {0}, the version in bpm-manifest.json. Your edits are kept when they don't clash."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} won't be flagged any more; its clone is kept."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "{0}'s clone is flagged again while it isn't used."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json has no entry for {0}, so Unity doesn't load the clone in {1}."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "The project has committed {0} as {1}. Using the clone changes that line in manifest.json until you release the clone, so don't commit manifest.json in the meantime."
+      "value": "The project has committed {0} as {1}. Restoring the clone changes that line in manifest.json until you delete the clone, so don't commit manifest.json in the meantime."
     },
     {
       "key": "basisChanges.title",

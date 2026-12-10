@@ -183,20 +183,6 @@ public sealed partial class BasisDevServiceTests
     }
 
     [GitFact]
-    public async Task Handing_a_listed_clone_to_the_project_unlists_it()
-    {
-        using var p = new Project("{}", ("Packages/com.x/package.json", """{ "name": "com.x" }"""));
-        p.MakeClone(".basisdev/com.x", "com.x", "Packages/com.x");
-        BasisPackagesStore.Set(p.Unity, "com.x", new BasisPackageEntry { Url = Upstream, Path = "Packages/com.x" });
-
-        var ignored = await p.Service.ApplyAsync(p.Install, "com.x", BasisDevAction.Ignore);
-
-        Assert.True(ignored.Ok, ignored.Message);
-        Assert.Null(BasisPackagesStore.Find(p.Unity, "com.x"));
-        Assert.True(BasisDevStore.Read(p.Unity, "com.x")!.HandledByProject);
-    }
-
-    [GitFact]
     public async Task Clone_an_older_version_left_in_packages_moves_into_basisdev()
     {
         using var p = new Project();

@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "O Unity não está carregando estes clones em .basisdev. Escolha o que fazer com cada um."
+      "value": "Estes pacotes têm um clone git em .basisdev, onde este app guarda cópias editáveis de pacotes, mas o Unity os carrega de outro lugar, então os clones ficam sem uso. Escolha o que fazer com cada um."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "Restaurar faz o Unity carregar o clone de novo. Excluir clone apaga o clone, e o Unity continua carregando o pacote de onde carrega agora."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Restaurar todos ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Excluir todos os clones ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Restaura cada clone da lista que pode ser restaurado, para o Unity carregar todos. Você é consultado uma vez se algum deles alterar uma linha com commit no manifest.json."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Exclui cada clone da lista. O Unity continua carregando esses pacotes de onde carrega agora. Você é consultado antes, e de novo se algum clone tiver trabalho sem commit ou não enviado."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "Excluir {0} clones?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "Os clones em .basisdev destes pacotes são excluídos: {0}. O Unity continua carregando-os de onde carrega agora."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "Estes clones têm trabalho sem commit ou não enviado: {0}. Excluí-los também exclui esse trabalho."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "O projeto tem linhas do manifest.json com commit para {0}. Restaurar os clones altera essas linhas até você excluir os clones, então não faça commit do manifest.json enquanto isso."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} clone(s) restaurado(s)."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} clone(s) excluído(s)."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} Não concluídos: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (fora de uso)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (não usado, gerenciado pelo repositório do Basis)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (não usado, gerenciado pelo projeto)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Esquecer registro"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Gerenciado pelo repositório do Basis"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Gerenciado pelo projeto"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Sinalizar novamente"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Usar clone"
+      "value": "Restaurar"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Liberar clone"
+      "value": "Excluir clone"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Esquece o registro de montagem antigo de {0}, que não é mais um clone git. A pasta em si fica como está."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Mantém o clone em {0}, mas deixa de sinalizá-lo, porque o repositório do Basis decide como {1} é carregado. Nada é excluído e o manifest.json não é alterado."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Mantém o clone em {0}, mas deixa de sinalizá-lo, porque o projeto decide como {1} é carregado. Nada é excluído e o manifest.json não é alterado."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Volta a sinalizar o clone em {0} enquanto {1} não for carregado a partir dele, para que você possa usá-lo ou liberá-lo."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} tem trabalho sem commit ou não enviado de {0}. Liberar o clone exclui esse trabalho."
+      "value": "{1} tem trabalho sem commit ou não enviado de {0}. Excluir o clone também exclui esse trabalho."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "O clone de {0} foi liberado."
+      "value": "O clone de {0} foi excluído."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "Move o clone para {0}, a versão em bpm-manifest.json. Suas edições são mantidas quando não entram em conflito."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} não será mais sinalizado; o clone dele é mantido."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "O clone de {0} volta a ser sinalizado enquanto não for usado."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "O manifest.json não tem entrada para {0}, então o Unity não carrega o clone em {1}."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "O projeto tem {0} com commit como {1}. Usar o clone altera essa linha no manifest.json até você liberar o clone, então não faça commit do manifest.json enquanto isso."
+      "value": "O projeto tem {0} com commit como {1}. Restaurar o clone altera essa linha no manifest.json até você excluir o clone, então não faça commit do manifest.json enquanto isso."
     },
     {
       "key": "basisChanges.title",

@@ -150,7 +150,7 @@ public sealed class MountServiceTests
         return (new MountService(new GitService(), new UnityProjectService(), registry), new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" }, manifest);
     }
 
-    // Installing over a .basisdev clone the manifest doesn't use (detached, or marked handled by the project)
+    // Installing over a .basisdev clone the manifest doesn't use (detached)
     // used to update the clone and report success while Unity never loaded it.
     [Fact]
     public async Task ActivateClone_points_the_manifest_at_an_unused_basisdev_clone()
@@ -167,14 +167,12 @@ public sealed class MountServiceTests
             Package = "com.y",
             Folder = ".basisdev/com.y",
             Upstream = new BasisDevUpstream { Url = "https://github.com/o/y.git" },
-            HandledByProject = true,
         });
         var service = new MountService(new GitService(), new UnityProjectService(), new MountRegistry(t.Combine("data")));
         var install = new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" };
 
         Assert.True(await service.ActivateCloneAsync(install, "com.y"));
         Assert.Contains("\"com.y\": \"file:../.basisdev/com.y\"", File.ReadAllText(manifest));
-        Assert.Null(BasisDevStore.Read(project, "com.y")!.HandledByProject);
     }
 
     [Fact]

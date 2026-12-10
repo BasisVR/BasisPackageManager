@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity .basisdev میں ان کلونز کو لوڈ نہیں کر رہا۔ ہر ایک کے لیے منتخب کریں کہ کیا کرنا ہے۔"
+      "value": "ان پیکجز کا .basisdev میں ایک git کلون ہے، جہاں یہ ایپ پیکجز کی قابلِ ترمیم کاپیاں رکھتی ہے، لیکن Unity انہیں کہیں اور سے لوڈ کرتا ہے، اس لیے کلون استعمال نہیں ہو رہے۔ ہر ایک کے لیے منتخب کریں کہ کیا کرنا ہے۔"
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "\"بحال کریں\" Unity سے کلون دوبارہ لوڈ کرواتا ہے۔ \"کلون حذف کریں\" کلون کو حذف کر دیتا ہے، اور Unity پیکج وہیں سے لوڈ کرتا رہتا ہے جہاں سے ابھی کرتا ہے۔"
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "سب بحال کریں ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "تمام کلون حذف کریں ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "نیچے دی گئی فہرست کے ہر اس کلون کو بحال کریں جو بحال ہو سکتا ہے، تاکہ Unity سب کو لوڈ کرے۔ اگر ان میں سے کوئی manifest.json میں commit شدہ سطر بدلتا ہے تو آپ سے ایک بار پوچھا جاتا ہے۔"
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "نیچے دی گئی فہرست کے ہر کلون کو حذف کریں۔ Unity یہ پیکجز وہیں سے لوڈ کرتا رہتا ہے جہاں سے ابھی کرتا ہے۔ پہلے آپ سے پوچھا جاتا ہے، اور اگر کسی کلون میں غیر commit شدہ یا غیر push شدہ کام ہو تو دوبارہ پوچھا جاتا ہے۔"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "{0} کلون حذف کریں؟"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "ان پیکجز کے .basisdev میں موجود کلون حذف کیے جائیں گے: {0}۔ Unity انہیں وہیں سے لوڈ کرتا رہتا ہے جہاں سے ابھی کرتا ہے۔"
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "ان کلونز میں غیر commit شدہ یا غیر push شدہ کام ہے: {0}۔ انہیں حذف کرنے سے وہ کام بھی حذف ہو جاتا ہے۔"
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "پروجیکٹ نے {0} کے لیے manifest.json کی سطریں commit کی ہوئی ہیں۔ کلون بحال کرنے سے وہ سطریں اس وقت تک بدلی رہتی ہیں جب تک آپ کلون حذف نہ کریں، اس لیے اس دوران manifest.json کو commit نہ کریں۔"
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} کلون بحال کیے گئے۔"
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} کلون حذف کیے گئے۔"
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} یہ مکمل نہیں ہوئے: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (استعمال میں نہیں)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (استعمال میں نہیں، Basis ریپو کے ذمے)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (استعمال میں نہیں، پروجیکٹ کے ذمے)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "ریکارڈ بھلا دیں"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Basis ریپو کے ذمے"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "پروجیکٹ کے ذمے"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "دوبارہ نشان زد کریں"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "کلون استعمال کریں"
+      "value": "بحال کریں"
     },
     {
       "key": "basisdev.action.release",
-      "value": "کلون چھوڑ دیں"
+      "value": "کلون حذف کریں"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "{0} کا پرانا ماؤنٹ ریکارڈ بھلا دیں، جو اب git کلون نہیں ہے۔ فولڈر خود جوں کا توں رہتا ہے۔"
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "{0} میں کلون رکھیں لیکن اسے نشان زد کرنا بند کریں، کیونکہ Basis ریپو طے کرتا ہے کہ {1} کیسے لوڈ ہو۔ کچھ حذف نہیں ہوتا اور manifest.json تبدیل نہیں ہوتی۔"
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "{0} میں کلون رکھیں لیکن اسے نشان زد کرنا بند کریں، کیونکہ پروجیکٹ طے کرتا ہے کہ {1} کیسے لوڈ ہو۔ کچھ حذف نہیں ہوتا اور manifest.json تبدیل نہیں ہوتی۔"
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "جب تک {1} اس سے لوڈ نہیں ہوتا، {0} میں موجود کلون کو دوبارہ نشان زد کریں، تاکہ آپ اسے استعمال کر سکیں یا چھوڑ سکیں۔"
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} میں {0} کا غیر commit شدہ یا غیر push شدہ کام موجود ہے۔ کلون چھوڑنے سے وہ کام حذف ہو جاتا ہے۔"
+      "value": "{1} میں {0} کا غیر commit شدہ یا غیر push شدہ کام موجود ہے۔ کلون حذف کرنے سے وہ کام بھی حذف ہو جاتا ہے۔"
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "{0} کا کلون چھوڑ دیا۔"
+      "value": "{0} کا کلون حذف کر دیا۔"
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "کلون کو {0} پر منتقل کریں، جو bpm-manifest.json میں درج ورژن ہے۔ جو ترامیم نہ ٹکرائیں وہ برقرار رہتی ہیں۔"
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} کو اب نشان زد نہیں کیا جائے گا؛ اس کا کلون برقرار ہے۔"
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "جب تک {0} کا کلون استعمال نہیں ہوتا، یہ دوبارہ نشان زد رہے گا۔"
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json میں {0} کا کوئی اندراج نہیں، اس لیے Unity {1} میں موجود کلون لوڈ نہیں کرتا۔"
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "پروجیکٹ نے {0} کو {1} کے طور پر commit کیا ہوا ہے۔ کلون استعمال کرنے سے manifest.json میں وہ سطر اس وقت تک بدلی رہتی ہے جب تک آپ کلون نہ چھوڑیں، اس لیے اس دوران manifest.json کو commit نہ کریں۔"
+      "value": "پروجیکٹ نے {0} کو {1} کے طور پر commit کیا ہوا ہے۔ کلون بحال کرنے سے manifest.json میں وہ سطر اس وقت تک بدلی رہتی ہے جب تک آپ کلون حذف نہ کریں، اس لیے اس دوران manifest.json کو commit نہ کریں۔"
     },
     {
       "key": "basisChanges.title",

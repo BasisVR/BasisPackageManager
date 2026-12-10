@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity no carga estos clones de .basisdev. Elige qué hacer con cada uno."
+      "value": "Estos paquetes tienen un clon de git en .basisdev, donde esta app guarda copias editables de paquetes, pero Unity los carga desde otro lugar, así que los clones no se usan. Elige qué hacer con cada uno."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "Restaurar hace que Unity vuelva a cargar el clon. Eliminar clon borra el clon y Unity sigue cargando el paquete desde donde lo carga ahora."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Restaurar todos ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Eliminar todos los clones ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Restaura cada clon de la lista que se pueda restaurar, para que Unity los cargue todos. Se te pregunta una vez si alguno cambia una línea con commit en manifest.json."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Elimina cada clon de la lista. Unity sigue cargando estos paquetes desde donde los carga ahora. Se te pregunta antes, y otra vez si algún clon tiene trabajo sin commit o sin push."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "¿Eliminar {0} clones?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "Se eliminan los clones de .basisdev de estos paquetes: {0}. Unity sigue cargándolos desde donde los carga ahora."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "Estos clones tienen trabajo sin commit o sin push: {0}. Eliminarlos también elimina ese trabajo."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "El proyecto tiene líneas de manifest.json con commit para {0}. Restaurar los clones cambia esas líneas hasta que elimines los clones, así que mientras tanto no hagas commit de manifest.json."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "Se restauraron {0} clon(es)."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "Se eliminaron {0} clon(es)."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} Estos no terminaron: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (sin usar)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (sin usar, lo gestiona el repositorio de Basis)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (sin usar, lo gestiona el proyecto)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Olvidar registro"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Lo gestiona el repositorio de Basis"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Lo gestiona el proyecto"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Volver a marcar"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Usar clon"
+      "value": "Restaurar"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Liberar clon"
+      "value": "Eliminar clon"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Olvida el registro de montaje antiguo de {0}, que ya no es un clon de git. La carpeta en sí se deja como está."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Conserva el clon en {0}, pero deja de marcarlo, porque el repositorio de Basis decide cómo se carga {1}. No se elimina nada y manifest.json no cambia."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Conserva el clon en {0}, pero deja de marcarlo, porque el proyecto decide cómo se carga {1}. No se elimina nada y manifest.json no cambia."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Vuelve a marcar el clon en {0} mientras {1} no se cargue desde él, para que puedas usarlo o liberarlo."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} tiene trabajo sin commit o sin push de {0}. Liberar el clon elimina ese trabajo."
+      "value": "{1} tiene trabajo sin commit o sin push de {0}. Eliminar el clon también elimina ese trabajo."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "Se liberó el clon de {0}."
+      "value": "Se eliminó el clon de {0}."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "Mueve el clon a {0}, la versión de bpm-manifest.json. Tus ediciones se conservan cuando no entran en conflicto."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} ya no se marcará; su clon se conserva."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "El clon de {0} vuelve a marcarse mientras no se use."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json no tiene ninguna entrada para {0}, así que Unity no carga el clon en {1}."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "El proyecto tiene {0} con commit como {1}. Usar el clon cambia esa línea en manifest.json hasta que liberes el clon, así que mientras tanto no hagas commit de manifest.json."
+      "value": "El proyecto tiene {0} con commit como {1}. Restaurar el clon cambia esa línea en manifest.json hasta que elimines el clon, así que mientras tanto no hagas commit de manifest.json."
     },
     {
       "key": "basisChanges.title",

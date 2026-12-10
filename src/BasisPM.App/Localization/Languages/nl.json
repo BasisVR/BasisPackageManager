@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity laadt deze klonen in .basisdev niet. Kies per kloon wat er moet gebeuren."
+      "value": "Deze pakketten hebben een git-kloon in .basisdev, waar deze app bewerkbare kopieën van pakketten bewaart, maar Unity laadt ze van ergens anders, dus de klonen worden niet gebruikt. Kies per kloon wat er moet gebeuren."
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "Herstellen laat Unity de kloon weer laden. Kloon verwijderen verwijdert de kloon, en Unity blijft het pakket laden van waar het nu vandaan komt."
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "Alles herstellen ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "Alle klonen verwijderen ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "Herstel elke kloon in de lijst die hersteld kan worden, zodat Unity ze allemaal laadt. Je wordt één keer gevraagd als een ervan een gecommitte regel in manifest.json verandert."
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "Verwijder elke kloon in de lijst. Unity blijft deze pakketten laden van waar het ze nu laadt. Je wordt eerst gevraagd, en nog eens als een kloon niet-gecommit of niet-gepusht werk bevat."
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "{0} klonen verwijderen?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "De klonen in .basisdev voor deze pakketten worden verwijderd: {0}. Unity blijft ze laden van waar het ze nu laadt."
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "Deze klonen bevatten niet-gecommit of niet-gepusht werk: {0}. Als je ze verwijdert, wordt dat werk ook verwijderd."
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "Het project heeft manifest.json-regels gecommit voor {0}. Als je de klonen herstelt, veranderen die regels totdat je de klonen verwijdert, dus commit manifest.json in de tussentijd niet."
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} kloon/klonen hersteld."
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} kloon/klonen verwijderd."
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} Niet afgerond: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (niet in gebruik)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (niet gebruikt, geregeld door de Basis-repo)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (niet gebruikt, geregeld door het project)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "Record vergeten"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Geregeld door Basis-repo"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "Geregeld door het project"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "Weer markeren"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "Kloon gebruiken"
+      "value": "Herstellen"
     },
     {
       "key": "basisdev.action.release",
-      "value": "Kloon vrijgeven"
+      "value": "Kloon verwijderen"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "Vergeet het oude koppelingsrecord voor {0}, dat geen git-kloon meer is. De map zelf blijft zoals hij is."
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "Behoud de kloon in {0}, maar markeer hem niet langer, omdat de Basis-repo bepaalt hoe {1} wordt geladen. Er wordt niets verwijderd en manifest.json wordt niet gewijzigd."
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "Behoud de kloon in {0}, maar markeer hem niet langer, omdat het project bepaalt hoe {1} wordt geladen. Er wordt niets verwijderd en manifest.json wordt niet gewijzigd."
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "Markeer de kloon in {0} weer zolang {1} er niet uit laadt, zodat je hem kunt gebruiken of vrijgeven."
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} bevat niet-gecommit of niet-gepusht werk voor {0}. Als je de kloon vrijgeeft, wordt dat werk verwijderd."
+      "value": "{1} bevat niet-gecommit of niet-gepusht werk voor {0}. Als je de kloon verwijdert, wordt dat werk ook verwijderd."
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "De kloon van {0} is vrijgegeven."
+      "value": "De kloon van {0} is verwijderd."
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "Zet de kloon op {0}, de versie in bpm-manifest.json. Je bewerkingen blijven behouden als ze niet botsen."
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} wordt niet meer gemarkeerd; de kloon blijft behouden."
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "De kloon van {0} wordt weer gemarkeerd zolang hij niet wordt gebruikt."
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json heeft geen vermelding voor {0}, dus Unity laadt de kloon in {1} niet."
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "Het project heeft {0} gecommit als {1}. Als je de kloon gebruikt, verandert die regel in manifest.json totdat je de kloon vrijgeeft, dus commit manifest.json in de tussentijd niet."
+      "value": "Het project heeft {0} gecommit als {1}. Als je de kloon herstelt, verandert die regel in manifest.json totdat je de kloon verwijdert, dus commit manifest.json in de tussentijd niet."
     },
     {
       "key": "basisChanges.title",

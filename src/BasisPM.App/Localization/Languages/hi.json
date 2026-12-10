@@ -4280,7 +4280,55 @@
     },
     {
       "key": "basisdev.banner.summaryDecide",
-      "value": "Unity .basisdev में इन क्लोन को लोड नहीं कर रहा है। हर एक के लिए चुनें कि क्या करना है।"
+      "value": "इन पैकेज का .basisdev में एक git क्लोन है, जहाँ यह ऐप पैकेज की संपादन योग्य प्रतियाँ रखता है, लेकिन Unity इन्हें कहीं और से लोड करता है, इसलिए क्लोन इस्तेमाल नहीं हो रहे। हर एक के लिए चुनें कि क्या करना है।"
+    },
+    {
+      "key": "basisdev.banner.choices",
+      "value": "\"पुनर्स्थापित करें\" Unity से क्लोन फिर से लोड करवाता है। \"क्लोन हटाएँ\" क्लोन को हटा देता है, और Unity पैकेज को वहीं से लोड करता रहता है जहाँ से अभी करता है।"
+    },
+    {
+      "key": "basisdev.button.restoreClones",
+      "value": "सभी पुनर्स्थापित करें ({0})"
+    },
+    {
+      "key": "basisdev.button.deleteClones",
+      "value": "सभी क्लोन हटाएँ ({0})"
+    },
+    {
+      "key": "basisdev.tooltip.restoreClones",
+      "value": "नीचे दी गई सूची के हर उस क्लोन को पुनर्स्थापित करें जिसे पुनर्स्थापित किया जा सकता है, ताकि Unity सभी को लोड करे। अगर इनमें से कोई manifest.json में कमिट की गई पंक्ति बदलता है, तो आपसे एक बार पूछा जाता है।"
+    },
+    {
+      "key": "basisdev.tooltip.deleteClones",
+      "value": "नीचे दी गई सूची के हर क्लोन को हटाएँ। Unity इन पैकेज को वहीं से लोड करता रहता है जहाँ से अभी करता है। पहले आपसे पूछा जाता है, और अगर किसी क्लोन में कमिट न किया गया या पुश न किया गया काम है तो फिर से पूछा जाता है।"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllTitle",
+      "value": "{0} क्लोन हटाएँ?"
+    },
+    {
+      "key": "basisdev.confirm.deleteAllBody",
+      "value": "इन पैकेज के .basisdev में मौजूद क्लोन हटाए जाएँगे: {0}। Unity इन्हें वहीं से लोड करता रहता है जहाँ से अभी करता है।"
+    },
+    {
+      "key": "basisdev.confirm.localWorkAllBody",
+      "value": "इन क्लोन में कमिट न किया गया या पुश न किया गया काम है: {0}। इन्हें हटाने पर वह काम भी हट जाएगा।"
+    },
+    {
+      "key": "basisdev.confirm.committedAllBody",
+      "value": "प्रोजेक्ट ने {0} के लिए manifest.json की पंक्तियाँ कमिट की हैं। क्लोन पुनर्स्थापित करने से, क्लोन हटाने तक वे पंक्तियाँ बदल जाती हैं, इसलिए इस बीच manifest.json कमिट न करें।"
+    },
+    {
+      "key": "basisdev.status.restoredClones",
+      "value": "{0} क्लोन पुनर्स्थापित किए गए।"
+    },
+    {
+      "key": "basisdev.status.deletedClones",
+      "value": "{0} क्लोन हटाए गए।"
+    },
+    {
+      "key": "basisdev.status.clonesFailed",
+      "value": "{0} ये पूरे नहीं हुए: {1}"
     },
     {
       "key": "basisdev.status.autoListed",
@@ -4365,14 +4413,6 @@
     {
       "key": "basisdev.clone.notInUse",
       "value": "{0} (उपयोग में नहीं)"
-    },
-    {
-      "key": "basisdev.clone.handledByBasis",
-      "value": "{0} (उपयोग नहीं होता, Basis रिपॉज़िटरी द्वारा संभाला जाता है)"
-    },
-    {
-      "key": "basisdev.clone.handledByProject",
-      "value": "{0} (उपयोग नहीं होता, प्रोजेक्ट द्वारा संभाला जाता है)"
     },
     {
       "key": "basisdev.clone.notAClone",
@@ -4479,24 +4519,12 @@
       "value": "रिकॉर्ड भूलें"
     },
     {
-      "key": "basisdev.action.ignoreBasis",
-      "value": "Basis रिपॉज़िटरी द्वारा संभाला गया"
-    },
-    {
-      "key": "basisdev.action.ignore",
-      "value": "प्रोजेक्ट द्वारा संभाला गया"
-    },
-    {
-      "key": "basisdev.action.unignore",
-      "value": "फिर से चिह्नित करें"
-    },
-    {
       "key": "basisdev.action.useClone",
-      "value": "क्लोन का उपयोग करें"
+      "value": "पुनर्स्थापित करें"
     },
     {
       "key": "basisdev.action.release",
-      "value": "क्लोन छोड़ें"
+      "value": "क्लोन हटाएँ"
     },
     {
       "key": "basisdev.action.restore",
@@ -4513,18 +4541,6 @@
     {
       "key": "basisdev.tooltip.forget",
       "value": "{0} का पुराना माउंट रिकॉर्ड भूल जाएँ, जो अब git क्लोन नहीं है। फ़ोल्डर स्वयं जैसा है वैसा ही छोड़ दिया जाता है।"
-    },
-    {
-      "key": "basisdev.tooltip.ignoreBasis",
-      "value": "{0} में क्लोन रखें लेकिन उसे चिह्नित करना बंद करें, क्योंकि Basis रिपॉज़िटरी तय करती है कि {1} कैसे लोड होता है। कुछ भी हटाया नहीं जाता और manifest.json नहीं बदला जाता।"
-    },
-    {
-      "key": "basisdev.tooltip.ignore",
-      "value": "{0} में क्लोन रखें लेकिन उसे चिह्नित करना बंद करें, क्योंकि प्रोजेक्ट तय करता है कि {1} कैसे लोड होता है। कुछ भी हटाया नहीं जाता और manifest.json नहीं बदला जाता।"
-    },
-    {
-      "key": "basisdev.tooltip.unignore",
-      "value": "जब तक {1} उससे लोड नहीं होता, तब तक {0} में मौजूद क्लोन को फिर से चिह्नित करें, ताकि आप उसका उपयोग कर सकें या उसे छोड़ सकें।"
     },
     {
       "key": "basisdev.tooltip.useClone",
@@ -4548,7 +4564,7 @@
     },
     {
       "key": "basisdev.confirm.localWorkBody",
-      "value": "{1} में {0} के लिए कमिट न किया गया या पुश न किया गया काम है। क्लोन छोड़ने पर वह काम हट जाएगा।"
+      "value": "{1} में {0} के लिए कमिट न किया गया या पुश न किया गया काम है। क्लोन हटाने पर वह काम भी हट जाएगा।"
     },
     {
       "key": "basisdev.status.working",
@@ -4584,7 +4600,7 @@
     },
     {
       "key": "basisdev.status.released",
-      "value": "{0} का क्लोन छोड़ दिया गया।"
+      "value": "{0} का क्लोन हटा दिया गया।"
     },
     {
       "key": "basisdev.status.restored",
@@ -4627,14 +4643,6 @@
       "value": "क्लोन को {0} पर ले जाएँ, जो bpm-manifest.json में दिया गया संस्करण है। टकराव न होने पर आपके संपादन रखे जाते हैं।"
     },
     {
-      "key": "basisdev.status.ignored",
-      "value": "{0} को अब चिह्नित नहीं किया जाएगा; इसका क्लोन रखा गया है।"
-    },
-    {
-      "key": "basisdev.status.unignored",
-      "value": "{0} का क्लोन, उपयोग न होने तक, फिर से चिह्नित किया जाता है।"
-    },
-    {
       "key": "basisdev.issue.unused.description",
       "value": "manifest.json में {0} की कोई प्रविष्टि नहीं है, इसलिए Unity, {1} में मौजूद क्लोन लोड नहीं करता।"
     },
@@ -4648,7 +4656,7 @@
     },
     {
       "key": "basisdev.confirm.committedBody",
-      "value": "प्रोजेक्ट ने {0} को {1} के रूप में कमिट किया है। क्लोन का उपयोग करने से, क्लोन छोड़ने तक manifest.json में वह पंक्ति बदल जाती है, इसलिए इस बीच manifest.json कमिट न करें।"
+      "value": "प्रोजेक्ट ने {0} को {1} के रूप में कमिट किया है। क्लोन पुनर्स्थापित करने से, क्लोन हटाने तक manifest.json में वह पंक्ति बदल जाती है, इसलिए इस बीच manifest.json कमिट न करें।"
     },
     {
       "key": "basisChanges.title",
