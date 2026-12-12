@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "مالک، جو پیکج id کے دوسرے حصے سے پڑھا جاتا ہے (com.example.tool کے لیے Example دکھایا جاتا ہے)۔"
+      "value": "رجسٹری اندراج سے پیکج کا مصنف۔ مصنف نہ ہو تو پیکج آئی ڈی کا دوسرا حصہ دکھایا جاتا ہے (com.example.tool پر Example)۔"
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "جانچ"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "نوٹس ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "پچھلی جانچ کے نوٹس، صرف معلومات کے لیے۔"
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "انتباہات ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "پچھلی جانچ کی انتباہات۔ یہ پیکج کو کام کرنے سے نہیں روکتیں، مگر دیکھ لینا بہتر ہے۔"
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "پیکیج فہرست {0} شامل کی جا رہی ہے…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "{0} سے {1} فائلیں ہٹا دی گئیں جو Basis اب فراہم نہیں کرتا۔ وہ {2} میں محفوظ ہیں۔"
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "{0} سے 1 فائل ہٹا دی گئی جو Basis اب فراہم نہیں کرتا۔ وہ {1} میں محفوظ ہے۔"
     }
   ]
 }

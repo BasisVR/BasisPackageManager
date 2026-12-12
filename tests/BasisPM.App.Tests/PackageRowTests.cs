@@ -123,9 +123,18 @@ public sealed class PackageRowTests
     [InlineData("com.basis.sdk", "Basis")]
     [InlineData("foo", "Foo")]
     [InlineData("", "Other")]
-    public void Owner_is_derived_from_the_package_id(string name, string expectedOwner)
+    public void Owner_falls_back_to_the_package_id_without_an_author(string name, string expectedOwner)
     {
-        Assert.Equal(expectedOwner, new PackageRow(Entry(name: name), null).Owner);
+        Assert.Equal(expectedOwner, new PackageRow(Entry(name: name, author: null), null).Owner);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("town.mr.vrsl-urp", "towneh", "towneh")]
+    [InlineData("com.basis.landiscovery", "Toys0125", "Toys0125")]
+    [InlineData("com.basis.sdk", "  ", "Basis")]
+    public void Owner_is_the_author_name_when_there_is_one(string name, string author, string expectedOwner)
+    {
+        Assert.Equal(expectedOwner, new PackageRow(Entry(name: name, author: author), null).Owner);
     }
 
     // A package mounted for editing lives as a local folder in Packages/, not the registry git URL.

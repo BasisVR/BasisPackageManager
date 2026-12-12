@@ -178,7 +178,8 @@ public sealed class PackageBatchInstaller
     /// and one whose tree isn't a package come back as <see cref="BatchOutcome.Sequential"/> for the caller's one-by-one install.
     /// </summary>
     public async Task<IReadOnlyList<BatchPackageResult>> InstallAsync(BasisInstall install, IReadOnlyList<BatchPackage> packages,
-        Action<BatchPackage, BatchPhase>? onProgress = null, Func<BatchPackage, bool>? sequential = null, CancellationToken ct = default)
+        Action<BatchPackage, BatchPhase>? onProgress = null, Func<BatchPackage, bool>? sequential = null, CancellationToken ct = default,
+        Func<Func<Task>, Task>? applyGate = null)
     {
         var results = new BatchPackageResult?[packages.Count];
         var fetched = new FetchedClone?[packages.Count];
@@ -276,7 +277,14 @@ public sealed class PackageBatchInstaller
         var ready = fetched.OfType<FetchedClone>().ToList();
         try
         {
-            await _mounts.ApplyClonesAsync(install, ready, ct).ConfigureAwait(false);
+            if (applyGate is null)
+            {
+                await _mounts.ApplyClonesAsync(install, ready, ct).ConfigureAwait(false);
+            }
+            else
+            {
+                await applyGate(() => _mounts.ApplyClonesAsync(install, ready, ct)).ConfigureAwait(false);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {

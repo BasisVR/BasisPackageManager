@@ -222,6 +222,17 @@ public sealed class BasisDevService
         var report = await ScanAsync(install, compare: false, ct).ConfigureAwait(false);
         int restored = 0, switched = 0;
         var problems = new List<string>();
+        var recloning = report.Packages
+            .Where(p => p.Issues.Contains(BasisDevIssueKind.MissingClone) && p.Actions.Contains(BasisDevAction.Reclone))
+            .Select(p => (Url: p.Upstream?.Url is { Length: > 0 } recorded ? recorded : UpmGitUrl.Parse(p.OriginalManifestValue)?.CloneUrl, Ref: p.Upstream?.Commit ?? p.Upstream?.Ref ?? UpmGitUrl.Parse(p.OriginalManifestValue)?.Ref))
+            .Where(p => !string.IsNullOrWhiteSpace(p.Url))
+            .DistinctBy(p => p.Url, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (recloning.Count > 1 && _git.IsAvailable)
+        {
+            await Parallel.ForEachAsync(recloning, new ParallelOptions { MaxDegreeOfParallelism = PackageBatchInstaller.DefaultConcurrency, CancellationToken = ct },
+                async (item, token) => await _git.WarmCacheAsync(item.Url!, item.Ref, null, token).ConfigureAwait(false)).ConfigureAwait(false);
+        }
         foreach (var package in report.Packages)
         {
             ct.ThrowIfCancellationRequested();

@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "パッケージ ID の 2 番目の部分から読み取った所有者です（com.example.tool なら Example と表示）。"
+      "value": "レジストリに登録されたパッケージの作者です。作者がない場合はパッケージ ID の 2 番目の部分を表示します (com.example.tool なら Example)。"
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "チェック"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "メモ ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "前回のチェックのメモです。参考情報です。"
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "警告 ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "前回のチェックで見つかった警告です。パッケージの動作は妨げませんが、確認をおすすめします。"
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "パッケージリスト {0} を追加しています…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "Basis に含まれなくなった {1} 個のファイルを {0} から取り除きました。{2} に保管しています。"
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "Basis に含まれなくなった 1 個のファイルを {0} から取り除きました。{1} に保管しています。"
     }
   ]
 }

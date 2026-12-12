@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "De eigenaar, afgeleid uit het tweede deel van de pakket-id (com.example.tool toont Example)."
+      "value": "De auteur van het pakket, uit de registervermelding. Pakketten zonder auteur tonen het tweede deel van de pakket-id (com.example.tool toont Example)."
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "Controles"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "Opmerkingen ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "Opmerkingen van de laatste controle, alleen ter informatie."
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "Waarschuwingen ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "Waarschuwingen van de laatste controle. Ze houden het pakket niet tegen, maar zijn het bekijken waard."
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "Pakketlijst {0} toevoegen…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "{1} bestanden uit {0} verwijderd die Basis niet meer meelevert. Ze staan nu in {2}."
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "1 bestand uit {0} verwijderd dat Basis niet meer meelevert. Het staat nu in {1}."
     }
   ]
 }

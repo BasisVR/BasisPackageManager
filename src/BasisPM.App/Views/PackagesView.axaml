@@ -87,6 +87,55 @@
         <Style Selector="Border.detailOverlay.shown Border.detailCard">
             <Setter Property="RenderTransform" Value="scale(1)"/>
         </Style>
+
+        <Style Selector="Grid.filterBar > :is(Control)">
+            <Setter Property="Margin" Value="10,0,0,0"/>
+        </Style>
+        <Style Selector="Grid.filterBar > TextBox">
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Grid.Column" Value="0"/>
+        </Style>
+        <Style Selector="Grid.filterBar > ComboBox.source">
+            <Setter Property="Grid.Column" Value="1"/>
+        </Style>
+        <Style Selector="Grid.filterBar > ComboBox.category">
+            <Setter Property="Grid.Column" Value="2"/>
+        </Style>
+        <Style Selector="Grid.filterBar > ComboBox.sort">
+            <Setter Property="Grid.Column" Value="3"/>
+        </Style>
+        <Style Selector="Grid.filterBar > Button">
+            <Setter Property="Grid.Column" Value="4"/>
+        </Style>
+        <Style Selector="Grid.packageRow > ContentControl.actions">
+            <Setter Property="MinWidth" Value="248"/>
+        </Style>
+
+        <Style Selector="views|PackagesView.narrow Grid.filterBar > TextBox">
+            <Setter Property="Grid.ColumnSpan" Value="4"/>
+        </Style>
+        <Style Selector="views|PackagesView.narrow Grid.filterBar > ComboBox">
+            <Setter Property="Grid.Row" Value="1"/>
+            <Setter Property="Margin" Value="10,10,0,0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="views|PackagesView.narrow Grid.filterBar > ComboBox.source">
+            <Setter Property="Grid.Column" Value="0"/>
+            <Setter Property="Margin" Value="0,10,0,0"/>
+        </Style>
+        <Style Selector="views|PackagesView.narrow Grid.filterBar > ComboBox.category">
+            <Setter Property="Grid.Column" Value="1"/>
+        </Style>
+        <Style Selector="views|PackagesView.narrow Grid.filterBar > ComboBox.sort">
+            <Setter Property="Grid.Column" Value="2"/>
+            <Setter Property="Grid.ColumnSpan" Value="3"/>
+        </Style>
+        <Style Selector="views|PackagesView.narrow Grid.packageRow > ContentControl.actions">
+            <Setter Property="MinWidth" Value="0"/>
+        </Style>
+        <Style Selector="views|PackagesView.compact Grid.packageRow Panel.secondary">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
     </UserControl.Styles>
 
     <Grid>
@@ -266,19 +315,20 @@
                 <Border Classes="card" Padding="0">
                     <Grid RowDefinitions="Auto,Auto,*">
                         <Border Grid.Row="0" Padding="20,16" BorderBrush="{StaticResource BasisBorderBrush}" BorderThickness="0,0,0,1">
-                            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding ListHeaderLabel}" Classes="h3" VerticalAlignment="Center"/>
-                                    <Button Classes="iconBtn sm" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                                <Grid Grid.Column="0" ColumnDefinitions="*,Auto,Auto" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ListHeaderLabel}" Classes="h3" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ListHeaderLabel}"/>
+                                    <Button Grid.Column="1" Classes="iconBtn sm" Margin="6,0,0,0" Command="{Binding RefreshCommand}" VerticalAlignment="Center"
                                             ToolTip.Tip="{loc:Tr packages.tooltip.refresh}">
                                         <PathIcon Width="14" Height="14" Data="{StaticResource IconRefresh}"/>
                                     </Button>
-                                </StackPanel>
-                                <Border Grid.Column="1" Classes="brandBadge" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center"
-                                        IsVisible="{Binding !ShowInstalledOnly}" ToolTip.Tip="{loc:Tr packages.tooltip.basisRegistry}">
-                                    <TextBlock Text="{loc:Tr packages.badge.basisRegistry}" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
-                                </Border>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Border Grid.Column="2" Classes="brandBadge" HorizontalAlignment="Left" Margin="10,0,0,0" VerticalAlignment="Center"
+                                            IsVisible="{Binding !ShowInstalledOnly}" ToolTip.Tip="{loc:Tr packages.tooltip.basisRegistry}">
+                                        <TextBlock Text="{loc:Tr packages.badge.basisRegistry}" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                                    </Border>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <Button Command="{Binding UpdateAllCommand}" IsVisible="{Binding CanUpdateAll}"
                                             FontSize="12" Padding="14,7"
                                             ToolTip.Tip="{Binding UpdateAllTooltip}">
@@ -298,19 +348,19 @@
                                 <!-- Search + filters + sort in one row, mirroring the website's top bar.
                                      Source (All / Built-in / Official / Community / …) and Category are
                                      dropdowns rather than chip rows to keep the toolbar compact. -->
-                                <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
-                                    <TextBox Grid.Column="0" Watermark="{loc:Tr packages.filter.watermark}" Text="{Binding Filter}"
+                                <Grid Classes="filterBar" ColumnDefinitions="*,Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto">
+                                    <TextBox Watermark="{loc:Tr packages.filter.watermark}" Text="{Binding Filter}"
                                              ToolTip.Tip="{loc:Tr packages.tooltip.search}"/>
-                                    <ComboBox Grid.Column="1" Margin="10,0,0,0" MinWidth="150" VerticalAlignment="Center" MaxDropDownHeight="360"
+                                    <ComboBox Classes="source" MinWidth="150" VerticalAlignment="Center" MaxDropDownHeight="360"
                                               ItemsSource="{Binding SourceFacets}" SelectedItem="{Binding SelectedSourceFacet}"
                                               ItemTemplate="{StaticResource FacetOption}"
                                               ToolTip.Tip="{loc:Tr packages.tooltip.sourceFilter}"/>
-                                    <ComboBox Grid.Column="2" Margin="10,0,0,0" MinWidth="150" VerticalAlignment="Center" MaxDropDownHeight="360"
+                                    <ComboBox Classes="category" MinWidth="150" VerticalAlignment="Center" MaxDropDownHeight="360"
                                               ItemsSource="{Binding CategoryFacets}" SelectedItem="{Binding SelectedCategoryFacet}"
                                               ItemTemplate="{StaticResource FacetOption}"
                                               IsVisible="{Binding HasCategoryFacets}"
                                               ToolTip.Tip="{loc:Tr packages.tooltip.categoryFilter}"/>
-                                    <ComboBox Grid.Column="3" Margin="10,0,0,0" MinWidth="170" VerticalAlignment="Center"
+                                    <ComboBox Classes="sort" MinWidth="170" VerticalAlignment="Center"
                                               ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"
                                               ToolTip.Tip="{loc:Tr packages.tooltip.sort}">
                                         <ComboBox.ItemTemplate>
@@ -319,7 +369,7 @@
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
-                                    <Button Grid.Column="4" Margin="10,0,0,0" VerticalAlignment="Center" Command="{Binding ToggleSortOrderCommand}"
+                                    <Button VerticalAlignment="Center" Command="{Binding ToggleSortOrderCommand}"
                                             ToolTip.Tip="{loc:Tr sort.tooltip.order}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <PathIcon Classes="leadingIcon" Data="{StaticResource IconSortDescending}" IsVisible="{Binding SortDescending}" VerticalAlignment="Center"/>
@@ -336,15 +386,16 @@
                                     <DataTemplate DataType="vm:PackageRow">
                                         <Border Classes="glass interactive" Classes.edited="{Binding IsChanged}" Padding="14,8" Margin="16,3" Cursor="Hand" Tapped="OnRowTapped"
                                                 ToolTip.Tip="{loc:Tr packages.tooltip.viewDetails}">
-                                            <Grid ColumnDefinitions="*,150,140,260" VerticalAlignment="Center">
+                                            <Grid Classes="packageRow" ColumnDefinitions="*,Auto,Auto,Auto" VerticalAlignment="Center">
                                                 <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                                                     <Border Width="28" Height="28" CornerRadius="8" Background="{StaticResource BasisBrandGradient}">
                                                         <TextBlock Text="{Binding TileGlyph}" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF"
                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" Margin="10,0,0,0"
-                                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding SourceLabels}" IsVisible="{Binding HasSources}" Margin="8,0,0,0"
+                                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding DisplayName}"/>
+                                                    <Panel Grid.Column="2" Classes="secondary" VerticalAlignment="Center">
+                                                    <ItemsControl ItemsSource="{Binding SourceLabels}" IsVisible="{Binding HasSources}" Margin="8,0,0,0"
                                                                   VerticalAlignment="Center">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
@@ -357,18 +408,21 @@
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
+                                                    </Panel>
                                                 </Grid>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center"
                                                             ToolTip.Tip="{loc:Tr packages.tooltip.owner}">
                                                     <PathIcon Width="12" Height="12" Data="{StaticResource IconPerson}" Opacity="0.6" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Owner}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="148"/>
+                                                    <TextBlock Text="{Binding Owner}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="NoWrap"/>
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center"
-                                                            IsVisible="{Binding HasLicense}" ToolTip.Tip="{Binding License}">
-                                                    <PathIcon Width="12" Height="12" Data="{StaticResource IconLicense}" Opacity="0.6" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding License}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="128"/>
-                                                </StackPanel>
-                                                <ContentControl Grid.Column="3" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                <Panel Grid.Column="2" Classes="secondary" VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" MinWidth="128" VerticalAlignment="Center"
+                                                                IsVisible="{Binding HasLicense}" ToolTip.Tip="{Binding License}">
+                                                        <PathIcon Width="12" Height="12" Data="{StaticResource IconLicense}" Opacity="0.6" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding License}" Classes="muted" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" MaxWidth="128"/>
+                                                    </StackPanel>
+                                                </Panel>
+                                                <ContentControl Grid.Column="3" Classes="actions" Margin="12,0,0,0" VerticalAlignment="Center"
                                                                 Content="{Binding}" ContentTemplate="{StaticResource PackageActions}"/>
                                             </Grid>
                                         </Border>
@@ -407,11 +461,10 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="16,0" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding DisplayName}" Classes="h2"/>
-                            <TextBlock Text="{Binding Name}" Classes="dim" FontSize="12"/>
+                            <TextBlock Text="{Binding DisplayName}" Classes="h2" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}"/>
+                            <TextBlock Text="{Binding Name}" Classes="dim" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
                             <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,3,0,0">
                                 <TextBlock Text="{Binding Author, StringFormat='by {0}'}" Classes="muted" FontSize="12" IsVisible="{Binding HasAuthor}"/>
-                                <TextBlock Text="{Binding Owner}" Classes="dim" FontSize="12"/>
                                 <Border Classes="unofficialBadge" VerticalAlignment="Center" IsVisible="{Binding IsUnofficial}" ToolTip.Tip="{loc:Tr packages.tooltip.unofficial}">
                                     <TextBlock Text="{loc:Tr packages.badge.unofficial}" FontSize="9" FontWeight="Bold"
                                                Foreground="{StaticResource BasisWarningBrush}"/>
@@ -461,7 +514,8 @@
                         <Border Classes="versionPill" IsVisible="{Binding HasLicense}" ToolTip.Tip="{loc:Tr packages.tooltip.license}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <PathIcon Width="11" Height="11" Data="{StaticResource IconLicense}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding License}" FontSize="11" Classes="muted" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding License}" FontSize="11" Classes="muted" VerticalAlignment="Center" MaxWidth="160"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip.Tip="{Binding License}"/>
                             </StackPanel>
                         </Border>
                         <Border Classes="versionPill" IsVisible="{Binding HasUnity}" ToolTip.Tip="{loc:Tr packages.tooltip.unityVersion}"><TextBlock Text="{Binding Unity, StringFormat='Unity {0}'}" FontSize="11" Classes="muted"/></Border>
@@ -484,7 +538,7 @@
                     <StackPanel Spacing="6" IsVisible="{Binding HasCheck}">
                         <TextBlock Text="{loc:Tr packages.detail.checks}" Classes="dim" FontSize="11" FontWeight="Bold"/>
                         <TextBlock Text="{Binding CheckDetail}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
-                        <ItemsControl ItemsSource="{Binding CheckIssueItems}" IsVisible="{Binding HasCheckIssues}">
+                        <ItemsControl ItemsSource="{Binding CheckErrorItems}" IsVisible="{Binding HasCheckErrors}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PackageCheckIssueItem">
                                     <Border Classes="glass" Padding="10,8" CornerRadius="8" Margin="0,0,0,6">
@@ -502,6 +556,48 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <Expander IsExpanded="False" IsVisible="{Binding HasCheckWarnings}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="{loc:Tr packages.tooltip.checkWarnings}">
+                            <Expander.Header><TextBlock Text="{Binding CheckWarningsHeader}" FontSize="12"/></Expander.Header>
+                            <ItemsControl ItemsSource="{Binding CheckWarningItems}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PackageCheckIssueItem">
+                                        <Border Classes="glass" Padding="10,8" CornerRadius="8" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{StaticResource BasisDangerBrush}" IsVisible="{Binding IsError}"/>
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{StaticResource BasisWarningBrush}" IsVisible="{Binding IsWarning}"/>
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{StaticResource BasisTextDimBrush}" IsVisible="{Binding IsInfo}"/>
+                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                    <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Location}" Classes="muted" FontSize="11" FontFamily="{StaticResource MonoFontFamily}" TextWrapping="Wrap" IsVisible="{Binding HasLocation}"/>
+                                                    <TextBlock Text="{Binding Fix}" Classes="dim" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasFix}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                        <Expander IsExpanded="False" IsVisible="{Binding HasCheckNotes}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ToolTip.Tip="{loc:Tr packages.tooltip.checkNotes}">
+                            <Expander.Header><TextBlock Text="{Binding CheckNotesHeader}" FontSize="12"/></Expander.Header>
+                            <ItemsControl ItemsSource="{Binding CheckNoteItems}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PackageCheckIssueItem">
+                                        <Border Classes="glass" Padding="10,8" CornerRadius="8" Margin="0,0,0,6">
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{StaticResource BasisDangerBrush}" IsVisible="{Binding IsError}"/>
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{StaticResource BasisWarningBrush}" IsVisible="{Binding IsWarning}"/>
+                                                <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{StaticResource BasisTextDimBrush}" IsVisible="{Binding IsInfo}"/>
+                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                    <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Location}" Classes="muted" FontSize="11" FontFamily="{StaticResource MonoFontFamily}" TextWrapping="Wrap" IsVisible="{Binding HasLocation}"/>
+                                                    <TextBlock Text="{Binding Fix}" Classes="dim" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasFix}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
                         <TextBlock Text="{Binding MoreCheckIssuesText}" Classes="dim" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasMoreCheckIssues}"/>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Content="{loc:Tr packages.button.checkAgain}" FontSize="12" Padding="12,6" IsVisible="{Binding CanRemove}"

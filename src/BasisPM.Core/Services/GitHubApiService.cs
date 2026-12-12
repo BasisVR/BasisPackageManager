@@ -11,15 +11,26 @@ public sealed class GitHubApiService
 {
     private static readonly Regex RepoPartPattern = new(@"^[A-Za-z0-9_.-]+$", RegexOptions.Compiled);
 
+    private static readonly TimeSpan ReleasesLifetime = TimeSpan.FromMinutes(2);
+    private static readonly Lazy<HttpClient> SharedHttp = new(() => Configure(HttpRetryHandler.CreateClient(TimeSpan.FromSeconds(30))));
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime At, Task<IReadOnlyList<GitHubRelease>?> Releases)> SharedReleases = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly HttpClient _http;
+    private readonly bool _shared;
 
     public GitHubApiService(HttpClient? http = null)
     {
-        _http = http ?? HttpRetryHandler.CreateClient(TimeSpan.FromSeconds(30));
-        _http.BaseAddress ??= new Uri("https://api.github.com/");
-        if (!_http.DefaultRequestHeaders.UserAgent.Any())
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("BasisPackageManager/1.0");
-        _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        _shared = http is null;
+        _http = http is null ? SharedHttp.Value : Configure(http);
+    }
+
+    private static HttpClient Configure(HttpClient http)
+    {
+        http.BaseAddress ??= new Uri("https://api.github.com/");
+        if (!http.DefaultRequestHeaders.UserAgent.Any())
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("BasisPackageManager/1.0");
+        http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return http;
     }
 
     private HttpRequestMessage Request(HttpMethod method, string url, string token)
@@ -143,16 +154,38 @@ public sealed class GitHubApiService
     /// (just a lower rate limit). Returns empty on any error or if there are no releases.</summary>
     public async Task<IReadOnlyList<GitHubRelease>> GetReleasesAsync(string owner, string repo, string? token = null, CancellationToken ct = default)
     {
+        if (!_shared)
+        {
+            return await FetchReleasesAsync(owner, repo, token, ct).ConfigureAwait(false) ?? Array.Empty<GitHubRelease>();
+        }
+        var key = $"{owner}/{repo}|{(string.IsNullOrEmpty(token) ? "" : "token")}";
+        var now = DateTime.UtcNow;
+        var entry = SharedReleases.AddOrUpdate(key,
+            _ => (now, FetchReleasesAsync(owner, repo, token, CancellationToken.None)),
+            (_, old) => now - old.At < ReleasesLifetime && !(old.Releases.IsCompleted && old.Releases.Result is null) ? old : (now, FetchReleasesAsync(owner, repo, token, CancellationToken.None)));
+        try
+        {
+            return await entry.Releases.WaitAsync(ct).ConfigureAwait(false) ?? Array.Empty<GitHubRelease>();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DiagnosticLog.Write("Loading GitHub releases", ex);
+            return Array.Empty<GitHubRelease>();
+        }
+    }
+
+    private async Task<IReadOnlyList<GitHubRelease>?> FetchReleasesAsync(string owner, string repo, string? token, CancellationToken ct)
+    {
         using var req = new HttpRequestMessage(HttpMethod.Get, $"repos/{owner}/{repo}/releases?per_page=100");
         if (!string.IsNullOrEmpty(token)) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         try
         {
             var res = await _http.SendAsync(req, ct).ConfigureAwait(false);
-            if (!res.IsSuccessStatusCode) return Array.Empty<GitHubRelease>();
+            if (!res.IsSuccessStatusCode) return null;
             return await res.Content.ReadFromJsonAsync<List<GitHubRelease>>(cancellationToken: ct).ConfigureAwait(false)
                    ?? (IReadOnlyList<GitHubRelease>)Array.Empty<GitHubRelease>();
         }
-        catch (Exception ex) { DiagnosticLog.Write("Loading GitHub releases", ex); return Array.Empty<GitHubRelease>(); }
+        catch (Exception ex) { DiagnosticLog.Write("Loading GitHub releases", ex); return null; }
     }
 
     /// <summary>The release published under <paramref name="tag"/>, or null when there isn't one or GitHub can't be reached.</summary>

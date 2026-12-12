@@ -171,6 +171,13 @@ public sealed class BasisUpdateReviewViewModel : ObservableObject
 
 public static class BasisUpdateText
 {
+    public static string? DescribeLeftovers(string project, BasisLeftoverCleanup leftovers) => leftovers.Count switch
+    {
+        0 => null,
+        1 => L.Tr("basis.leftovers.movedOne", project, leftovers.BackupFolder),
+        _ => L.Tr("basis.leftovers.moved", project, leftovers.Count, leftovers.BackupFolder),
+    };
+
     public static string DescribeBlock(BasisUpdatePlan plan) => plan.Block switch
     {
         BasisUpdateBlock.GitMissing => L.Tr("update.block.gitMissing"),

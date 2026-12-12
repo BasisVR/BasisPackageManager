@@ -70,6 +70,7 @@ public sealed partial class PackagesViewModel
         _mountEditedIds.Remove(id);
         _mountEditSummaries.Remove(id);
         await ReloadManifestAsync(target);
+        NoteInstalled(target, id);
 
         var package = staged.Package;
         var needs = (package.Dependencies ?? new Dictionary<string, string>())

@@ -259,6 +259,7 @@ internal sealed partial class ConsoleApplication
                     : $"Updated {after.DisplayName} to the latest Basis ({Short(result.NewHead)}).");
                 if (!string.Equals(before.UnityVersion, after.UnityVersion, StringComparison.Ordinal))
                     Out.Warning($"This project now uses Unity {after.UnityVersion} (was {before.UnityVersion}). '{Prefix}unity install' gets it.");
+                WriteLeftovers(result.Leftovers);
                 break;
             case BasisUpdateResultKind.Aborted:
                 Out.Success(switching
@@ -270,6 +271,14 @@ internal sealed partial class ConsoleApplication
                 break;
             default:
                 throw new InvalidOperationException(DescribeFailure(result.Failure, result.Detail));
+        }
+    }
+
+    private static void WriteLeftovers(BasisLeftoverCleanup leftovers)
+    {
+        if (leftovers.Count > 0)
+        {
+            Out.Success($"Moved {Plural(leftovers.Count, "file")} Basis no longer ships to {leftovers.BackupFolder}.");
         }
     }
 
@@ -438,6 +447,7 @@ internal sealed partial class ConsoleApplication
                 case BasisUpdateResultKind.Updated:
                     updated.Add(name);
                     Out.Success($"Updated {name} to Basis {plan.BasisBranch} ({Short(result.NewHead)}).");
+                    WriteLeftovers(result.Leftovers);
                     var after = await _installs.LoadAsync(root);
                     if (after.HasUnityProject && !string.Equals(before.UnityVersion, after.UnityVersion, StringComparison.Ordinal))
                         Out.Warning($"{name} now uses Unity {after.UnityVersion} (was {before.UnityVersion}).");

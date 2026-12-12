@@ -1103,11 +1103,72 @@ public sealed partial class PackagesViewModel : ObservableObject
     {
         var key = QueueKey(target, entry.Name);
         if (_busyPackages.ContainsKey(key) || !_queuedInstallIds.Add(key)) return;   // already queued, installing, or busy with another change
+        if (InstallsTogether(entry))
+        {
+            Prefetch(entry, target);
+            Gather(entry, target);
+            return;
+        }
         _installQueue.Enqueue((entry, target));
         InstallQueueRemaining = _installQueue.Count;
         ApplyInstallQueueState();
         SetStatus(L.Tr(_installWorkerRunning ? "packages.status.queuedForInstall" : "packages.status.installingNow", entry.DisplayName), StatusKind.Info, target.DisplayName);
+        Prefetch(entry, target);
         if (!_installWorkerRunning) _ = ProcessInstallQueueAsync();
+    }
+
+    private readonly SemaphoreSlim _prefetchSlots = new(PackageBatchInstaller.DefaultConcurrency);
+    private readonly Dictionary<string, Task> _prefetches = new(StringComparer.OrdinalIgnoreCase);
+
+    private void Prefetch(CatalogPackageVersion entry, BasisInstall target)
+    {
+        if (!_gitService.IsAvailable || _gitService.CloneCache is not { IsEnabled: true })
+        {
+            return;
+        }
+        var wanted = new List<CatalogPackageVersion> { entry };
+        if (_catalog is { } catalog && SemVer.TryParse(entry.Version, out _))
+        {
+            wanted.AddRange(new DependencyResolver(_catalogService).Resolve(catalog, new[] { (entry.Name, $"^{entry.Version}") }).Resolved
+                .Where(r => !string.Equals(r.Key, entry.Name, StringComparison.OrdinalIgnoreCase) && !target.Manifest.Dependencies.ContainsKey(r.Key))
+                .Select(r => r.Value));
+        }
+        foreach (var item in wanted)
+        {
+            if (string.IsNullOrWhiteSpace(item.Url) || UpmGitUrl.Parse(item.Url) is not { } at || at is { IsGitHub: true, FromReleasePage: true }
+                || IsCheckoutPackage(target, item.Name) || WorkingCloneMount(target, item.Name) is not null)
+            {
+                continue;
+            }
+            if (_prefetches.TryGetValue(at.CloneUrl, out var running) && !running.IsCompleted)
+            {
+                continue;
+            }
+            _prefetches[at.CloneUrl] = PrefetchOneAsync(item.Url!, at);
+        }
+    }
+
+    private async Task PrefetchOneAsync(string url, UpmGitUrl at)
+    {
+        await _prefetchSlots.WaitAsync();
+        try
+        {
+            var gitRef = at.Ref;
+            if (gitRef is null)
+            {
+                var token = await CheckTokenAsync();
+                gitRef = (await Task.Run(() => _versionService.GetVersionsAsync(url, token))).LatestStable?.Ref;
+            }
+            await Task.Run(() => _gitService.WarmCacheAsync(at.CloneUrl, gitRef));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DiagnosticLog.Write($"Downloading {url} ahead of installing it", ex);
+        }
+        finally
+        {
+            _prefetchSlots.Release();
+        }
     }
 
     private RelayCommand? _cancelQueuedInstallsCommand;
@@ -1198,6 +1259,68 @@ public sealed partial class PackagesViewModel : ObservableObject
         }
     }
 
+    private bool InstallsTogether(CatalogPackageVersion entry) =>
+        !ValidateAfterInstall && _gitService.IsAvailable && _catalog is not null
+        && CatalogEntryFor(entry.Name) is { } latest && string.Equals(latest.Version, entry.Version, StringComparison.Ordinal);
+
+    private readonly Dictionary<BasisInstall, List<CatalogPackageVersion>> _gathering = new();
+    private readonly HashSet<string> _installingIds = new(StringComparer.OrdinalIgnoreCase);
+    private int _togetherRunning;
+
+    private void Gather(CatalogPackageVersion entry, BasisInstall target)
+    {
+        if (!_gathering.TryGetValue(target, out var gathered))
+        {
+            gathered = new List<CatalogPackageVersion>();
+            _gathering[target] = gathered;
+            _ = InstallGatheredAsync(target);
+        }
+        gathered.Add(entry);
+        _installingIds.Add(QueueKey(target, entry.Name));
+        IsInstalling = true;
+        ApplyInstallQueueState();
+        SetStatus(L.Tr("packages.status.installingNow", entry.DisplayName), StatusKind.Info, target.DisplayName);
+    }
+
+    private async Task InstallGatheredAsync(BasisInstall target)
+    {
+        await Task.Delay(400);
+        var entries = _gathering[target];
+        _gathering.Remove(target);
+        var keys = entries.Select(e => QueueKey(target, e.Name)).ToList();
+        _togetherRunning++;
+        InstallProgressIndeterminate = true;
+        InstallProgressText = L.Tr("packages.status.installingNow", string.Join(", ", entries.Select(e => e.DisplayName)));
+        InstallProject = target.DisplayName;
+        var list = new PackageList { Id = "install-queue", Name = target.DisplayName, Packages = entries.Select(e => new PackageListEntry { Id = e.Name }).ToList() };
+        try
+        {
+            await AddPackageListNowAsync(list, target, fromQueue: true);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Installing packages together", ex);
+            SetStatus(L.Tr("packages.status.installError", ex.Message), StatusKind.Error, target.DisplayName);
+        }
+        finally
+        {
+            foreach (var key in keys)
+            {
+                _queuedInstallIds.Remove(key);
+                _installingIds.Remove(key);
+            }
+            _togetherRunning--;
+            if (_togetherRunning == 0 && _gathering.Count == 0 && !_installWorkerRunning)
+            {
+                IsInstalling = false;
+                InstallProgressText = "";
+                InstallProject = "";
+                StartVerifyingInstalls();
+            }
+            ApplyInstallQueueState();
+        }
+    }
+
     // Marks each visible row as queued / installing so its Install button shows "Queued…" / "Installing…"
     // and a progress bar, without greying out the others. Re-applied after every list rebuild.
     private void ApplyInstallQueueState()
@@ -1206,7 +1329,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         {
             var key = _install is null ? null : QueueKey(_install, r.Name);
             r.InstallPending = key is not null && _queuedInstallIds.Contains(key);
-            r.InstallingNow = key is not null && string.Equals(key, _installingId, StringComparison.OrdinalIgnoreCase);
+            r.InstallingNow = key is not null && (string.Equals(key, _installingId, StringComparison.OrdinalIgnoreCase) || _installingIds.Contains(key));
             r.PendingInstall = key is not null && _pendingInstallIds.Contains(key);
             r.IsWorking = r.InstallPending || r.PendingInstall || (key is not null && _busyPackages.ContainsKey(key));
         }
@@ -1272,6 +1395,10 @@ public sealed partial class PackagesViewModel : ObservableObject
         {
             if (--_busyPackages[key] == 0) _busyPackages.Remove(key);
             ApplyInstallQueueState();
+            if (_busyPackages.Count == 0)
+            {
+                StartVerifyingInstalls();
+            }
         }
     }
 
@@ -1341,6 +1468,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             var problem = await SetCheckoutPackageAsync(target, entry.Name, true);
             if (problem is null)
             {
+                NoteInstalled(target, entry.Name);
                 SetStatus(L.Tr("packages.status.installed", entry.DisplayName, target.DisplayName), StatusKind.Success, target.DisplayName, key: QueueKey(target, entry.Name));
             }
             else
@@ -1519,6 +1647,8 @@ public sealed partial class PackagesViewModel : ObservableObject
                 ReportWithServerSide(L.Tr("packages.status.installedVersion", entry.DisplayName, chosen.Ref ?? L.Tr("packages.status.defaultBranch"), target.DisplayName),
                     entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => InstallVersionAsync(target, entry, chosen));
                 BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                await ReloadManifestAsync(target);
+                NoteInstalled(target, entry.Name);
                 RefreshInstalled();
                 OfferDependencies(target, entry.Name);
             }
@@ -2263,10 +2393,13 @@ public sealed partial class PackagesViewModel : ObservableObject
             ? ShowProjectFilesAsync(target, model => model.AddPresetAsync(file ?? packageList.Id))
             : ProjectWorkAsync(target, L.Tr("packages.status.addingPackageList", packageList.Name), () => AddPackageListNowAsync(packageList, target));
 
-    private async Task AddPackageListNowAsync(PackageList packageList, BasisInstall target)
+    private async Task AddPackageListNowAsync(PackageList packageList, BasisInstall target, bool fromQueue = false)
     {
         var key = "packagelist|" + target.UnityProjectPath + "|" + packageList.Id;
-        IsBusy = true;
+        if (!fromQueue)
+        {
+            IsBusy = true;
+        }
         var planned = new List<string>();
         try
         {
@@ -2327,7 +2460,8 @@ public sealed partial class PackagesViewModel : ObservableObject
                         Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(L.Tr("packages.status.installingNow", package.Label), StatusKind.Info, target.DisplayName));
                     }
                 },
-                package => !_gitService.IsAvailable || IsCheckoutPackage(target, package.Id) || target.Manifest.Dependencies.ContainsKey(package.Id) || WorkingCloneMount(target, package.Id) is not null);
+                package => !_gitService.IsAvailable || IsCheckoutPackage(target, package.Id) || target.Manifest.Dependencies.ContainsKey(package.Id) || WorkingCloneMount(target, package.Id) is not null,
+                applyGate: fromQueue ? apply => _shell.Work.RunAsync(target.RepoRoot, L.Tr("packages.status.installingNow", target.DisplayName), apply) : null);
             await ReloadManifestAsync(target);
 
             var added = results.Where(r => r.Outcome == BatchOutcome.Added).ToList();
@@ -2355,62 +2489,77 @@ public sealed partial class PackagesViewModel : ObservableObject
                 }
             }
 
-            foreach (var result in results.Where(r => r.Outcome != BatchOutcome.Added))
+            async Task InstallRestAsync()
             {
-                var package = result.Package;
-                try
+                foreach (var result in results.Where(r => r.Outcome != BatchOutcome.Added))
                 {
-                    if (result.Outcome == BatchOutcome.Declined)
+                    var package = result.Package;
+                    try
                     {
-                        SetStatus(L.Tr("packages.status.reviewDeclined", package.Label), StatusKind.Info, target.DisplayName, key: QueueKey(target, package.Id));
-                        skipped += package.Direct ? 1 : 0;
-                        continue;
-                    }
-                    if (package.Entry is not { } entry)
-                    {
-                        var claimed = packageList.Packages.FirstOrDefault(p => string.Equals(p.Id, package.Id, StringComparison.OrdinalIgnoreCase))?.Name;
-                        if (result.Outcome == BatchOutcome.Failed)
+                        if (result.Outcome == BatchOutcome.Declined)
                         {
-                            SetStatus(L.Tr("packages.status.installError", result.Message ?? ""), StatusKind.Error, target.DisplayName, key: QueueKey(target, package.Id));
-                            skipped++;
+                            SetStatus(L.Tr("packages.status.reviewDeclined", package.Label), StatusKind.Info, target.DisplayName, key: QueueKey(target, package.Id));
+                            skipped += package.Direct ? 1 : 0;
+                            continue;
                         }
-                        else if (await InstallFromUrlNowAsync(target, package.Id, package.Label, result.Url ?? package.GitUrl ?? "", InstallOrigin.PackageList, claimedName: claimed))
+                        if (package.Entry is not { } entry)
                         {
-                            BasisPackagesStore.MarkDirect(target.UnityProjectPath, package.Id);
+                            var claimed = packageList.Packages.FirstOrDefault(p => string.Equals(p.Id, package.Id, StringComparison.OrdinalIgnoreCase))?.Name;
+                            if (result.Outcome == BatchOutcome.Failed)
+                            {
+                                SetStatus(L.Tr("packages.status.installError", result.Message ?? ""), StatusKind.Error, target.DisplayName, key: QueueKey(target, package.Id));
+                                skipped++;
+                            }
+                            else if (await InstallFromUrlNowAsync(target, package.Id, package.Label, result.Url ?? package.GitUrl ?? "", InstallOrigin.PackageList, claimedName: claimed))
+                            {
+                                BasisPackagesStore.MarkDirect(target.UnityProjectPath, package.Id);
+                            }
+                            else
+                            {
+                                skipped++;
+                            }
+                            continue;
                         }
-                        else
+                        await InstallCuratedAsync(target, entry, package.Direct ? null : new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                        await ReloadManifestAsync(target);
+                        if (!target.Manifest.Dependencies.ContainsKey(entry.Name))
                         {
-                            skipped++;
+                            skipped += package.Direct ? 1 : 0;
+                            continue;
                         }
-                        continue;
+                        NoteInstalled(target, entry);
+                        foreach (var dependent in package.NeededBy)
+                        {
+                            BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, entry.Name, dependent, installedForIt: !package.Direct);
+                        }
                     }
-                    await InstallCuratedAsync(target, entry, package.Direct ? null : new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-                    await ReloadManifestAsync(target);
-                    if (!target.Manifest.Dependencies.ContainsKey(entry.Name))
+                    finally
                     {
-                        skipped += package.Direct ? 1 : 0;
-                        continue;
-                    }
-                    NoteInstalled(target, entry);
-                    foreach (var dependent in package.NeededBy)
-                    {
-                        BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, entry.Name, dependent, installedForIt: !package.Direct);
+                        SetPending(target, new[] { package.Id }, false);
                     }
                 }
-                finally
-                {
-                    SetPending(target, new[] { package.Id }, false);
-                }
+            }
+            if (fromQueue && results.Any(r => r.Outcome != BatchOutcome.Added))
+            {
+                await _shell.Work.RunAsync(target.RepoRoot, L.Tr("packages.status.installingNow", target.DisplayName), InstallRestAsync);
+            }
+            else
+            {
+                await InstallRestAsync();
             }
             PackageBatchInstaller.MarkPresentDependencies(target, plan, results);
 
+            RefreshInstalled();
+            if (fromQueue)
+            {
+                return;
+            }
             var skipNote = skipped > 0 ? L.Tr("packages.status.skipNote", skipped) : "";
             _shell.ClearFailure(key);
             SetStatus(L.Tr("packages.status.addedPackageList", packageList.Name, packageList.Packages.Count, skipNote, target.DisplayName),
                 skipped > 0 ? StatusKind.Info : StatusKind.Success, target.DisplayName);
-            RefreshInstalled();
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!fromQueue)
         {
             DiagnosticLog.Write("Installing a package list", ex);
             SetStatus(L.Tr("packages.status.packageListInstallFailed", ex.Message), StatusKind.Error, target.DisplayName, () => AddPackageListAsync(packageList, target), key);
@@ -2418,7 +2567,10 @@ public sealed partial class PackagesViewModel : ObservableObject
         finally
         {
             SetPending(target, planned, false);
-            IsBusy = false;
+            if (!fromQueue)
+            {
+                IsBusy = false;
+            }
         }
     }
 
@@ -2612,7 +2764,7 @@ public sealed partial class PackageRow : ObservableObject
     public int Stars => Entry.Stars;
     public string StarsText => Entry.Stars.ToString("N0");
     public bool HasStars => Entry.Stars > 0;
-    public string Owner => PackagesViewModel.OwnerOf(Entry.Name);
+    public string Owner => Entry.Author?.Name is { Length: > 0 } author && !string.IsNullOrWhiteSpace(author) ? author.Trim() : PackagesViewModel.OwnerOf(Entry.Name);
     public string Initial => string.IsNullOrWhiteSpace(DisplayName) ? "?" : DisplayName.TrimStart()[..1].ToUpperInvariant();
     // Icon-tile glyph: the package's registry emoji when set, else its initial letter.
     public string TileGlyph => string.IsNullOrWhiteSpace(Entry.Icon) ? Initial : Entry.Icon!.Trim();

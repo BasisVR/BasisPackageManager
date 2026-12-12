@@ -77,11 +77,97 @@ public sealed partial class GitService
         return code == 0 ? outText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : Array.Empty<string>();
     }
 
-    public async Task<GitResult> HardResetAsync(string worktree, string commit, Action<string>? onProgress = null, CancellationToken ct = default)
+    public async Task<GitResult> HardResetAsync(string worktree, string commit, Action<string>? onProgress = null, CancellationToken ct = default, string? cachedUrl = null)
     {
         if (!IsObjectName(commit)) return new GitResult(false, -1, "Refused to check out: the commit is not valid.");
+        using var borrowed = cachedUrl is null ? null : await BorrowCachedObjectsAsync(worktree, cachedUrl, commit, ct).ConfigureAwait(false);
         var (code, outText, err) = await RunGitAsync(worktree, new[] { "reset", "-q", "--hard", commit }, onProgress, ct).ConfigureAwait(false);
+        if (borrowed is not null && (code != 0 || !await KeepCheckedOutBlobsAsync(worktree, borrowed.PackPrefix, ct).ConfigureAwait(false)))
+        {
+            borrowed.KeepAlternate();
+        }
         return new GitResult(code == 0, code, Combine(outText, err));
+    }
+
+    private async Task<bool> KeepCheckedOutBlobsAsync(string worktree, string packPrefix, CancellationToken ct)
+    {
+        var (listCode, listed, _) = await RunGitAsync(worktree, new[] { "ls-files", "-v", "-s" }, null, ct).ConfigureAwait(false);
+        if (listCode != 0)
+        {
+            return false;
+        }
+        var blobs = listed.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Split('\t')[0].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(parts => parts.Length >= 3 && parts[0] != "S" && parts[1] != "160000" && IsObjectName(parts[2]))
+            .Select(parts => parts[2])
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        if (blobs.Count == 0)
+        {
+            return true;
+        }
+        var (packCode, _, packErr) = await RunGitAsync(worktree, new[] { "pack-objects", "-q", "--window=0", packPrefix }, null, ct, string.Join('\n', blobs) + "\n").ConfigureAwait(false);
+        if (packCode != 0)
+        {
+            DiagnosticLog.Write($"Keeping the checked-out files of {worktree}", new InvalidOperationException(packErr.Trim()));
+        }
+        return packCode == 0;
+    }
+
+    private async Task<BorrowedObjects?> BorrowCachedObjectsAsync(string worktree, string url, string commit, CancellationToken ct)
+    {
+        if (CloneCache is not { IsEnabled: true } cache || FindGit() is not { } git || !IsFetchableUrl(url))
+        {
+            return null;
+        }
+        try
+        {
+            var mirror = cache.MirrorPathFor(url);
+            if (!GitCloneCache.IsMirror(mirror))
+            {
+                return null;
+            }
+            var lease = await cache.AcquireAsync(mirror, TimeSpan.Zero, ct).ConfigureAwait(false);
+            if (lease is null)
+            {
+                return null;
+            }
+            var (has, _, _) = await RunAsync(git, new[] { "--git-dir=" + mirror, "cat-file", "-e", commit + "^{commit}" }, Path.GetDirectoryName(mirror), null, ct).ConfigureAwait(false);
+            var (dirCode, commonDir, _) = await RunGitAsync(worktree, new[] { "rev-parse", "--path-format=absolute", "--git-common-dir" }, null, ct).ConfigureAwait(false);
+            var alternates = Path.Combine(commonDir.Trim(), "objects", "info", "alternates");
+            if (has != 0 || dirCode != 0 || File.Exists(alternates))
+            {
+                lease.Dispose();
+                return null;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(alternates)!);
+            await File.WriteAllTextAsync(alternates, Path.Combine(mirror, "objects") + "\n", ct).ConfigureAwait(false);
+            return new BorrowedObjects(alternates, Path.Combine(commonDir.Trim(), "objects", "pack", "pack"), lease);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            DiagnosticLog.Write($"Reading {url} from the clone cache", ex);
+            return null;
+        }
+    }
+
+    private sealed class BorrowedObjects(string alternates, string packPrefix, IDisposable lease) : IDisposable
+    {
+        private bool _keep;
+
+        public string PackPrefix => packPrefix;
+
+        public void KeepAlternate() => _keep = true;
+
+        public void Dispose()
+        {
+            if (!_keep)
+            {
+                try { File.Delete(alternates); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Removing {alternates}", ex); }
+            }
+            lease.Dispose();
+        }
     }
 
     public async Task<IReadOnlyList<string>> ListWorktreesAsync(string repoRoot, CancellationToken ct = default)

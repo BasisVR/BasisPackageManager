@@ -6,7 +6,7 @@ namespace BasisPM.Cli;
 
 internal sealed partial class ConsoleApplication
 {
-    private static readonly string[] CleanVerbs = { "library", "temp", "logs", "clones", "cache" };
+    private static readonly string[] CleanVerbs = { "library", "temp", "logs", "clones", "cache", "leftovers" };
     private ProjectStorageService? _storage;
 
     private ProjectStorageService Storage => _storage ??= new ProjectStorageService(_basisDev, _mounts);
@@ -82,16 +82,26 @@ internal sealed partial class ConsoleApplication
     {
         var options = values.ToList();
         var assumeYes = TakeFlag(options, "--yes") | TakeFlag(options, "-y");
-        Expect(options, 1, 1, "what to clean: library, temp, logs, clones or cache");
+        var dryRun = TakeFlag(options, "--dry-run");
+        Expect(options, 1, 1, "what to clean: library, temp, logs, clones, cache or leftovers");
         var what = options[0].ToLowerInvariant();
         if (!CleanVerbs.Contains(what))
-            throw new UsageException($"'clean {options[0]}' isn't something clean can do." + (Suggest(options[0], CleanVerbs) is { Count: > 0 } s ? $" Did you mean '{s[0]}'?" : " Use library, temp, logs, clones or cache."));
+            throw new UsageException($"'clean {options[0]}' isn't something clean can do." + (Suggest(options[0], CleanVerbs) is { Count: > 0 } s ? $" Did you mean '{s[0]}'?" : " Use library, temp, logs, clones, cache or leftovers."));
         if (what == "cache")
         {
             await CleanCacheAsync(assumeYes);
             return;
         }
+        if (dryRun && what != "leftovers")
+        {
+            throw new UsageException("--dry-run only works with 'clean leftovers'.");
+        }
         var install = await LoadInstallAsync();
+        if (what == "leftovers")
+        {
+            await CleanLeftoversAsync(install, assumeYes, dryRun);
+            return;
+        }
         if (what == "clones")
         {
             await CleanClonesAsync(install, assumeYes);
@@ -119,6 +129,58 @@ internal sealed partial class ConsoleApplication
         StorageCleanResult result = null!;
         await RunOperationAsync(async _ => result = await clean(), $"Cleaning {label}" + Out.Ellipsis);
         Report(result);
+    }
+
+    private async Task CleanLeftoversAsync(BasisInstall install, bool assumeYes, bool dryRun)
+    {
+        if (!install.IsGitRepo)
+        {
+            throw new InvalidOperationException($"{install.DisplayName} isn't in git, so there's no Basis history to compare its files with.");
+        }
+        var leftovers = new BasisLeftoverService(_git);
+        BasisLeftovers found = null!;
+        await RunOperationAsync(async ct => found = await leftovers.FindAsync(install.RepoRoot, ct), "Looking for files Basis no longer ships" + Out.Ellipsis);
+        if (found.IsEmpty)
+        {
+            Out.Success("No files Basis no longer ships were found.");
+            return;
+        }
+        Out.Say($"{Plural(found.Files.Count, "file")} that Basis no longer ships {(found.Files.Count == 1 ? "is" : "are")} still on disk, unchanged and untracked:");
+        foreach (var group in found.Files.GroupBy(LeftoverGroup, StringComparer.Ordinal).Take(40))
+        {
+            Out.Say(new Span("  " + group.Key), new Span(group.Count() == 1 ? "" : $"  ({group.Count()} files)", Tone.Dim));
+        }
+        if (dryRun)
+        {
+            Out.Note("Nothing was moved (--dry-run).");
+            return;
+        }
+        if (!assumeYes && !Confirm($"Move {(found.Files.Count == 1 ? "it" : "them")} into {BasisLeftoverService.BackupRoot(found.RepoRoot)}?"))
+        {
+            Out.Warning("Cancelled.");
+            return;
+        }
+        var moved = BasisLeftoverService.Move(found, Out.Progress);
+        if (moved.Count > 0)
+        {
+            Out.Success($"Moved {Plural(moved.Count, "file")} Basis no longer ships to {moved.BackupFolder}.");
+        }
+        if (moved.Failed.Count > 0)
+        {
+            Out.Warning($"Couldn't move {Plural(moved.Failed.Count, "file")}; Unity or another program may have {(moved.Failed.Count == 1 ? "it" : "them")} open:");
+            foreach (var file in moved.Failed.Take(10))
+            {
+                Out.Say("  " + file);
+            }
+            _exitCode = 1;
+        }
+    }
+
+    private static string LeftoverGroup(string path)
+    {
+        var parts = path.Split('/');
+        var scope = Array.FindIndex(parts, p => p is "Packages" or "Assets");
+        return scope >= 0 && scope + 2 < parts.Length ? string.Join('/', parts.Take(scope + 2)) + "/" : path;
     }
 
     private async Task CleanClonesAsync(BasisInstall install, bool assumeYes)

@@ -1244,7 +1244,12 @@ public sealed class BasisUpdateService
         }
         await DropDiscardedMetaAsync(root, state, ct).ConfigureAwait(false);
         await ClearStateAsync(root, ct).ConfigureAwait(false);
-        return BasisUpdateResult.Updated(head);
+        if (state.Operation == BasisOperation.BranchSwitch)
+        {
+            return BasisUpdateResult.Updated(head);
+        }
+        progress?.Invoke("Looking for files Basis no longer ships…");
+        return BasisUpdateResult.Updated(head) with { Leftovers = await new BasisLeftoverService(_git).TryCleanAsync(root, progress, ct).ConfigureAwait(false) };
     }
 
     private async Task<GitResult> PutBackSetAsideAsync(string root, BasisUpdateState state, CancellationToken ct)

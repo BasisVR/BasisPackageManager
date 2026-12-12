@@ -31,6 +31,15 @@
             <Setter Property="Background" Value="{StaticResource BasisSurfaceMutedBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BasisActionTextBrush}"/>
         </Style>
+        <Style Selector="Grid.projectRow > TextBox.inlineName">
+            <Setter Property="MaxWidth" Value="260"/>
+        </Style>
+        <Style Selector="views|InstallsView.narrow Grid.projectRow > TextBox.inlineName">
+            <Setter Property="MaxWidth" Value="220"/>
+        </Style>
+        <Style Selector="views|InstallsView.narrow Grid.projectRow > Grid.projectMeta">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
     </UserControl.Styles>
 
     <ScrollViewer>
@@ -107,16 +116,18 @@
                         <DataTemplate DataType="vm:InstallRow">
                             <Border Classes="glass reveal" Padding="14,8" Margin="16,3">
                                 <StackPanel Spacing="4">
-                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                    <Grid Classes="projectRow" ColumnDefinitions="Auto,Auto,*,Auto">
                                         <Border Grid.Column="0" Width="28" Height="28" CornerRadius="8" VerticalAlignment="Center"
                                                 Background="{StaticResource BasisBrandGradient}">
                                             <PathIcon Width="14" Height="14" Data="{StaticResource IconInstalls}" Foreground="#FFFFFF"/>
                                         </Border>
-                                        <TextBox Grid.Column="1" Classes="inlineName" Text="{Binding Name, Mode=OneWay}" MaxWidth="260" Margin="4,0,0,0"
+                                        <TextBox Grid.Column="1" Classes="inlineName" Text="{Binding Name, Mode=OneWay}" Margin="4,0,0,0"
                                                  LostFocus="OnNameLostFocus" ToolTip.Tip="{loc:Tr installs.tooltip.rename}"/>
-                                        <WrapPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding RepoRoot}" Classes="dim" FontSize="12" MaxWidth="300" Margin="0,2,10,2"
+                                        <Grid Grid.Column="2" Classes="projectMeta" ColumnDefinitions="*,Auto" Margin="12,0,0,0" HorizontalAlignment="Left"
+                                              VerticalAlignment="Center" ClipToBounds="True">
+                                            <TextBlock Text="{Binding RepoRoot}" Classes="dim" FontSize="12" MaxWidth="300" Margin="0,2,10,2" TextWrapping="NoWrap"
                                                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding RepoRoot}"/>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Border Background="{StaticResource BasisPanelBrush}"
                                                     BorderBrush="{StaticResource BasisBorderBrush}"
                                                     BorderThickness="1" CornerRadius="4" Padding="8,2" Margin="0,2,8,2" VerticalAlignment="Center"
@@ -153,7 +164,8 @@
                                                     ToolTip.Tip="{Binding BasisPillTooltip}">
                                                 <TextBlock Text="{Binding BasisPillText}" FontSize="11" Classes="muted"/>
                                             </Border>
-                                        </WrapPanel>
+                                            </StackPanel>
+                                        </Grid>
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
                                             <Button Classes="primary" FontSize="12" Padding="12,6" IsVisible="{Binding HasUnityProject}"
                                                     Command="{Binding #Root.((vm:InstallsViewModel)DataContext).OpenInUnityCommand}"

@@ -260,16 +260,20 @@ public sealed class ProjectFilesViewModel : ObservableObject
         log(await _bpm.MountAsync(ProjectPath));
     }
 
-    private async Task RelockAsync(Action<BpmResult> log, bool restore)
+    public Func<Task>? PackagesChanged { get; init; }
+
+    private async Task<bool> RelockAsync(Action<BpmResult> log, bool restore)
     {
-        if (!await LockStepsAsync(log)) return;
+        if (!await LockStepsAsync(log)) return false;
         if (restore)
         {
             var restored = await Task.Run(() => _bpm.RestoreAsync(ProjectPath, ProgressLine));
             log(restored);
-            if (!restored.Ok) return;
+            if (!restored.Ok) return false;
         }
-        log(await _bpm.MountAsync(ProjectPath));
+        var mounted = await _bpm.MountAsync(ProjectPath);
+        log(mounted);
+        return mounted.Ok;
     }
 
     private static BpmResult Problem(string subject, string message) => new(false, new[] { new BpmIssue(BpmIssueLevel.Error, subject, message) }, Array.Empty<string>());
@@ -336,7 +340,10 @@ public sealed class ProjectFilesViewModel : ObservableObject
     {
         var added = await Task.Run(() => _bpm.AddPresetAsync(ProjectPath, reference));
         log(added);
-        if (added.Ok) await RelockAsync(log, true);
+        if (added.Ok && await RelockAsync(log, true) && PackagesChanged is not null)
+        {
+            await PackagesChanged();
+        }
     });
 
     internal Task RemovePresetAsync(BpmPresetItem item) => RunAsync(L.Tr("bpm.status.removingPreset", item.Name), async log =>
@@ -349,7 +356,10 @@ public sealed class ProjectFilesViewModel : ObservableObject
     internal Task SetEnabledAsync(BpmPackageItem item, bool enabled) => RunAsync(L.Tr("bpm.status.locking"), async log =>
     {
         BpmService.SetEnabled(ProjectPath, item.Id, enabled);
-        await RelockAsync(log, enabled);
+        if (await RelockAsync(log, enabled) && enabled && PackagesChanged is not null)
+        {
+            await PackagesChanged();
+        }
     });
 
     internal Task EmbedAsync(BpmPackageItem item) => RunAsync(L.Tr("bpm.status.embedding", item.Id), async log =>
@@ -398,7 +408,10 @@ public sealed class ProjectFilesViewModel : ObservableObject
             });
             return;
         }
-        await RelockAsync(log, true);
+        if (await RelockAsync(log, true) && PackagesChanged is not null)
+        {
+            await PackagesChanged();
+        }
     });
 
     private async Task ApplyPendingAsync(Action<BpmResult> log)
@@ -414,7 +427,12 @@ public sealed class ProjectFilesViewModel : ObservableObject
         var folder = BpmService.CheckoutFolder(ProjectPath, pending.Checkout, checkout);
         var assets = BpmService.TemplateFolders(checkout)[0];
         log(BpmService.ApplyTemplate(ProjectPath, pending.Plan, folder, assets.Contains('/') ? assets[..assets.LastIndexOf('/')] : ""));
-        log(await _bpm.MountAsync(ProjectPath));
+        var mounted = await _bpm.MountAsync(ProjectPath);
+        log(mounted);
+        if (mounted.Ok && PackagesChanged is not null)
+        {
+            await PackagesChanged();
+        }
     }
 
     private void CancelPending()

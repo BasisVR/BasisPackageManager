@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "Le propriétaire, déduit de la deuxième partie de l'identifiant du paquet (com.example.tool affiche Example)."
+      "value": "L'auteur du paquet, d'après son entrée dans le registre. Les paquets sans auteur affichent la deuxième partie de l'identifiant (com.example.tool affiche Example)."
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "Vérifications"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "Remarques ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "Remarques de la dernière vérification, à titre informatif."
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "Avertissements ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "Avertissements de la dernière vérification. Ils n'empêchent pas le paquet de fonctionner, mais méritent un coup d'œil."
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "Ajout de la liste de paquets {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "{1} fichiers que Basis ne fournit plus ont été retirés de {0}. Ils sont conservés dans {2}."
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "1 fichier que Basis ne fournit plus a été retiré de {0}. Il est conservé dans {1}."
     }
   ]
 }

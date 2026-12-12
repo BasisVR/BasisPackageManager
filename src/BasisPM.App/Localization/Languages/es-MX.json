@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "El propietario, que se obtiene de la segunda parte del id del paquete (com.example.tool muestra Example)."
+      "value": "El autor del paquete, según su entrada en el registro. Los paquetes sin autor muestran la segunda parte del id del paquete (com.example.tool muestra Example)."
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "Revisiones"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "Notas ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "Notas de la última revisión, solo informativas."
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "Advertencias ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "Advertencias de la última revisión. No impiden que el paquete funcione, pero vale la pena revisarlas."
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "Agregando la lista de paquetes {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "Se quitaron {1} archivos de {0} que Basis ya no incluye. Se guardaron en {2}."
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "Se quitó 1 archivo de {0} que Basis ya no incluye. Se guardó en {1}."
     }
   ]
 }

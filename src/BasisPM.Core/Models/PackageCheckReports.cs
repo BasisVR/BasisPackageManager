@@ -53,6 +53,7 @@ public sealed class ProjectCheckReport
     public Dictionary<string, List<string>>? Attributed { get; set; }
     public List<AppliedApiUpgrade>? Upgrades { get; set; }
     public string? Tool { get; set; }
+    [JsonIgnore] public BasisLeftoverCleanup Leftovers { get; set; } = BasisLeftoverCleanup.None;
 
     [JsonIgnore] public int ErrorCount => Issues.Count(i => i.Severity == IssueSeverity.Error);
     [JsonIgnore] public int WarningCount => Issues.Count(i => i.Severity == IssueSeverity.Warning);

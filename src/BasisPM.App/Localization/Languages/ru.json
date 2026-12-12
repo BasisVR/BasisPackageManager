@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "Владелец, определяемый по второй части идентификатора пакета (для com.example.tool отображается Example)."
+      "value": "Автор пакета из записи в реестре. Для пакетов без автора показывается вторая часть идентификатора (com.example.tool показывает Example)."
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "Проверки"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "Заметки ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "Заметки последней проверки, только для сведения."
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "Предупреждения ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "Предупреждения последней проверки. Они не мешают пакету работать, но на них стоит взглянуть."
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "Добавление списка пакетов {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "Из {0} убраны файлы, которые Basis больше не поставляет ({1}). Они сохранены в {2}."
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "Из {0} убран 1 файл, который Basis больше не поставляет. Он сохранён в {1}."
     }
   ]
 }

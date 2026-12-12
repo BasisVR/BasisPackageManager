@@ -159,6 +159,10 @@ public sealed partial class PackagesViewModel
         var trusted = PackageTrust.IsTrusted(origin == InstallOrigin.Registry, reviewed, review.Commit);
         var pinned = reviewed.FirstOrDefault(c => string.Equals(c, entry?.ReviewedCommit?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? reviewed.FirstOrDefault();
         var issues = await CheckCompatibilityAsync(target, review);
+        if (!ValidateAfterInstall)
+        {
+            issues = issues.Where(i => i.Severity == IssueSeverity.Error).ToList();
+        }
         if (trusted && advisory is null && !issues.Any(i => i.Severity >= IssueSeverity.Warning)) return true;
         var scan = trusted && advisory is null ? PackageScan.Empty : await PackageScanService.ScanAsync(review.PackageRoot);
         Task<bool> Show() => Dialogs.ReviewPackageAsync(new PackageReviewViewModel(review, origin, trusted, pinned, scan, advisory, issues, claimedName));
@@ -205,6 +209,8 @@ public sealed partial class PackagesViewModel
                 return false;
             IsBusy = true;
             await CloneInstallAsync(target, id, gitUrl.Trim(), review: ReviewGate(target, origin, entry, claimedName), reviewRequired: origin != InstallOrigin.Registry);
+            await ReloadManifestAsync(target);
+            NoteInstalled(target, id);
             RefreshInstalled();
             return true;
         }

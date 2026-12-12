@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "所有者，取自包 id 的第二部分（com.example.tool 显示为 Example）。"
+      "value": "软件包作者，来自其注册表条目。没有作者的软件包显示包 ID 的第二部分（com.example.tool 显示 Example）。"
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "检查"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "说明 ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "上次检查的说明，仅供参考。"
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "警告 ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "上次检查的警告。它们不会影响软件包运行，但值得一看。"
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "正在添加软件包列表 {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "已从 {0} 移除 {1} 个 Basis 不再提供的文件，已保存在 {2}。"
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "已从 {0} 移除 1 个 Basis 不再提供的文件，已保存在 {1}。"
     }
   ]
 }

@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "मालिक, जो पैकेज id के दूसरे भाग से पढ़ा जाता है (com.example.tool के लिए Example दिखता है)।"
+      "value": "रजिस्ट्री प्रविष्टि से पैकेज का लेखक। लेखक न होने पर पैकेज आईडी का दूसरा भाग दिखता है (com.example.tool पर Example)।"
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "जाँचें"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "नोट्स ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "पिछली जाँच के नोट्स, केवल जानकारी के लिए।"
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "चेतावनियाँ ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "पिछली जाँच की चेतावनियाँ। ये पैकेज को काम करने से नहीं रोकतीं, पर एक बार देख लें।"
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "पैकेज सूची {0} जोड़ी जा रही है…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "{0} से {1} फ़ाइलें हटाई गईं जिन्हें Basis अब शामिल नहीं करता। वे {2} में रखी गई हैं।"
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "{0} से 1 फ़ाइल हटाई गई जिसे Basis अब शामिल नहीं करता। वह {1} में रखी गई है।"
     }
   ]
 }

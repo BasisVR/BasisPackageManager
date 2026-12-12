@@ -179,4 +179,49 @@ public sealed class GitCloneCacheTests
         Assert.Empty(cache.ListMirrors());
         Assert.Equal(0, cache.MeasureBytes());
     }
+
+    [GitFact]
+    public async Task A_tag_the_mirror_already_has_clones_without_reaching_the_remote_and_keeps_its_url()
+    {
+        using var sandbox = new GitSandbox();
+        var tagged = sandbox.CommitUpstream("first", ("package.json", "{ \"name\": \"com.test.cached\" }\n"));
+        GitSandbox.Run(sandbox.Upstream, "tag", "v1.0.0");
+        var cache = new GitCloneCache(sandbox.Combine("cache"));
+        var git = new GitService(allowLocalRemotes: true, GitRetryPolicy.None) { CloneCache = cache };
+        Assert.True((await git.CloneAtAsync(sandbox.Upstream, sandbox.Combine("one"), "v1.0.0")).Ok);
+
+        var moved = sandbox.Combine("moved-away");
+        Directory.Move(sandbox.Upstream, moved);
+        Directory.CreateDirectory(sandbox.Upstream);
+        var git2 = new GitService(allowLocalRemotes: true, GitRetryPolicy.None) { CloneCache = cache };
+        var dest = sandbox.Combine("two");
+        var result = await git2.CloneAtAsync(sandbox.Upstream, dest, "v1.0.0");
+        Directory.Delete(sandbox.Upstream);
+        Directory.Move(moved, sandbox.Upstream);
+
+        Assert.True(result.Ok, result.Output);
+        Assert.Equal(tagged, GitSandbox.Run(dest, "rev-parse", "HEAD"));
+        Assert.Equal(sandbox.Upstream, GitSandbox.Run(dest, "remote", "get-url", "origin"));
+    }
+
+    [GitFact]
+    public async Task Warming_the_cache_lets_the_clone_skip_its_own_fetch()
+    {
+        using var sandbox = new GitSandbox();
+        var first = sandbox.CommitUpstream("first", ("a.txt", "one\n"));
+        var cache = new GitCloneCache(sandbox.Combine("cache"));
+        var git = new GitService(allowLocalRemotes: true, GitRetryPolicy.None) { CloneCache = cache };
+
+        Assert.True(await git.WarmCacheAsync(sandbox.Upstream, null));
+        var moved = sandbox.Combine("moved-away");
+        Directory.Move(sandbox.Upstream, moved);
+        Directory.CreateDirectory(sandbox.Upstream);
+        var dest = sandbox.Combine("clone");
+        var result = await git.CloneAsync(sandbox.Upstream, dest, null);
+        Directory.Delete(sandbox.Upstream);
+        Directory.Move(moved, sandbox.Upstream);
+
+        Assert.True(result.Ok, result.Output);
+        Assert.Equal(first, GitSandbox.Run(dest, "rev-parse", "HEAD"));
+    }
 }

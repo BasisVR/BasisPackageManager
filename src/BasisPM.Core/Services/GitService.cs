@@ -82,7 +82,10 @@ public sealed partial class GitService
 
     public bool CanFetch(string? url) => !string.IsNullOrWhiteSpace(url) && IsFetchableUrl(url.Trim());
 
-    public async Task<GitResult> CloneAsync(string url, string destPath, string? branch, Action<string>? onProgress = null, CancellationToken ct = default, IReadOnlyCollection<string>? sparsePatterns = null)
+    public Task<GitResult> CloneAsync(string url, string destPath, string? branch, Action<string>? onProgress = null, CancellationToken ct = default, IReadOnlyCollection<string>? sparsePatterns = null) =>
+        CloneCoreAsync(url, destPath, branch, null, onProgress, ct, sparsePatterns);
+
+    private async Task<GitResult> CloneCoreAsync(string url, string destPath, string? branch, string? checkoutRef, Action<string>? onProgress, CancellationToken ct, IReadOnlyCollection<string>? sparsePatterns = null)
     {
         var git = FindGit() ?? throw new InvalidOperationException("Git was not found. Install Git and make sure it is on your PATH.");
         if (!IsFetchableUrl(url))
@@ -94,15 +97,20 @@ public sealed partial class GitService
             return new GitResult(false, -1, "Refused to clone: a folder to leave out is not valid.");
 
         var options = new List<string> { "--progress" };
-        if (sparse) options.Add("--no-checkout");
+        if (sparse || checkoutRef is not null) options.Add("--no-checkout");
         if (!string.IsNullOrWhiteSpace(branch))
         {
             options.Add("--branch");
             options.Add(branch.Trim());
         }
 
-        var cached = CloneCache is { IsEnabled: true } cache ? await CloneThroughCacheAsync(cache, git, url, destPath, options, onProgress, ct).ConfigureAwait(false) : null;
+        var cached = CloneCache is { IsEnabled: true } cache ? await CloneThroughCacheAsync(cache, git, url, destPath, options, checkoutRef ?? branch, onProgress, ct).ConfigureAwait(false) : null;
         var (code, _, err) = cached ?? await RunAsync(git, CloneArgs(options, url, destPath), null, onProgress, ct).ConfigureAwait(false);
+        if (code == 0 && checkoutRef is not null)
+        {
+            var (refCode, refOut, refErr) = await RunGitAsync(destPath, new[] { "checkout", checkoutRef, "--" }, onProgress, ct).ConfigureAwait(false);
+            return refCode == 0 ? new GitResult(true, 0, err.Trim()) : new GitResult(false, refCode, $"Cloned, but couldn't check out '{checkoutRef}': {Combine(refOut, refErr)}");
+        }
         if (code != 0 || !sparse) return new GitResult(code == 0, code, err.Trim());
         var set = await SetSparseCheckoutAsync(destPath, sparsePatterns!, ct).ConfigureAwait(false);
         if (!set.Ok) return new GitResult(false, set.Code, $"Cloned, but couldn't leave out the chosen folders: {set.Output}");
@@ -121,7 +129,7 @@ public sealed partial class GitService
         return args;
     }
 
-    private async Task<(int Code, string Stdout, string Stderr)?> CloneThroughCacheAsync(GitCloneCache cache, string git, string url, string destPath, List<string> options, Action<string>? onProgress, CancellationToken ct)
+    private async Task<(int Code, string Stdout, string Stderr)?> CloneThroughCacheAsync(GitCloneCache cache, string git, string url, string destPath, List<string> options, string? wantedRef, Action<string>? onProgress, CancellationToken ct)
     {
         string mirror;
         try { mirror = cache.MirrorPathFor(url); }
@@ -131,15 +139,75 @@ public sealed partial class GitService
             return null;
         }
         using var lease = await cache.AcquireAsync(mirror, cache.LockWait, ct).ConfigureAwait(false);
-        if (lease is null || !await RefreshMirrorAsync(git, url, mirror, onProgress, ct).ConfigureAwait(false)) return null;
+        if (lease is null) return null;
+        if (!await MirrorHoldsAsync(git, mirror, wantedRef, ct).ConfigureAwait(false) && !await RefreshMirrorAsync(git, url, mirror, onProgress, ct).ConfigureAwait(false)) return null;
         var target = Path.GetFullPath(destPath);
         var existed = Directory.Exists(target);
         if (existed && Directory.EnumerateFileSystemEntries(target).Any()) return null;
-        var cachedOptions = options.Concat(new[] { "--reference-if-able", mirror, "--dissociate" });
-        var result = await RunAsync(git, CloneArgs(cachedOptions, url, destPath), null, onProgress, ct).ConfigureAwait(false);
-        if (result.Code == 0) return result;
+        var cachedOptions = options.Concat(new[] { "--no-hardlinks" });
+        var result = await RunAsync(git, CloneArgs(cachedOptions, mirror, destPath), null, onProgress, ct, environment: LocalMirror).ConfigureAwait(false);
+        if (result.Code == 0)
+        {
+            var origin = await RunAsync(git, new[] { "-C", target, "remote", "set-url", "origin", url }, null, null, ct).ConfigureAwait(false);
+            if (origin.Code == 0)
+            {
+                return result;
+            }
+            result = origin;
+        }
         DiagnosticLog.Write($"Cloning {url} through the clone cache", new InvalidOperationException(result.Stderr.Trim()));
         return TryClearCloneTarget(target, existed) ? null : result;
+    }
+
+    public async Task<bool> WarmCacheAsync(string url, string? wantedRef, Action<string>? onProgress = null, CancellationToken ct = default)
+    {
+        if (CloneCache is not { IsEnabled: true } cache || FindGit() is not { } git || !IsFetchableUrl(url) || !GitUrlPolicy.IsSafeRef(wantedRef))
+        {
+            return false;
+        }
+        string mirror;
+        try { mirror = cache.MirrorPathFor(url); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
+        {
+            DiagnosticLog.Write($"Finding the clone cache entry for {url}", ex);
+            return false;
+        }
+        using var lease = await cache.AcquireAsync(mirror, cache.LockWait, ct).ConfigureAwait(false);
+        if (lease is null)
+        {
+            return false;
+        }
+        return await MirrorHoldsAsync(git, mirror, wantedRef, ct).ConfigureAwait(false) || await RefreshMirrorAsync(git, url, mirror, onProgress, ct).ConfigureAwait(false);
+    }
+
+    private static readonly IReadOnlyDictionary<string, string> LocalMirror = new Dictionary<string, string> { ["GIT_ALLOW_PROTOCOL"] = "file" };
+
+    private static readonly TimeSpan RecentRefresh = TimeSpan.FromMinutes(1);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _refreshedMirrors = new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task<bool> MirrorHoldsAsync(string git, string mirror, string? wantedRef, CancellationToken ct)
+    {
+        if (!GitCloneCache.IsMirror(mirror))
+        {
+            return false;
+        }
+        var recent = _refreshedMirrors.TryGetValue(mirror, out var refreshed) && DateTime.UtcNow - refreshed < RecentRefresh;
+        if (string.IsNullOrWhiteSpace(wantedRef))
+        {
+            return recent;
+        }
+        var gitDir = "--git-dir=" + mirror;
+        var name = wantedRef.Trim();
+        async Task<bool> Has(string rev) => (await RunAsync(git, new[] { gitDir, "rev-parse", "--verify", "--quiet", rev + "^{commit}" }, Path.GetDirectoryName(mirror), null, ct).ConfigureAwait(false)).Code == 0;
+        if (await Has("refs/tags/" + name).ConfigureAwait(false))
+        {
+            return true;
+        }
+        if (System.Text.RegularExpressions.Regex.IsMatch(name, "^[0-9a-fA-F]{7,64}$") && await Has(name).ConfigureAwait(false))
+        {
+            return true;
+        }
+        return recent && await Has("refs/heads/" + name).ConfigureAwait(false);
     }
 
     private async Task<bool> RefreshMirrorAsync(string git, string url, string mirror, Action<string>? onProgress, CancellationToken ct)
@@ -149,7 +217,11 @@ public sealed partial class GitService
         {
             var gitDir = "--git-dir=" + mirror;
             var fetch = await RunAsync(git, new[] { gitDir, "fetch", "--prune", "--progress", "--", url, "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*" }, cacheFolder, onProgress, ct).ConfigureAwait(false);
-            if (fetch.Code == 0) return true;
+            if (fetch.Code == 0)
+            {
+                _refreshedMirrors[mirror] = DateTime.UtcNow;
+                return true;
+            }
             var bare = await RunAsync(git, new[] { gitDir, "rev-parse", "--is-bare-repository" }, cacheFolder, null, ct).ConfigureAwait(false);
             if (bare.Code == 0 && bare.Stdout.Trim() == "true")
             {
@@ -159,7 +231,11 @@ public sealed partial class GitService
         }
         if (Directory.Exists(mirror) && !TryClearCloneTarget(mirror, keepFolder: false)) return false;
         var clone = await RunAsync(git, CloneArgs(new[] { "--bare", "--progress" }, url, mirror), null, onProgress, ct).ConfigureAwait(false);
-        if (clone.Code == 0) return true;
+        if (clone.Code == 0)
+        {
+            _refreshedMirrors[mirror] = DateTime.UtcNow;
+            return true;
+        }
         DiagnosticLog.Write($"Caching a copy of {url}", new InvalidOperationException(clone.Stderr.Trim()));
         if (Directory.Exists(mirror)) TryClearCloneTarget(mirror, keepFolder: false);
         return false;
@@ -170,11 +246,7 @@ public sealed partial class GitService
     {
         if (!GitUrlPolicy.IsSafeRef(gitRef))
             return new GitResult(false, -1, $"Refused to check out '{gitRef}': the ref is not valid.");
-        var clone = await CloneAsync(url, destPath, null, onProgress, ct).ConfigureAwait(false);
-        if (!clone.Ok || string.IsNullOrWhiteSpace(gitRef)) return clone;
-        // Trailing "--" keeps a ref that collides with a filename from being taken as a pathspec.
-        var (code, outText, err) = await RunGitAsync(destPath, new[] { "checkout", gitRef.Trim(), "--" }, onProgress, ct).ConfigureAwait(false);
-        return code == 0 ? clone : new GitResult(false, code, $"Cloned, but couldn't check out '{gitRef}': {Combine(outText, err)}");
+        return await CloneCoreAsync(url, destPath, null, string.IsNullOrWhiteSpace(gitRef) ? null : gitRef.Trim(), onProgress, ct).ConfigureAwait(false);
     }
 
     public async Task<GitResult> PullAsync(string repoRoot, Action<string>? onProgress = null, CancellationToken ct = default)
@@ -841,6 +913,67 @@ public sealed partial class GitService
     {
         var (code, outText, _) = await RunGitAsync(repoRoot, new[] { "ls-files", "--others", "--exclude-standard", "-z" }, null, ct).ConfigureAwait(false);
         return code == 0 ? SplitNul(outText) : null;
+    }
+
+    public async Task<IReadOnlyDictionary<string, HashSet<string>>?> ListHistoricalBlobsAsync(string repoRoot, IReadOnlyCollection<string> pathspecs, IReadOnlySet<string> wanted, CancellationToken ct = default)
+    {
+        var blobs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        if (pathspecs.Count == 0 || wanted.Count == 0)
+        {
+            return blobs;
+        }
+        var args = new List<string> { "log", "--branches", "--tags", "--remotes", "--glob=refs/basispm/upstream/*", "HEAD", "--format=", "--raw", "--no-renames", "--no-abbrev", "-z", "--" };
+        args.AddRange(pathspecs.Select(Literal));
+        var (code, outText, _) = await RunGitAsync(repoRoot, args, null, ct, null, NoOptionalLocks).ConfigureAwait(false);
+        if (code != 0) return null;
+        var fields = outText.Split('\0');
+        for (var i = 0; i + 1 < fields.Length; i++)
+        {
+            var record = fields[i].TrimStart('\r', '\n');
+            if (!record.StartsWith(':'))
+            {
+                continue;
+            }
+            var path = fields[++i];
+            if (!wanted.Contains(path))
+            {
+                continue;
+            }
+            var parts = record[1..].Split(' ');
+            if (parts.Length < 4)
+            {
+                continue;
+            }
+            foreach (var sha in new[] { parts[2], parts[3] })
+            {
+                if (IsObjectName(sha) && sha.Any(c => c != '0'))
+                {
+                    if (!blobs.TryGetValue(path, out var set))
+                    {
+                        blobs[path] = set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    }
+                    set.Add(sha);
+                }
+            }
+        }
+        return blobs;
+    }
+
+    public async Task<IReadOnlyList<string>?> HashFilesAsync(string repoRoot, IReadOnlyList<string> paths, CancellationToken ct = default)
+    {
+        if (paths.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+        if (paths.Any(p => p.Contains('\n') || p.Contains('\r')))
+        {
+            return null;
+        }
+        var stdin = string.Concat(paths.Select(p => p + "\n"));
+        var (code, outText, _) = await RunGitAsync(repoRoot, new[] { "hash-object", "--stdin-paths" }, null, ct, stdin).ConfigureAwait(false);
+        if (code != 0) return null;
+        var hashes = outText.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToList();
+        return hashes.Count == paths.Count ? hashes : null;
     }
 
     public async Task<IReadOnlyList<GitWorkingEntry>> GetWorkingEntriesAsync(string repoRoot, CancellationToken ct = default)

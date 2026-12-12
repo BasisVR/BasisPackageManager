@@ -9,12 +9,20 @@ namespace BasisPM.App.Views;
 
 public partial class InstallsView : UserControl
 {
+    private const double NarrowWidth = 900;
+
     public InstallsView()
     {
         InitializeComponent();
         // Tunnelling, so the name editor sees Enter and Escape before the TextBox does, and a click anywhere else ends the edit.
         AddHandler(KeyDownEvent, OnNameKeyDown, RoutingStrategies.Tunnel);
         AddHandler(PointerPressedEvent, OnPressedOutsideName, RoutingStrategies.Tunnel);
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        Classes.Set("narrow", e.NewSize.Width < NarrowWidth);
     }
 
     // A card's name edits in place: Enter or clicking away saves it, Escape puts the old name back.

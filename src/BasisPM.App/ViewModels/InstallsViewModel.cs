@@ -1056,6 +1056,10 @@ public sealed partial class InstallsViewModel : ObservableObject
                     await ReloadRowAsync(row);
                     var unityChanged = row.HasUnityProject && !string.Equals(unityBefore, row.UnityVersion, StringComparison.Ordinal);
                     if (unityChanged) notes.Add(L.Tr("installs.updateAll.unityChanged", row.Name, row.UnityVersion));
+                    if (BasisUpdateText.DescribeLeftovers(row.Name, result.Leftovers) is { } leftovers)
+                    {
+                        notes.Add(leftovers);
+                    }
                     updatedItems.Add(new UpdatedItem(row, unityChanged ? row.UnityVersion : null,
                         unityChanged && _shell.UnityVM.InstalledEditors.Any(e => string.Equals(e.Version, row.UnityVersion, StringComparison.OrdinalIgnoreCase))));
                 }
@@ -1068,6 +1072,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             _shell.EndActivity(applying);
             _shell.RefreshBasisUpdateNotice();
         }
+        _shell.PackagesVM.VerifyAfterBasisChanges(updatedItems.Select(i => i.Row.RepoRoot).ToList());
         await ShowNeedsYouAsync(ReportUpdateAll(updated, waiting, notes), updatedItems);
     }
 
@@ -1282,6 +1287,10 @@ public sealed partial class InstallsViewModel : ObservableObject
                     : unityChanged ? L.Tr("installs.status.basisUpdatedUnity", row.Name, info.Branch, row.UnityVersion, unityBefore)
                     : info.IsBasisSwitch ? L.Tr("installs.status.basisSwitched", row.Name, info.FromBranch ?? "", info.Branch)
                     : L.Tr("installs.status.basisUpdated", row.Name, info.Branch, ShortSha(result.NewHead)), StatusKind.Success, row.Name, key: switching ? "branch|" + row.RepoRoot : "basis|" + row.RepoRoot);
+                if (BasisUpdateText.DescribeLeftovers(row.Name, result.Leftovers) is { } leftovers)
+                {
+                    _shell.SetStatus(leftovers, StatusKind.Success, row.Name);
+                }
                 _shell.PackagesVM.VerifyAfterBasisChange(row.RepoRoot);
                 break;
             case BasisUpdateResultKind.Aborted:

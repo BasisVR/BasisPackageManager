@@ -45,7 +45,7 @@ public static class PackageCompatibility
     {
         if (target.Unity is { } project && MinimumUnity(unity, unityRelease) is { } minimum && Compare(project, minimum) < 0)
             return new CompatibilityResult(CompatibilityProblem.NeedsNewerUnity, DescribeUnity(unity, unityRelease));
-        if (basis?.Channels is { Count: > 0 } channels && target.BasisBranch is { } branch && !MatchesChannels(channels, branch))
+        if (basis?.Channels is { Count: > 0 } channels && target.BasisBranch is { } branch && !MatchesChannels(channels, branch) && !ExperimentalOnDeveloper(channels, branch, target.Basis))
             return new CompatibilityResult(CompatibilityProblem.NeedsOtherBasisChannel, string.Join(" or ", channels));
         if (target.Basis is { } basisDate && basis is not null)
         {
@@ -109,6 +109,13 @@ public static class PackageCompatibility
         if (name.StartsWith("experimental", StringComparison.OrdinalIgnoreCase)) return ExperimentalChannel;
         return null;
     }
+
+    public static readonly DateOnly ExperimentalMergedIntoDeveloper = new(2026, 10, 16);
+
+    public static bool ExperimentalOnDeveloper(IReadOnlyCollection<string> channels, string branch, DateOnly? basisDate) =>
+        ChannelOf(branch) == DeveloperChannel
+        && (basisDate is null || basisDate >= ExperimentalMergedIntoDeveloper)
+        && channels.Any(c => !string.IsNullOrWhiteSpace(c) && string.Equals(c.Trim(), ExperimentalChannel, StringComparison.OrdinalIgnoreCase));
 
     public static bool MatchesChannels(IReadOnlyCollection<string>? channels, string? branch)
     {

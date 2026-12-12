@@ -226,7 +226,32 @@ internal sealed partial class ConsoleApplication
         var requested = distinct.ToDictionary(e => e.Name, StringComparer.OrdinalIgnoreCase);
         var ordered = InstallOrder.DependenciesFirst(distinct, e => e.Name,
             name => InstallOrder.DependencyIds(requested.GetValueOrDefault(name) ?? latest.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))));
-        foreach (var entry in ordered)
+        var sequential = ordered.ToList();
+        if (version is null && _git.IsAvailable)
+        {
+            await ReloadManifestAsync(install);
+            var fresh = ordered.Where(e => !HasDependency(install, e.Name) && !IsPresentInSource(install, shipped, e.Name) && !shipped.IsIncluded(e.Name)
+                && shipped.Local(e.Name) is null && WorkingCloneMount(install, e.Name) is null).ToList();
+            if (fresh.Count > 0)
+            {
+                var list = new PackageList { Id = "install-package", Name = install.DisplayName, Packages = fresh.Select(e => new PackageListEntry { Id = e.Name }).ToList() };
+                var (_, _, refused, addedDirect) = await InstallBatchAsync(install, catalog, shipped, list, assumeYes);
+                failed += refused;
+                if (!noDeps)
+                {
+                    foreach (var id in addedDirect)
+                    {
+                        await InstallMissingDependenciesAsync(install, catalog, id, assumeYes, shipped, 0);
+                    }
+                }
+                sequential = ordered.Except(fresh).ToList();
+            }
+        }
+        if (version is null && sequential.Count > 0)
+        {
+            await PrefetchAsync(catalog, sequential, shipped);
+        }
+        foreach (var entry in sequential)
         {
             try
             {
@@ -247,6 +272,55 @@ internal sealed partial class ConsoleApplication
             }
         }
         if (failed > 0) _exitCode = 1;
+    }
+
+    private async Task PrefetchAsync(Catalog catalog, IReadOnlyList<CatalogPackageVersion> entries, ShippedPackages shipped)
+    {
+        var wanted = new Dictionary<string, CatalogPackageVersion>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            wanted[entry.Name] = entry;
+            var requested = SemVer.TryParse(entry.Version, out _) ? new[] { (entry.Name, $"^{entry.Version}") } : Array.Empty<(string, string)>();
+            foreach (var (name, resolved) in new DependencyResolver(_catalogs).Resolve(catalog, requested).Resolved)
+            {
+                wanted.TryAdd(name, resolved);
+            }
+        }
+        var targets = wanted.Values.Where(e => !string.IsNullOrWhiteSpace(e.Url) && !shipped.IsIncluded(e.Name) && !shipped.Mounted.Contains(e.Name)).ToList();
+        if (targets.Count == 0)
+        {
+            return;
+        }
+        var spin = !Out.IsBusy;
+        if (spin)
+        {
+            Out.Busy($"Downloading {Plural(targets.Count, "package", "packages")}" + Out.Ellipsis);
+        }
+        try
+        {
+            await Parallel.ForEachAsync(targets, new ParallelOptions { MaxDegreeOfParallelism = PackageBatchInstaller.DefaultConcurrency }, async (entry, ct) =>
+            {
+                try
+                {
+                    var url = await LatestReleaseUrlAsync(entry.Url!) ?? entry.Url!;
+                    if (UpmGitUrl.Parse(url) is { } at)
+                    {
+                        await _git.WarmCacheAsync(at.CloneUrl, at.Ref, null, ct);
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    DiagnosticLog.Write($"Downloading {entry.Name} ahead of installing it", ex);
+                }
+            });
+        }
+        finally
+        {
+            if (spin)
+            {
+                Out.StopStatus();
+            }
+        }
     }
 
     private async Task<bool> InstallCatalogPackageAsync(BasisInstall install, Catalog catalog, CatalogPackageVersion entry, string? version, bool assumeYes, ShippedPackages shipped, HashSet<string>? installing = null)
@@ -687,6 +761,13 @@ internal sealed partial class ConsoleApplication
         var install = await LoadInstallAsync();
         var catalog = await LoadCatalogAsync();
         var shipped = await LoadShippedPackagesAsync(install);
+        var (added, present, refused, _) = await InstallBatchAsync(install, catalog, shipped, list, assumeYes);
+        Out.Success($"Added {Plural(added, "package")} from {list.Name} to {install.DisplayName}" + (present > 0 ? $"; {present} {(present == 1 ? "was" : "were")} already there" : "") + (refused > 0 ? $"; {refused} skipped" : "") + ".");
+        if (added > 0) Out.Hint("Unity downloads them the next time it opens or refreshes the project.");
+    }
+
+    private async Task<(int Added, int Present, int Refused, List<string> AddedDirect)> InstallBatchAsync(BasisInstall install, Catalog catalog, ShippedPackages shipped, PackageList list, bool assumeYes)
+    {
         var advisories = await LoadAdvisoriesAsync();
         await ReloadManifestAsync(install);
         PackageAdvisory? Advised(string id, string? url) => AdvisoryService.Match(advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true } advisory ? advisory : null;
@@ -797,8 +878,7 @@ internal sealed partial class ConsoleApplication
             }
         }
         PackageBatchInstaller.MarkPresentDependencies(install, plan, results);
-        Out.Success($"Added {Plural(added, "package")} from {list.Name} to {install.DisplayName}" + (present > 0 ? $"; {present} {(present == 1 ? "was" : "were")} already there" : "") + (refused > 0 ? $"; {refused} skipped" : "") + ".");
-        if (added > 0) Out.Hint("Unity downloads them the next time it opens or refreshes the project.");
+        return (added, present, refused, results.Where(r => r.Outcome == BatchOutcome.Added && r.Package.Direct).Select(r => r.Package.Id).ToList());
     }
 
     // The one-at-a-time install, for a package the batch hands back: no git, a release zip, a tree that isn't the package, or a failed clone.
@@ -956,7 +1036,9 @@ internal sealed partial class ConsoleApplication
         }
     }
 
-    private async Task<string?> LatestReleaseUrlAsync(string gitUrl)
+    private Task<string?> LatestReleaseUrlAsync(string gitUrl) => _latestReleaseUrls.GetOrAdd(gitUrl, ResolveLatestReleaseUrlAsync);
+
+    private async Task<string?> ResolveLatestReleaseUrlAsync(string gitUrl)
     {
         var location = UpmGitUrl.Parse(gitUrl);
         if (location is null || location.Ref is not null) return null;
@@ -972,7 +1054,9 @@ internal sealed partial class ConsoleApplication
         }
     }
 
-    private async Task<string?> TryGitHubTokenAsync()
+    private Task<string?> TryGitHubTokenAsync() => _gitHubToken ??= ReadGitHubTokenAsync();
+
+    private async Task<string?> ReadGitHubTokenAsync()
     {
         foreach (var name in new[] { "GH_TOKEN", "GITHUB_TOKEN" })
             if (Environment.GetEnvironmentVariable(name) is { Length: > 0 } value && value.Trim().Length > 0) return value.Trim();
@@ -986,6 +1070,9 @@ internal sealed partial class ConsoleApplication
 
     // Same rules as the app's Packages tab: built-in packages are hidden from the default list and
     // shown with --built-in; mounting one does not change where it came from.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Task<string?>> _latestReleaseUrls = new(StringComparer.Ordinal);
+    private Task<string?>? _gitHubToken;
+
     private async Task<ShippedPackages> LoadShippedPackagesAsync(BasisInstall install)
     {
         var mounted = _mounts.ListMounts(install.UnityProjectPath).Where(m => MountService.IsWorkingClone(m.FolderPath))

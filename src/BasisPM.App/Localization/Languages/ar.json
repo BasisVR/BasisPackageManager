@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "المالك، ويُقرأ من الجزء الثاني من معرّف الحزمة (فالمعرّف com.example.tool يُظهر Example)."
+      "value": "مؤلف الحزمة من إدخالها في السجل. الحزم التي ليس لها مؤلف تعرض الجزء الثاني من معرّف الحزمة (com.example.tool تعرض Example)."
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "الفحوصات"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "ملاحظات ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "ملاحظات من آخر فحص، للعلم فقط."
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "تحذيرات ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "تحذيرات من آخر فحص. لا تمنع الحزمة من العمل، لكنها تستحق النظر."
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "جارٍ إضافة قائمة الحزم {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "تمت إزالة {1} من الملفات التي لم يعد Basis يتضمنها من {0}. تم الاحتفاظ بها في {2}."
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "تمت إزالة ملف واحد لم يعد Basis يتضمنه من {0}. تم الاحتفاظ به في {1}."
     }
   ]
 }

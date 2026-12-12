@@ -17,6 +17,7 @@ public sealed class ProjectCheckRequest
     public IReadOnlySet<string>? Installable { get; init; }
     public bool UpgradeApis { get; init; }
     public bool Save { get; init; } = true;
+    public bool CleanLeftovers { get; init; } = true;
 }
 
 public sealed class ProjectCheckService
@@ -64,6 +65,13 @@ public sealed class ProjectCheckService
         var basis = await ResolveBasisAsync(request.RepoRoot ?? project, ct).ConfigureAwait(false);
         if (basis is not null) basis.Unity = unity;
 
+        var leftovers = BasisLeftoverCleanup.None;
+        if (request.CleanLeftovers && _git is not null)
+        {
+            progress?.Invoke("Looking for files Basis no longer ships…");
+            leftovers = await new BasisLeftoverService(_git).TryCleanAsync(request.RepoRoot ?? project, progress, ct).ConfigureAwait(false);
+        }
+
         progress?.Invoke("Looking for conflicts between packages…");
         var editor = UnityCompileCheckService.EditorExecutable(UnityCompileCheckService.FindEditor(request.Editors, unity)?.Path);
         var inventory = await _analyzer.ScanProjectAsync(project, EditorFolder(editor), ct).ConfigureAwait(false);
@@ -110,6 +118,7 @@ public sealed class ProjectCheckService
             Uncompiled = PackageCheckVerdicts.Uncompiled(inventory, compile),
             Upgrades = upgrades,
             Tool = BasisDevStore.ToolName,
+            Leftovers = leftovers,
         };
         report.Introduced = Introduced(report, baseline);
         report.Attributed = PackageCheckVerdicts.Attribute(report, inventory);

@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "擁有者，取自套件 id 的第二段（com.example.tool 會顯示 Example）。"
+      "value": "套件作者，來自其登錄項目。沒有作者的套件會顯示套件 ID 的第二部分（com.example.tool 顯示 Example）。"
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "檢查"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "說明 ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "上次檢查的說明，僅供參考。"
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "警告 ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "上次檢查的警告。它們不會影響套件運作，但值得一看。"
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "正在加入套件清單 {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "已從 {0} 移除 {1} 個 Basis 不再提供的檔案，已保存在 {2}。"
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "已從 {0} 移除 1 個 Basis 不再提供的檔案，已保存在 {1}。"
     }
   ]
 }

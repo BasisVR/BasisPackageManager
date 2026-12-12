@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "The owner, read from the second part of the package id (com.example.tool shows Example)."
+      "value": "The package author, from its registry entry. Packages without one show the second part of the package id (com.example.tool shows Example)."
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "Checks"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "Notes ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "Notes from the last check, for information only."
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "Warnings ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "Warnings from the last check. They don't stop the package from working, but are worth a look."
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "Adding package list {0}…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "Removed {1} files from {0} that Basis no longer ships. They're kept in {2}."
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "Removed 1 file from {0} that Basis no longer ships. It's kept in {1}."
     }
   ]
 }

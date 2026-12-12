@@ -240,6 +240,7 @@ internal sealed partial class ConsoleApplication
         try
         {
             CheckOptions(command, values);
+            _latestReleaseUrls.Clear();
             await command.Run(values);
             return _exitCode;
         }

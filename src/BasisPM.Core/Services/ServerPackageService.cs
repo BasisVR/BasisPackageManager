@@ -484,8 +484,7 @@ public sealed class ServerPackageService
         var manifest = LoadManifest(repoRoot);
         var locks = LoadLock(repoRoot);
         var links = LoadLinks(repoRoot);
-        var restored = 0;
-        var failures = new List<string>();
+        var missing = new List<(string Id, string CloneUrl, string Folder, string? Checkout)>();
         foreach (var (id, source) in manifest.Dependencies.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             if (links.ContainsKey(id)) continue;
@@ -495,15 +494,31 @@ public sealed class ServerPackageService
             if (Directory.Exists(clone)) continue;
             if (!_git.IsAvailable) return ServerPackageResult.Fail("Git was not found. Install Git and make sure it is on your PATH.");
             var checkout = locks.TryGetValue(id, out var locked) && locked.Commit is not null && string.Equals(locked.Url, parsed.CloneUrl, StringComparison.Ordinal) ? locked.Commit : parsed.Ref;
-            onProgress?.Invoke($"Restoring {id}…");
-            var cloned = await _git.CloneAtAsync(parsed.CloneUrl, clone, checkout, onProgress, ct).ConfigureAwait(false);
-            if (cloned.Ok) restored++;
-            else
+            missing.Add((id, parsed.CloneUrl, clone, checkout));
+        }
+        using var slots = new SemaphoreSlim(PackageBatchInstaller.DefaultConcurrency);
+        async Task<string?> RestoreOneAsync((string Id, string CloneUrl, string Folder, string? Checkout) item)
+        {
+            await slots.WaitAsync(ct).ConfigureAwait(false);
+            try
             {
-                await DeleteFolderQuietlyAsync(clone).ConfigureAwait(false);
-                failures.Add($"{id}: {cloned.Output}");
+                onProgress?.Invoke($"Restoring {item.Id}…");
+                var cloned = await _git.CloneAtAsync(item.CloneUrl, item.Folder, item.Checkout, onProgress, ct).ConfigureAwait(false);
+                if (cloned.Ok)
+                {
+                    return null;
+                }
+                await DeleteFolderQuietlyAsync(item.Folder).ConfigureAwait(false);
+                return $"{item.Id}: {cloned.Output}";
+            }
+            finally
+            {
+                slots.Release();
             }
         }
+        var outcomes = await Task.WhenAll(missing.Select(RestoreOneAsync)).ConfigureAwait(false);
+        var restored = outcomes.Count(o => o is null);
+        var failures = outcomes.OfType<string>().ToList();
         await WriteLockAsync(repoRoot, ct).ConfigureAwait(false);
         if (failures.Count > 0) return ServerPackageResult.Fail("Some server packages could not be restored:\n" + string.Join("\n", failures));
         return ServerPackageResult.Success("", restored == 0 ? "Server packages are up to date." : $"Restored {restored} server package(s).");

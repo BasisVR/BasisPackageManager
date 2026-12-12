@@ -113,14 +113,16 @@ internal sealed partial class ConsoleApplication
         {
             Name = "clean", Group = ProjectsGroup,
             Summary = "Free disk space used by Library, Temp, logs or clones",
-            Usage = new[] { "clean library|temp|logs|clones|cache [--yes]" },
+            Usage = new[] { "clean library|temp|logs|clones|cache [--yes]", "clean leftovers [--dry-run] [--yes]" },
             Details = "library deletes Unity's Library folder; Unity rebuilds it the next time it opens the project, which can take a long time. temp deletes Unity's Temp folder. "
                 + "Both refuse while Unity has the project open. logs deletes the project's log files, leaving any that are in use. clones removes .basisdev clones Unity "
                 + "doesn't load, as long as they have no uncommitted or unpushed work and aren't listed in bpm-manifest.json. cache empties the shared download "
-                + "cache that makes new clones faster; it isn't tied to a project.",
-            Verbs = new() { ["library"] = Array.Empty<ArgKind>(), ["temp"] = Array.Empty<ArgKind>(), ["logs"] = Array.Empty<ArgKind>(), ["clones"] = Array.Empty<ArgKind>(), ["cache"] = Array.Empty<ArgKind>() },
-            Options = new[] { Yes },
-            Examples = new[] { new CliExample("clean library --yes", "Delete Library so Unity rebuilds it"), new CliExample("clean clones", "Remove clones Unity doesn't use") },
+                + "cache that makes new clones faster; it isn't tied to a project. leftovers moves untracked files that Basis used to ship and no longer does, "
+                + "such as code that moved into its own package, into .basisdev/leftovers; only files identical to a version in the project's git history move. "
+                + "Basis updates and package checks do this on their own.",
+            Verbs = new() { ["library"] = Array.Empty<ArgKind>(), ["temp"] = Array.Empty<ArgKind>(), ["logs"] = Array.Empty<ArgKind>(), ["clones"] = Array.Empty<ArgKind>(), ["cache"] = Array.Empty<ArgKind>(), ["leftovers"] = Array.Empty<ArgKind>() },
+            Options = new[] { new CliOption("--dry-run", "With leftovers: list the files without moving them"), Yes },
+            Examples = new[] { new CliExample("clean library --yes", "Delete Library so Unity rebuilds it"), new CliExample("clean clones", "Remove clones Unity doesn't use"), new CliExample("clean leftovers --dry-run", "List files Basis no longer ships") },
             SeeAlso = new[] { "storage" }, Run = CleanAsync,
         },
         new()

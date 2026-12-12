@@ -59,8 +59,13 @@ internal sealed partial class ConsoleApplication
         IReadOnlyList<PackageIssue> issues = Array.Empty<PackageIssue>();
         var analyzer = new PackageAnalyzer();
         var id = UnityPackageMap.ReadName(folder) ?? Path.GetFileName(folder);
+        var leftovers = BasisLeftoverCleanup.None;
         await RunOperationAsync(async ct =>
         {
+            if (install is { HasUnityProject: true, IsGitRepo: true })
+            {
+                leftovers = await new BasisLeftoverService(_git).TryCleanAsync(install.RepoRoot, null, ct);
+            }
             issues = install is { HasUnityProject: true }
                 ? await analyzer.CheckPackageAsync(install.UnityProjectPath, folder, id, null, ct)
                 : analyzer.Analyze(new ProjectInventory { UnityProjectPath = folder }.With(analyzer.InspectPackage(new ProjectPackageRef(id, folder, PackageOrigin.Local), ct)), new PackageAnalyzerOptions { Focus = new[] { id } });
@@ -72,6 +77,7 @@ internal sealed partial class ConsoleApplication
             return;
         }
         Out.Say(new Span(id, Tone.Bold), new Span(install is { HasUnityProject: true } ? $"  checked against {install.DisplayName}" : "  checked on its own", Tone.Dim));
+        WriteLeftovers(leftovers);
         if (issues.Count == 0) Out.Success("No problems found.");
         else WriteIssues(issues, folder);
         WriteIssueTotals(issues);
@@ -203,6 +209,7 @@ internal sealed partial class ConsoleApplication
     {
         var basis = report.Basis is { } b ? $"Basis {BasisChannels.Describe(b.Branch)}" + (b.Commit is null ? "" : " " + Short(b.Commit)) + (b.Date is { } date ? $" ({date:yyyy-MM-dd})" : "") : "Basis version unknown";
         Out.Say(new Span(install.DisplayName, Tone.Bold), new Span($"  {basis}, Unity {report.UnityVersion}", Tone.Dim));
+        WriteLeftovers(report.Leftovers);
         if (report.Compile is { } compile) WriteCompileLine(install, compile);
         else Out.Note("Not compiled (--no-compile).");
         foreach (var group in (report.Upgrades ?? new List<AppliedApiUpgrade>()).GroupBy(u => u.Package, StringComparer.OrdinalIgnoreCase))

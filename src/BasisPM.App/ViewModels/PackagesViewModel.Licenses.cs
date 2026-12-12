@@ -23,7 +23,14 @@ public sealed partial class PackagesViewModel
         }, async () =>
         {
             if (ReferenceEquals(install, _install)) await ReloadInstalledAsync();
-        }, RegistryPackageListsAsync);
+        }, RegistryPackageListsAsync)
+        {
+            PackagesChanged = () =>
+            {
+                VerifyAfterBasisChange(install.RepoRoot);
+                return Task.CompletedTask;
+            },
+        };
         _ = LoadThenStartAsync();
         await Dialogs.ShowProjectFilesAsync(model);
 

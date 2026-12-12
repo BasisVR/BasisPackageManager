@@ -243,6 +243,8 @@ public sealed record BasisUpdateResult(
     public static BasisUpdateResult NeedsResolving(BasisUpdatePhase phase, IReadOnlyList<BasisConflict> conflicts) =>
         new(BasisUpdateResultKind.Conflicts, Phase: phase, Conflicts: conflicts);
     public static BasisUpdateResult Aborted(string? head) => new(BasisUpdateResultKind.Aborted, NewHead: head);
+
+    public BasisLeftoverCleanup Leftovers { get; init; } = BasisLeftoverCleanup.None;
 }
 
 public sealed record BasisStepResult(bool Ok, BasisUpdateFailure Failure = BasisUpdateFailure.None, string? Detail = null)
@@ -257,4 +259,18 @@ public sealed record BasisStepResult(bool Ok, BasisUpdateFailure Failure = Basis
     public IReadOnlyList<string> Unhidden { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> LeftOut { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> LargeFiles { get; init; } = Array.Empty<string>();
+}
+
+public sealed record BasisLeftovers(string RepoRoot, IReadOnlyList<string> Files, IReadOnlyList<string> Folders)
+{
+    public static BasisLeftovers None(string repoRoot) => new(repoRoot, Array.Empty<string>(), Array.Empty<string>());
+
+    public bool IsEmpty => Files.Count == 0;
+}
+
+public sealed record BasisLeftoverCleanup(IReadOnlyList<string> Moved, string? BackupFolder, IReadOnlyList<string> Failed)
+{
+    public static BasisLeftoverCleanup None { get; } = new(Array.Empty<string>(), null, Array.Empty<string>());
+
+    public int Count => Moved.Count;
 }

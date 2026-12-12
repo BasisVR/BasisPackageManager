@@ -43,6 +43,11 @@ public sealed partial class PackagesViewModel
         {
             var (editors, installable) = await Dispatcher.UIThread.InvokeAsync(() => (_shell.UnityVM.InstalledEditors.ToList(), _catalogService.AllLatest(_catalog).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)));
             var editor = UnityCompileCheckService.FindEditor(editors, target.UnityVersion);
+            var leftovers = await Task.Run(() => new BasisLeftoverService(_gitService).TryCleanAsync(target.RepoRoot));
+            if (BasisUpdateText.DescribeLeftovers(target.DisplayName, leftovers) is { } moved)
+            {
+                Dispatcher.UIThread.Post(() => SetStatus(moved, StatusKind.Success, target.DisplayName));
+            }
             return await Task.Run(async () =>
             {
                 var analyzer = new PackageAnalyzer();
@@ -58,11 +63,23 @@ public sealed partial class PackagesViewModel
         }
     }
 
-    private void NoteInstalled(BasisInstall target, CatalogPackageVersion entry)
+    private void NoteInstalled(BasisInstall target, CatalogPackageVersion entry) => NoteInstalled(target, entry.Name);
+
+    private void NoteInstalled(BasisInstall target, string id)
     {
-        if (!target.HasUnityProject || !target.Manifest.Dependencies.ContainsKey(entry.Name)) return;
-        if (!_installedThisRun.TryGetValue(target.RepoRoot, out var run)) _installedThisRun[target.RepoRoot] = run = (target, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
-        run.Ids.Add(entry.Name);
+        if (!target.HasUnityProject)
+        {
+            return;
+        }
+        if (!target.Manifest.Dependencies.ContainsKey(id) && !IsPackagePresentInSource(target, id) && !IsCheckoutPackage(target, id))
+        {
+            return;
+        }
+        if (!_installedThisRun.TryGetValue(target.RepoRoot, out var run))
+        {
+            _installedThisRun[target.RepoRoot] = run = (target, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+        run.Ids.Add(id);
     }
 
     private void OfferDependencies(BasisInstall target, string packageId)
@@ -96,17 +113,27 @@ public sealed partial class PackagesViewModel
         catch (Exception ex) { DiagnosticLog.Write("Checking freshly installed packages", ex); }
     }
 
-    public async void VerifyAfterBasisChange(string repoRoot)
+    public void VerifyAfterBasisChange(string repoRoot) => VerifyAfterBasisChanges(new[] { repoRoot });
+
+    public async void VerifyAfterBasisChanges(IReadOnlyList<string> repoRoots)
     {
         if (!ValidateAfterInstall)
         {
             return;
         }
-        try
+        foreach (var repoRoot in repoRoots)
         {
-            if (InstallOptions.FirstOrDefault(i => Platform.PathsEqual(i.RepoRoot, repoRoot)) is { HasUnityProject: true } target) await VerifyAsync(target, null, "basis-update", HeadlessValidation);
+            try
+            {
+                var target = InstallOptions.FirstOrDefault(i => Platform.PathsEqual(i.RepoRoot, repoRoot))
+                    ?? await new BasisInstallService(_projectService, _gitService).LoadAsync(repoRoot);
+                if (target is { HasUnityProject: true })
+                {
+                    await VerifyAsync(target, null, "basis-update", HeadlessValidation);
+                }
+            }
+            catch (Exception ex) { DiagnosticLog.Write($"Checking packages after a Basis update of {repoRoot}", ex); }
         }
-        catch (Exception ex) { DiagnosticLog.Write($"Checking packages after a Basis update of {repoRoot}", ex); }
     }
 
     public async Task VerifyAsync(BasisInstall target, IReadOnlyCollection<string>? ids, string reason, bool compile = true)
@@ -139,6 +166,10 @@ public sealed partial class PackagesViewModel
             }
             var report = open ? await Run() : await _shell.Work.RunAsync(target.RepoRoot, L.Tr("packages.verify.activityAll", target.DisplayName), Run,
                 running => _shell.ReportActivity(activity, L.Tr("shell.work.waiting", running)));
+            if (BasisUpdateText.DescribeLeftovers(target.DisplayName, report.Leftovers) is { } moved)
+            {
+                SetStatus(moved, StatusKind.Success, target.DisplayName);
+            }
             ReportVerification(target, report, ids, reason, compile, key);
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -302,7 +333,7 @@ public sealed partial class PackageRow
         _checkLogPath = check is { FromProject: true } ? logPath : null;
         _checkApplies = check is not null && (check.FromProject ? inProject : true);
         foreach (var name in new[] { nameof(HasCheck), nameof(CheckLabel), nameof(CheckTip), nameof(CheckWorks), nameof(CheckWarns), nameof(CheckBreaks), nameof(CheckUnknown),
-            nameof(CheckIssues), nameof(CheckIssueItems), nameof(HasCheckIssues), nameof(HasMoreCheckIssues), nameof(MoreCheckIssuesText), nameof(CheckLogPath), nameof(HasCheckLog), nameof(CheckDetail) })
+            nameof(CheckIssues), nameof(CheckIssueItems), nameof(HasCheckIssues), nameof(CheckErrorItems), nameof(HasCheckErrors), nameof(CheckWarningItems), nameof(HasCheckWarnings), nameof(CheckWarningsHeader), nameof(CheckNoteItems), nameof(HasCheckNotes), nameof(CheckNotesHeader), nameof(HasMoreCheckIssues), nameof(MoreCheckIssuesText), nameof(CheckLogPath), nameof(HasCheckLog), nameof(CheckDetail) })
             OnPropertyChanged(name);
     }
 
@@ -314,6 +345,14 @@ public sealed partial class PackageRow
     public const int MaxShownIssues = 40;
     public IReadOnlyList<PackageIssue> CheckIssues => _checkIssues;
     public IReadOnlyList<PackageCheckIssueItem> CheckIssueItems => _checkIssueItems;
+    public IReadOnlyList<PackageCheckIssueItem> CheckErrorItems => _checkIssueItems.Where(i => i.IsError).ToList();
+    public bool HasCheckErrors => _checkIssueItems.Any(i => i.IsError);
+    public IReadOnlyList<PackageCheckIssueItem> CheckWarningItems => _checkIssueItems.Where(i => i.IsWarning).ToList();
+    public bool HasCheckWarnings => _checkIssueItems.Any(i => i.IsWarning);
+    public string CheckWarningsHeader => L.Tr("packages.check.warningsHeader", _checkIssues.Count(i => i.Severity == IssueSeverity.Warning));
+    public IReadOnlyList<PackageCheckIssueItem> CheckNoteItems => _checkIssueItems.Where(i => !i.IsError && !i.IsWarning).ToList();
+    public bool HasCheckNotes => _checkIssueItems.Any(i => !i.IsError && !i.IsWarning);
+    public string CheckNotesHeader => L.Tr("packages.check.notes", _checkIssues.Count(i => i.Severity == IssueSeverity.Info));
     public bool HasMoreCheckIssues => _checkIssues.Count > MaxShownIssues;
     public string MoreCheckIssuesText => L.Tr("packages.check.moreIssues", _checkIssues.Count - MaxShownIssues);
     public bool HasCheckIssues => _checkIssues.Count > 0;

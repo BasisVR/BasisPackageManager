@@ -87,13 +87,22 @@ public sealed class PackageCompatibilityTests
     {
         var experimental = new BasisCompatibility { Channels = new() { "experimental" } };
 
-        Assert.Equal(CompatibilityProblem.NeedsOtherBasisChannel, PackageCompatibility.Check(null, null, experimental, ProjectTarget.From(null, null, "developer")).Problem);
+        Assert.Equal(CompatibilityProblem.NeedsOtherBasisChannel, PackageCompatibility.Check(null, null, experimental, ProjectTarget.From(null, new DateOnly(2026, 10, 11), "developer")).Problem);
         Assert.True(PackageCompatibility.Check(null, null, experimental, ProjectTarget.From(null, null, "experimental-branch-major-changes")).Ok);
         Assert.True(PackageCompatibility.MatchesChannels(new[] { "lts" }, "long-term-support-20260916"));
         Assert.True(PackageCompatibility.MatchesChannels(new[] { "long-term-support" }, "long-term-support-20260623"));
         Assert.True(PackageCompatibility.MatchesChannels(new[] { "my-studio-branch" }, "my-studio-branch"));
         Assert.False(PackageCompatibility.MatchesChannels(new[] { "developer" }, "my-studio-branch"));
         Assert.True(PackageCompatibility.MatchesChannels(new[] { "developer" }, null));
+        Assert.False(PackageCompatibility.MatchesChannels(new[] { "experimental" }, "developer"));
+        Assert.True(PackageCompatibility.ExperimentalOnDeveloper(new[] { "experimental" }, "developer", new DateOnly(2026, 12, 10)));
+        Assert.True(PackageCompatibility.ExperimentalOnDeveloper(new[] { "experimental" }, "developer", null));
+        Assert.False(PackageCompatibility.ExperimentalOnDeveloper(new[] { "experimental" }, "developer", new DateOnly(2026, 10, 11)));
+        Assert.False(PackageCompatibility.ExperimentalOnDeveloper(new[] { "experimental" }, "long-term-support-20260916", null));
+        Assert.False(PackageCompatibility.ExperimentalOnDeveloper(new[] { "lts" }, "developer", null));
+        var lan = new BasisCompatibility { From = "2026-10-14", Channels = new List<string> { "experimental" } };
+        Assert.True(PackageCompatibility.Check("6000.7", null, lan, ProjectTarget.From("6000.7.0b4", new DateOnly(2026, 12, 10), "developer")).Problem == CompatibilityProblem.None);
+        Assert.False(PackageCompatibility.Check("6000.7", null, lan, ProjectTarget.From("6000.7.0b4", new DateOnly(2026, 12, 10), "long-term-support-20260916")).Problem == CompatibilityProblem.None);
     }
 
     [Fact]

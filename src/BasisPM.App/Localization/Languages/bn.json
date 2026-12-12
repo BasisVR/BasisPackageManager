@@ -6620,7 +6620,7 @@
     },
     {
       "key": "packages.tooltip.owner",
-      "value": "এটি মালিক, যা প্যাকেজ আইডির দ্বিতীয় অংশ থেকে নেওয়া হয় (com.example.tool দেখায় Example)।"
+      "value": "রেজিস্ট্রি এন্ট্রি থেকে প্যাকেজের লেখক। লেখক না থাকলে প্যাকেজ আইডির দ্বিতীয় অংশ দেখায় (com.example.tool দেখায় Example)।"
     },
     {
       "key": "packages.tooltip.unofficial",
@@ -7457,6 +7457,22 @@
     {
       "key": "packages.detail.checks",
       "value": "যাচাই"
+    },
+    {
+      "key": "packages.check.notes",
+      "value": "নোট ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkNotes",
+      "value": "শেষ পরীক্ষার নোট, শুধু তথ্যের জন্য।"
+    },
+    {
+      "key": "packages.check.warningsHeader",
+      "value": "সতর্কতা ({0})"
+    },
+    {
+      "key": "packages.tooltip.checkWarnings",
+      "value": "শেষ পরীক্ষার সতর্কতা। এগুলো প্যাকেজের কাজ আটকায় না, তবে দেখে নেওয়া ভালো।"
     },
     {
       "key": "packages.button.verifyAll",
@@ -8913,6 +8929,14 @@
     {
       "key": "installs.status.addingPackageList",
       "value": "প্যাকেজ তালিকা {0} যোগ করা হচ্ছে…"
+    },
+    {
+      "key": "basis.leftovers.moved",
+      "value": "{0} থেকে {1}টি ফাইল সরানো হয়েছে যা Basis আর দেয় না। সেগুলো {2}-এ রাখা আছে।"
+    },
+    {
+      "key": "basis.leftovers.movedOne",
+      "value": "{0} থেকে 1টি ফাইল সরানো হয়েছে যা Basis আর দেয় না। সেটি {1}-এ রাখা আছে।"
     }
   ]
 }

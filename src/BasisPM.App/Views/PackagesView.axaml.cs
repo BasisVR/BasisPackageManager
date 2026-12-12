@@ -8,7 +8,17 @@ namespace BasisPM.App.Views;
 
 public partial class PackagesView : UserControl
 {
+    private const double NarrowWidth = 960;
+    private const double CompactWidth = 900;
+
     public PackagesView() => InitializeComponent();
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        Classes.Set("narrow", e.NewSize.Width < NarrowWidth);
+        Classes.Set("compact", e.NewSize.Width < CompactWidth);
+    }
 
     // Clicking a package row opens its detail panel — but a tap that landed on one of the row's
     // buttons (Install / Uninstall) should run that button, not open the panel.

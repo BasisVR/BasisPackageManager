@@ -312,11 +312,26 @@ public sealed partial class BpmService
             if (!File.Exists(Path.Combine(projectPath, file.Value, "package.json"))) issues.Add(new(BpmIssueLevel.Error, id, $"{id} should be in {file.Value}, which has no package.json."));
         }
         var overridden = BpmStore.LocalProject(BpmStore.ReadLocal(BasisDevRoot(projectPath)), BasisDevRoot(projectPath), projectPath).Overrides ?? new Dictionary<string, string>();
-        foreach (var (id, package) in locked.Packages.OrderBy(p => p.Key, StringComparer.Ordinal))
+        var clones = locked.Packages.OrderBy(p => p.Key, StringComparer.Ordinal)
+            .Where(p => !overridden.ContainsKey(p.Key))
+            .Select(p => (Id: p.Key, Git: BpmVersion.Parse(p.Value.Version)))
+            .Where(p => p.Git is { Kind: BpmVersionKind.Git })
+            .ToList();
+        using var slots = new SemaphoreSlim(PackageBatchInstaller.DefaultConcurrency);
+        async Task<(BpmIssue? Problem, string? Done)> CloneOneAsync((string Id, BpmVersion? Git) item)
         {
-            ct.ThrowIfCancellationRequested();
-            if (overridden.ContainsKey(id) || BpmVersion.Parse(package.Version) is not { Kind: BpmVersionKind.Git } git) continue;
-            var cloned = await RestoreCloneAsync(projectPath, id, git, progress, ct).ConfigureAwait(false);
+            await slots.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                return await RestoreCloneAsync(projectPath, item.Id, item.Git!, progress, ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                slots.Release();
+            }
+        }
+        foreach (var cloned in await Task.WhenAll(clones.Select(CloneOneAsync)).ConfigureAwait(false))
+        {
             if (cloned.Problem is not null) issues.Add(cloned.Problem);
             if (cloned.Done is not null) done.Add(cloned.Done);
         }
@@ -340,8 +355,11 @@ public sealed partial class BpmService
         }
         progress?.Invoke($"Cloning {id}…");
         Directory.CreateDirectory(BasisDevRoot(projectPath));
-        var clone = await _git.CloneAsync(git.Url, folder, null, progress, ct).ConfigureAwait(false);
-        if (clone.Ok && git.Ref is { } wanted)
+        var atCommit = git.Ref is { } locked && System.Text.RegularExpressions.Regex.IsMatch(locked, "^[0-9a-fA-F]{40,64}$");
+        var clone = atCommit
+            ? await _git.CloneAtAsync(git.Url, folder, git.Ref, progress, ct).ConfigureAwait(false)
+            : await _git.CloneAsync(git.Url, folder, null, progress, ct).ConfigureAwait(false);
+        if (clone.Ok && !atCommit && git.Ref is { } wanted)
         {
             var moved = await _git.CheckoutDetachedAsync(folder, wanted, ct).ConfigureAwait(false);
             if (!moved.Ok)
@@ -448,7 +466,7 @@ public sealed partial class BpmService
 
         var set = await _git.SetConeSparseCheckoutAsync(folder, sparse, ct).ConfigureAwait(false);
         if (!set.Ok) return new GitResult(false, set.Code, $"Couldn't choose the folders of {name}: {set.Output}");
-        var reset = await _git.HardResetAsync(folder, commit, progress, ct).ConfigureAwait(false);
+        var reset = await _git.HardResetAsync(folder, commit, progress, ct, entry.Url).ConfigureAwait(false);
         if (!reset.Ok) return new GitResult(false, reset.Code, $"Couldn't check out {name} at {Short(commit)}: {reset.Output}");
         return new GitResult(true, 0, created ? $"Checked out {name} at {Short(commit)} ({sparse.Count} folder(s))." : head == commit ? $"Updated which folders {name} holds." : $"Moved {name} from {Short(head)} to {Short(commit)}.");
     }
@@ -1501,10 +1519,17 @@ public sealed partial class BpmService
         var assemblyFiles = blobs is null ? new List<KeyValuePair<string, string>>() : blobs.Where(b => IsAssemblyFile(b.Key)).ToList();
         if (blobs is not null)
             await _git.PrefetchBlobsAsync(repo, blobs.Where(b => b.Key == "manifest.json" || b.Key.Count(c => c == '/') == 1 && b.Key.EndsWith("/package.json", StringComparison.Ordinal)).Concat(assemblyFiles).Select(b => b.Value.Split(' ')[^1]).ToList(), ct).ConfigureAwait(false);
+        var packageBlobs = (blobs ?? (IReadOnlyDictionary<string, string>)new Dictionary<string, string>()).Where(b => b.Key.Count(c => c == '/') == 1 && b.Key.EndsWith("/package.json", StringComparison.Ordinal))
+            .ToDictionary(b => b.Key, b => b.Value.Split(' ')[^1], StringComparer.Ordinal);
+        IReadOnlyDictionary<string, string> packageTexts = packageBlobs.Count > 0
+            ? await _git.ReadBlobsAsync(repo, packageBlobs.Values.Distinct(StringComparer.Ordinal).ToList(), ct).ConfigureAwait(false)
+            : new Dictionary<string, string>();
         foreach (var name in names)
         {
             var folder = Join(packagesFolder, name);
-            var text = await _git.ShowFileAsync(repo, commit, folder + "/package.json", ct).ConfigureAwait(false);
+            var text = packageBlobs.TryGetValue(name + "/package.json", out var blob) && packageTexts.TryGetValue(blob, out var read)
+                ? read
+                : await _git.ShowFileAsync(repo, commit, folder + "/package.json", ct).ConfigureAwait(false);
             if (text is not null && ParsePackage(text, null, folder) is { } info) index.TryAdd(info.Id, info);
         }
         AddTarballs(index, await _git.ShowFileAsync(repo, commit, Join(packagesFolder, "manifest.json"), ct).ConfigureAwait(false), packagesFolder, names.ToHashSet(StringComparer.Ordinal));
