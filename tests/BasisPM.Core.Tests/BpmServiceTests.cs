@@ -347,6 +347,49 @@ public sealed class BpmServiceTests
         Assert.DoesNotContain((await w.Bpm.RestoreAsync(w.Project)).Done, d => d.StartsWith("Cloned", StringComparison.Ordinal));
     }
 
+    [GitFact]
+    public async Task Switching_to_a_basis_branch_that_moved_a_package_to_its_own_repository_follows_basis_manifest()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
+        var moved = w.CreateDir("moved");
+        GitSandbox.Run(moved, "init", "-q", "-b", "main");
+        GitSandbox.Run(moved, "config", "core.autocrlf", "false");
+        var movedCommit = GitSandbox.Commit(moved, "c", ("package.json", """{ "name": "com.basis.c", "version": "2.0.0" }"""));
+        GitSandbox.Commit(w.Upstream, "move c out",
+            ("Basis/Packages/com.basis.c/package.json", null),
+            ("Basis/Packages/manifest.json", """{ "dependencies": { "com.unity.ugui": "2.0.0", "com.basis.c": "file:../.basisdev/com.basis.c" } }"""),
+            ("Basis/bpm-manifest.json", $$"""{ "format": 1, "packages": { "com.basis.c": { "version": "{{moved.Replace('\\', '/')}}#{{movedCommit}}" } } }"""));
+
+        var result = await w.Bpm.SwitchCheckoutAsync(w.Project, "Basis", "developer", null);
+
+        Assert.True(result.Ok, result.Summary);
+        var locked = BpmStore.ReadLock(w.Project).Packages["com.basis.c"];
+        Assert.Equal(BpmVersionKind.Git, BpmVersion.Parse(locked.Version).Kind);
+        Assert.Equal("checkout:Basis", locked.Requested);
+        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.basis.c", "package.json")));
+    }
+
+    [GitFact]
+    public async Task Switching_to_a_basis_branch_that_moved_a_package_into_a_preset_follows_the_preset()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
+        var moved = w.CreateDir("moved");
+        GitSandbox.Run(moved, "init", "-q", "-b", "main");
+        GitSandbox.Run(moved, "config", "core.autocrlf", "false");
+        GitSandbox.Commit(moved, "c", ("package.json", """{ "name": "com.basis.c", "version": "2.0.0" }"""));
+        GitSandbox.Commit(w.Upstream, "move c out",
+            ("Basis/Packages/com.basis.c/package.json", null),
+            ("Basis/bpm-presets/labs.json", $$"""{ "id": "labs", "name": "Labs", "packages": [ { "id": "com.basis.c", "version": "{{moved.Replace('\\', '/')}}" } ] }"""));
+
+        var result = await w.Bpm.SwitchCheckoutAsync(w.Project, "Basis", "developer", null);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Equal(BpmVersionKind.Git, BpmVersion.Parse(BpmStore.ReadLock(w.Project).Packages["com.basis.c"].Version).Kind);
+        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.basis.c", "package.json")));
+    }
+
     [Fact]
     public void Two_working_trees_of_one_repository_cannot_share_a_branch()
     {

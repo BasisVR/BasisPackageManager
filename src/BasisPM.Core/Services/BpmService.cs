@@ -120,7 +120,7 @@ public sealed partial class BpmService
         }
         foreach (var package in presetPackages.Values.OrderBy(p => p.Id, StringComparer.Ordinal)) queue.Enqueue((package.Id, package.Version, 0, null));
         var disabled = manifest.Packages.Where(p => !p.Value.IsEnabled).Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var embedded = IndexFromDisk(projectPath, "Packages").Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var embedded = IndexFromDisk(projectPath, "Packages", false).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         while (queue.Count > 0)
         {
@@ -1184,7 +1184,7 @@ public sealed partial class BpmService
     public static string? BasisCloneRoot(string projectPath)
     {
         var project = Path.GetFullPath(projectPath);
-        if (!IndexFromDisk(project, "Packages").Keys.Any(k => k.StartsWith("com.basis.", StringComparison.OrdinalIgnoreCase)))
+        if (!IndexFromDisk(project, "Packages", false).Keys.Any(k => k.StartsWith("com.basis.", StringComparison.OrdinalIgnoreCase)))
         {
             return null;
         }
@@ -1533,6 +1533,13 @@ public sealed partial class BpmService
             if (text is not null && ParsePackage(text, null, folder) is { } info) index.TryAdd(info.Id, info);
         }
         AddTarballs(index, await _git.ShowFileAsync(repo, commit, Join(packagesFolder, "manifest.json"), ct).ConfigureAwait(false), packagesFolder, names.ToHashSet(StringComparer.Ordinal));
+        var parent = ParentFolder(packagesFolder);
+        AddManifestSources(index, await _git.ShowFileAsync(repo, commit, Join(parent, BpmStore.ManifestFileName), ct).ConfigureAwait(false));
+        var presets = Join(parent, PresetsFolderName);
+        foreach (var preset in (await _git.ListTreeNamesAsync(repo, $"{commit}:{presets}", ct).ConfigureAwait(false) ?? Array.Empty<string>()).Where(n => n.EndsWith(".json", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
+        {
+            AddManifestSources(index, await _git.ShowFileAsync(repo, commit, presets + "/" + preset, ct).ConfigureAwait(false));
+        }
         if (assemblyFiles.Count > 0)
         {
             var texts = await _git.ReadBlobsAsync(repo, assemblyFiles.Select(b => b.Value.Split(' ')[^1]).ToList(), ct).ConfigureAwait(false);
@@ -1602,7 +1609,7 @@ public sealed partial class BpmService
         }
     }
 
-    private static IReadOnlyDictionary<string, BpmPackageInfo> IndexFromDisk(string checkoutFolder, string packagesFolder)
+    private static IReadOnlyDictionary<string, BpmPackageInfo> IndexFromDisk(string checkoutFolder, string packagesFolder, bool manifestSources = true)
     {
         var index = new Dictionary<string, BpmPackageInfo>(StringComparer.OrdinalIgnoreCase);
         var root = Path.Combine(checkoutFolder, packagesFolder.Replace('/', Path.DirectorySeparatorChar));
@@ -1628,6 +1635,16 @@ public sealed partial class BpmService
         }
         var manifest = Path.Combine(root, "manifest.json");
         AddTarballs(index, File.Exists(manifest) ? File.ReadAllText(manifest) : null, packagesFolder, Directory.EnumerateFiles(root, "*.tgz").Select(Path.GetFileName).OfType<string>().ToHashSet(StringComparer.Ordinal));
+        if (manifestSources)
+        {
+            var parent = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar))!;
+            var bpmManifest = Path.Combine(parent, BpmStore.ManifestFileName);
+            AddManifestSources(index, File.Exists(bpmManifest) ? File.ReadAllText(bpmManifest) : null);
+            foreach (var preset in PresetFiles(Path.Combine(parent, PresetsFolderName)))
+            {
+                AddManifestSources(index, File.ReadAllText(preset));
+            }
+        }
         if (assemblyFiles.Count > 0) AddAssemblyNeeds(index, packagesFolder, assemblyFiles);
         return index;
     }
@@ -1656,6 +1673,54 @@ public sealed partial class BpmService
             DiagnosticLog.Write($"Reading {path}", ex);
         }
         return lines;
+    }
+
+    private static string ParentFolder(string folder)
+    {
+        var slash = folder.LastIndexOf('/');
+        return slash < 0 ? "" : folder[..slash];
+    }
+
+    /// <summary>Adds the git packages a checkout's own bpm-manifest.json or bpm-presets list, so packages that moved out of the
+    /// checkout into their own repositories still resolve for projects that take them from the checkout.</summary>
+    private static void AddManifestSources(Dictionary<string, BpmPackageInfo> index, string? manifestText)
+    {
+        if (string.IsNullOrWhiteSpace(manifestText))
+        {
+            return;
+        }
+        try
+        {
+            using var document = JsonDocument.Parse(manifestText.TrimStart('\uFEFF'), JsonRead);
+            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("packages", out var packages))
+            {
+                return;
+            }
+            IEnumerable<(string? Id, JsonElement Entry)> entries = packages.ValueKind switch
+            {
+                JsonValueKind.Object => packages.EnumerateObject().Select(p => ((string?)p.Name, p.Value)),
+                JsonValueKind.Array => packages.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object)
+                    .Select(e => (e.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String ? id.GetString() : null, e)),
+                _ => Enumerable.Empty<(string?, JsonElement)>(),
+            };
+            foreach (var (id, entry) in entries)
+            {
+                if (id is null || index.ContainsKey(id) || !BasisDevStore.IsValidId(id) || entry.ValueKind != JsonValueKind.Object)
+                {
+                    continue;
+                }
+                if (entry.TryGetProperty("enabled", out var enabled) && enabled.ValueKind == JsonValueKind.String && string.Equals(enabled.GetString()?.Trim(), "no", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (!entry.TryGetProperty("version", out var version) || version.ValueKind != JsonValueKind.String || version.GetString() is not { } value || BpmVersion.Parse(value) is not { Kind: BpmVersionKind.Git })
+                {
+                    continue;
+                }
+                index[id] = new BpmPackageInfo(id, "", null, new Dictionary<string, string>(), new Dictionary<string, string>()) { GitSource = value.Trim() };
+            }
+        }
+        catch (JsonException) { }
     }
 
     private static void AddTarballs(Dictionary<string, BpmPackageInfo> index, string? manifestText, string packagesFolder, IReadOnlySet<string> present)
