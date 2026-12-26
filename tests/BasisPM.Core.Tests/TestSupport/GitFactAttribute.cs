@@ -15,3 +15,11 @@ public sealed class GitFactAttribute : FactAttribute
         if (!GitProbe.Available) Skip = "Requires git on PATH";
     }
 }
+
+public sealed class GitTheoryAttribute : TheoryAttribute
+{
+    public GitTheoryAttribute()
+    {
+        if (!GitProbe.Available) Skip = "Requires git on PATH";
+    }
+}

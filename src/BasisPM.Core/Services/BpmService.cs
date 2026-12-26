@@ -383,7 +383,7 @@ public sealed partial class BpmService
         var folder = BasisDevStore.CloneFolder(projectPath, id);
         if (MountService.IsWorkingClone(folder))
         {
-            return (null, null);
+            return await MoveCloneAsync(folder, id, git, progress, ct).ConfigureAwait(false);
         }
         if (!BasisDevStore.IsValidId(id) || git.Url is null || !GitUrlPolicy.IsSafeRef(git.Ref) || !GitUrlPolicy.IsSafeSubPath(git.SubPath) || !_git.CanFetch(git.Url))
         {
@@ -427,6 +427,46 @@ public sealed partial class BpmService
             return (new(BpmIssueLevel.Error, id, $"Cloned {id}, but {git.SubPath ?? "its root"} has no package.json."), null);
         }
         return (null, $"Cloned {id} at {Short(git.Ref)}.");
+    }
+
+    /// <summary>Brings a clone that is already here forward to its locked commit. Only ever moves forward: a clone that already has the
+    /// locked commit, is on a branch of its own or has diverged stays where it is, and git refuses to overwrite edited files.</summary>
+    private async Task<(BpmIssue? Problem, string? Done)> MoveCloneAsync(string folder, string id, BpmVersion git, Action<string>? progress, CancellationToken ct)
+    {
+        if (!BpmVersion.IsCommitHash(git.Ref) || await _git.ResolveCommitAsync(folder, "HEAD", ct).ConfigureAwait(false) is not { } head
+            || string.Equals(head, git.Ref, StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, null);
+        }
+        var target = git.Ref!;
+        (BpmIssue?, string?) Stays(string why) => (new(BpmIssueLevel.Warning, id, $"{id} stays at {Short(head)} instead of the locked {Short(target)}: {why}"), null);
+        if (await _git.ResolveCommitAsync(folder, target, ct).ConfigureAwait(false) is null)
+        {
+            progress?.Invoke($"Fetching {id}…");
+            var fetched = await _git.FetchRemoteAsync(folder, "origin", progress, ct).ConfigureAwait(false);
+            if (await _git.ResolveCommitAsync(folder, target, ct).ConfigureAwait(false) is null)
+            {
+                return Stays(fetched.Ok ? "its origin doesn't have that commit." : fetched.Output);
+            }
+        }
+        if (await _git.IsAncestorAsync(folder, target, head, ct).ConfigureAwait(false))
+        {
+            return (null, null);
+        }
+        if (!await _git.IsAncestorAsync(folder, head, target, ct).ConfigureAwait(false))
+        {
+            return Stays("it has commits of its own.");
+        }
+        var branch = await _git.GetCurrentBranchAsync(folder, ct).ConfigureAwait(false);
+        if (branch is not (null or "main" or "master"))
+        {
+            return Stays($"it is on branch {branch}.");
+        }
+        progress?.Invoke($"Updating {id}…");
+        var moved = branch is null
+            ? await _git.CheckoutDetachedAsync(folder, target, ct).ConfigureAwait(false)
+            : await _git.MergeAsync(folder, target, "", fastForwardOnly: true, progress, ct).ConfigureAwait(false);
+        return moved.Ok ? (null, $"Updated {id} from {Short(head)} to {Short(target)}.") : Stays(moved.Output);
     }
 
     public static IReadOnlyList<BpmIssue> SharedBranchIssues(BpmManifest manifest)

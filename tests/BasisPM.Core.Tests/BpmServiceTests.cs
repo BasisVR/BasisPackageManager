@@ -142,6 +142,72 @@ public sealed class BpmServiceTests
         Assert.Equal(manifestBefore, File.ReadAllText(Path.Combine(w.Project, "Packages", "manifest.json")));
     }
 
+    private static (string Url, string Old) PackageRepository(World w)
+    {
+        var url = w.CreateDir("tool");
+        GitSandbox.Run(url, "init", "-q", "-b", "main");
+        GitSandbox.Run(url, "config", "core.autocrlf", "false");
+        var old = GitSandbox.Commit(url, "one", ("package.json", """{ "name": "com.labs.tool", "version": "0.0.1" }"""), ("Notes.txt", "one"), ("Other.txt", "one"));
+        return (url, old);
+    }
+
+    private static async Task<BpmResult> LockAndRestoreAsync(World w, string url, string commit)
+    {
+        BpmStore.Save(w.Project, new BpmManifest { Settings = new BpmSettings(), Packages = { ["com.labs.tool"] = new BpmManifestPackage { Version = url + "#" + commit } } }, BpmStore.ReadLock(w.Project));
+        var locked = await w.Bpm.ResolveAsync(w.Project);
+        Assert.True(locked.Ok, locked.Summary);
+        return await w.Bpm.RestoreAsync(w.Project);
+    }
+
+    [GitTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Restore_moves_a_package_that_is_already_here_forward_to_a_newer_locked_release(bool onMain)
+    {
+        using var w = new World();
+        var (url, old) = PackageRepository(w);
+        Assert.True((await LockAndRestoreAsync(w, url, old)).Ok);
+        var clone = Path.Combine(w.Project, ".basisdev", "com.labs.tool");
+        if (onMain) GitSandbox.Run(clone, "checkout", "-q", "-B", "main");
+        File.WriteAllText(Path.Combine(clone, "Other.txt"), "mine");
+        var newer = GitSandbox.Commit(url, "two", ("package.json", """{ "name": "com.labs.tool", "version": "0.0.2" }"""), ("Notes.txt", "two"));
+
+        var result = await LockAndRestoreAsync(w, url, newer);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Contains(result.Done, d => d.StartsWith("Updated com.labs.tool", StringComparison.Ordinal));
+        Assert.Contains("0.0.2", File.ReadAllText(Path.Combine(clone, "package.json")));
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(clone, "Other.txt")));
+        Assert.Equal(onMain ? "main" : null, await w.Git.GetCurrentBranchAsync(clone));
+
+        Assert.DoesNotContain((await LockAndRestoreAsync(w, url, old)).Done, d => d.StartsWith("Updated", StringComparison.Ordinal));
+        Assert.Equal(newer, await w.Git.ResolveCommitAsync(clone, "HEAD"));
+    }
+
+    [GitTheory]
+    [InlineData("edit")]
+    [InlineData("commit")]
+    [InlineData("branch")]
+    public async Task Restore_leaves_a_package_with_work_of_its_own_and_says_so(string work)
+    {
+        using var w = new World();
+        var (url, old) = PackageRepository(w);
+        Assert.True((await LockAndRestoreAsync(w, url, old)).Ok);
+        var clone = Path.Combine(w.Project, ".basisdev", "com.labs.tool");
+        if (work == "edit") File.WriteAllText(Path.Combine(clone, "Notes.txt"), "mine");
+        if (work == "commit") GitSandbox.Commit(clone, "mine", ("Mine.txt", "mine"));
+        if (work == "branch") GitSandbox.Run(clone, "checkout", "-q", "-b", "my-change");
+        var before = await w.Git.ResolveCommitAsync(clone, "HEAD");
+        var newer = GitSandbox.Commit(url, "two", ("package.json", """{ "name": "com.labs.tool", "version": "0.0.2" }"""), ("Notes.txt", "two"));
+
+        var result = await LockAndRestoreAsync(w, url, newer);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Contains(result.Issues, i => i.Level == BpmIssueLevel.Warning && i.Subject == "com.labs.tool" && i.Message.Contains("stays at", StringComparison.Ordinal));
+        Assert.Equal(before, await w.Git.ResolveCommitAsync(clone, "HEAD"));
+        if (work == "edit") Assert.Equal("mine", File.ReadAllText(Path.Combine(clone, "Notes.txt")));
+    }
+
     [GitFact]
     public async Task Restore_stops_when_the_locked_commit_is_gone_from_the_remote()
     {

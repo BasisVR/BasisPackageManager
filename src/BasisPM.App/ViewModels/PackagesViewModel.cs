@@ -800,7 +800,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     {
         var bpm = new BpmService(_gitService) { PackageLists = RegistryPackageListsAsync, Catalogs = _ => CatalogForSetupAsync() };
         var path = target.UnityProjectPath;
-        var catalog = _catalog;
+        var catalog = await CatalogForSetupAsync();
         void Progress(string line) => Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(line, StatusKind.Info, target.DisplayName));
         var steps = await Task.Run(async () =>
         {

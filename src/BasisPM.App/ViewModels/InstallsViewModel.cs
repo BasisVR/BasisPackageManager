@@ -589,7 +589,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         BpmResult result;
         try
         {
-            var catalog = _shell.PackagesVM.Catalog;
+            var catalog = await _shell.PackagesVM.CatalogForSetupAsync();
             result = await Task.Run(() => new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() }.SwitchCheckoutAsync(row.UnityProjectPath, checkoutName, branch, catalog));
         }
         catch (Exception ex)
