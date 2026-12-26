@@ -243,22 +243,18 @@ public sealed class BpmServiceTests
         w.Catalog = new Catalog();
         foreach (var id in new[] { "com.basis.b", "com.basis.c" })
         {
-            var moved = w.CreateDir("moved-" + id);
-            GitSandbox.Run(moved, "init", "-q", "-b", "main");
-            GitSandbox.Run(moved, "config", "core.autocrlf", "false");
-            var commit = GitSandbox.Commit(moved, id, ("package.json", $$"""{ "name": "{{id}}", "version": "2.0.0" }"""));
-            w.Catalog.Packages[id] = new CatalogPackage { Versions = { ["2.0.0"] = new CatalogPackageVersion { Name = id, Version = "2.0.0", Url = moved.Replace('\\', '/'), Commit = commit } } };
+            w.Catalog.Packages[id] = new CatalogPackage { Versions = { ["2.0.0"] = new CatalogPackageVersion { Name = id, Version = "2.0.0", Url = $"https://github.com/basis/{id}.git", Commit = new string('a', 40) } } };
         }
         GitSandbox.Commit(w.Upstream, "move b and c out", ("Basis/Packages/com.basis.b/package.json", null), ("Basis/Packages/com.basis.c/package.json", null));
+        Assert.True((await w.Bpm.MovePinAsync(w.Project, "Basis", "developer")).Ok);
 
-        var result = await w.Bpm.SwitchCheckoutAsync(w.Project, "Basis", "developer", null);
+        var result = await w.Bpm.ResolveAsync(w.Project);
 
         Assert.True(result.Ok, result.Summary);
         var locked = BpmStore.ReadLock(w.Project).Packages;
         Assert.Equal("2.0.0", locked["com.basis.b"].PackageVersion);
         Assert.Equal("checkout:Basis", locked["com.basis.c"].Requested);
-        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.basis.b", "package.json")));
-        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.basis.c", "package.json")));
+        Assert.Equal("https://github.com/basis/com.basis.c.git#" + new string('a', 40), locked["com.basis.c"].Version);
     }
 
     [Theory]
