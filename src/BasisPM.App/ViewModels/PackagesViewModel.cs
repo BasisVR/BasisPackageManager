@@ -2334,14 +2334,22 @@ public sealed partial class PackagesViewModel : ObservableObject
 
     internal async Task<IReadOnlyList<PackageList>?> RegistryPackageListsAsync(CancellationToken ct) => await _packageListService.TryLoadAsync(_officialCatalogUrl, ct);
 
-    /// <summary>The package registry for a project being set up: the one already loaded, or a fresh read when it hasn't loaded yet.</summary>
-    internal async Task<Catalog?> CatalogForSetupAsync()
+    /// <summary>The package registry for resolving a project, read fresh because the package lists are too: a list can ask for a release
+    /// published after the app started. Keeps the packages of the extra catalogs, and falls back to the loaded catalog when offline.</summary>
+    public async Task<Catalog?> CatalogForSetupAsync()
     {
-        if (_catalog.Packages.Count > 0)
+        var loaded = _catalog;
+        var extras = loaded.Packages.Where(p => _unofficialIds.Contains(p.Key)).ToList();
+        var live = await _catalogService.TryLoadAsync(string.IsNullOrWhiteSpace(_officialCatalogUrl) ? CatalogService.DefaultCatalogUrl : _officialCatalogUrl);
+        if (live is null)
         {
-            return _catalog;
+            return loaded.Packages.Count > 0 ? loaded : null;
         }
-        return await _catalogService.TryLoadAsync(string.IsNullOrWhiteSpace(_officialCatalogUrl) ? CatalogService.DefaultCatalogUrl : _officialCatalogUrl);
+        foreach (var (id, package) in extras)
+        {
+            live.Packages.TryAdd(id, package);
+        }
+        return live;
     }
 
     /// <summary>Reads a local package-list file (as saved by "Save to file") and installs its packages into a chosen project.</summary>

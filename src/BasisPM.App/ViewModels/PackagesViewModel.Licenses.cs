@@ -15,7 +15,7 @@ public sealed partial class PackagesViewModel
     /// <summary>Shows Project files for <paramref name="install"/>; <paramref name="start"/> runs once the window has loaded the project.</summary>
     public async Task ShowProjectFilesAsync(BasisPM.Core.Models.BasisInstall install, Func<ProjectFilesViewModel, Task>? start = null)
     {
-        var model = new ProjectFilesViewModel(install.UnityProjectPath, install.DisplayName, _gitService, () => _catalog, async progress =>
+        var model = new ProjectFilesViewModel(install.UnityProjectPath, install.DisplayName, _gitService, CatalogForSetupAsync, async progress =>
         {
             if (!install.HasUnityProject) return null;
             var result = await BasisDev.RestoreAllAsync(install, switchListed: true, progress);

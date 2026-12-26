@@ -9,7 +9,7 @@ namespace BasisPM.App.ViewModels;
 public sealed class ProjectFilesViewModel : ObservableObject
 {
     private readonly BpmService _bpm;
-    private readonly Func<Catalog?> _catalog;
+    private readonly Func<Task<Catalog?>> _catalog;
     private readonly Func<Action<string>, Task<string?>> _restoreClones;
     private readonly Func<Task> _changed;
     private bool _isBusy;
@@ -31,12 +31,12 @@ public sealed class ProjectFilesViewModel : ObservableObject
     private string _treeUrl = "";
     private PendingPin? _pending;
 
-    public ProjectFilesViewModel(string projectPath, string projectName, GitService git, Func<Catalog?> catalog, Func<Action<string>, Task<string?>> restoreClones, Func<Task> changed,
+    public ProjectFilesViewModel(string projectPath, string projectName, GitService git, Func<Task<Catalog?>> catalog, Func<Action<string>, Task<string?>> restoreClones, Func<Task> changed,
         Func<CancellationToken, Task<IReadOnlyList<PackageList>?>>? packageLists = null)
     {
         ProjectPath = projectPath;
         ProjectName = projectName;
-        _bpm = new BpmService(git) { PackageLists = packageLists, Catalogs = _ => Task.FromResult(catalog()) };
+        _bpm = new BpmService(git) { PackageLists = packageLists, Catalogs = _ => catalog() };
         _catalog = catalog;
         _restoreClones = restoreClones;
         _changed = changed;
@@ -246,7 +246,8 @@ public sealed class ProjectFilesViewModel : ObservableObject
 
     private async Task<bool> LockStepsAsync(Action<BpmResult> log)
     {
-        var result = await Task.Run(() => _bpm.ResolveAsync(ProjectPath, _catalog(), false, ProgressLine));
+        var catalog = await _catalog();
+        var result = await Task.Run(() => _bpm.ResolveAsync(ProjectPath, catalog, false, ProgressLine));
         log(result);
         return result.Ok;
     }

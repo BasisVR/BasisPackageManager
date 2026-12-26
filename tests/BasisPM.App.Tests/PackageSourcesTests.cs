@@ -104,4 +104,59 @@ public sealed class PackageSourcesTests
         Assert.Equal("Install", row.InstallButtonLabel);
         Assert.True(row.CanClickInstall);
     }
+
+    private sealed class RegistryHandler : HttpMessageHandler
+    {
+        public Dictionary<string, Catalog> Catalogs { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(Catalogs.TryGetValue(request.RequestUri!.AbsoluteUri, out var catalog)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(catalog), Encoding.UTF8, "application/json") }
+                : new HttpResponseMessage(HttpStatusCode.NotFound));
+    }
+
+    private static Catalog CatalogOf(string id, params string[] versions)
+    {
+        var package = new CatalogPackage();
+        foreach (var version in versions)
+        {
+            var entry = Entry(id, "official");
+            entry.Version = version;
+            package.Versions[version] = entry;
+        }
+        return new Catalog { Name = "test", Packages = { [id] = package } };
+    }
+
+    [AvaloniaFact]
+    public async Task Resolving_a_project_sees_releases_published_after_the_app_started()
+    {
+        const string official = "https://registry.test/catalog.json", extra = "https://extra.test/catalog.json";
+        var root = Path.Combine(Path.GetTempPath(), "basispm-tests", $"fresh-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var handler = new RegistryHandler { Catalogs = { [official] = CatalogOf("com.labs.tool", "0.0.1"), [extra] = CatalogOf("com.extra.tool", "1.0.0") } };
+            var git = new GitService();
+            var projects = new UnityProjectService();
+            var api = new GitHubApiService();
+            var registry = new MountRegistry(root + "-data");
+            var vm = new PackagesViewModel(new UserSettingsService(), new CatalogService(new HttpClient(handler)), projects, registry,
+                new MountService(git, projects, registry), new ContributeService(git, api), new CacheDriftService(git), new GitHubAuthService(), api, git, new BasisUpdateService(git), new MainWindowViewModel());
+            await vm.LoadCatalogAsync(official, new[] { extra });
+
+            handler.Catalogs[official] = CatalogOf("com.labs.tool", "0.0.1", "0.0.2");
+            var fresh = await vm.CatalogForSetupAsync();
+            Assert.Contains("0.0.2", fresh!.Packages["com.labs.tool"].Versions.Keys);
+            Assert.Contains("com.extra.tool", fresh.Packages.Keys);
+
+            handler.Catalogs.Clear();
+            var offline = await vm.CatalogForSetupAsync();
+            Assert.Contains("0.0.1", offline!.Packages["com.labs.tool"].Versions.Keys);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, true);
+            if (Directory.Exists(root + "-data")) Directory.Delete(root + "-data", true);
+        }
+    }
 }

@@ -10,7 +10,7 @@ namespace BasisPM.App.Tests;
 public sealed class ProjectFilesTests
 {
     private static ProjectFilesViewModel Model(string project) =>
-        new(project, "Mine", new GitService(), () => null, _ => Task.FromResult<string?>(null), () => Task.CompletedTask, _ => Task.FromResult<IReadOnlyList<PackageList>?>(Array.Empty<PackageList>()));
+        new(project, "Mine", new GitService(), () => Task.FromResult<Catalog?>(null), _ => Task.FromResult<string?>(null), () => Task.CompletedTask, _ => Task.FromResult<IReadOnlyList<PackageList>?>(Array.Empty<PackageList>()));
 
     [AvaloniaFact]
     public async Task A_project_without_a_manifest_offers_set_up()
