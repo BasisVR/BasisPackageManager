@@ -169,9 +169,13 @@ presets list one package with different versions, the first preset in the list w
 warns. Removing a preset and mounting again removes the mount lines of the packages only that
 preset brought in.
 
+A package something needs that the project and its checkouts don't have is taken from the package
+registry. So is one listed as `checkout:Basis` that has since moved out of Basis into its own repository.
+
 Checkouts hold more than one package and are held one of three ways. A pinned checkout has a
 `commit` hash; BPM owns it and keeps it in `.basisdev` as a bare repository (`basis.git`) with a
-sparse worktree that holds only the locked packages. A working tree has a `branch` and is yours to
+sparse worktree that holds only the locked packages. The `.meta` files Unity writes there don't stop
+the pin from moving, but any other edit does, before anything is changed. A working tree has a `branch` and is yours to
 edit and commit in, which is how a fork of Basis is carried: give it `"repository": "Basis"` and it
 becomes a second remote and worktree of `basis.git`, so it can be rebased onto the pin. An inline
 checkout is just a folder. Working trees and inline checkouts can live outside `.basisdev` with a

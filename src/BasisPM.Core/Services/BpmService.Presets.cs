@@ -33,6 +33,11 @@ public sealed partial class BpmService
 
     private IReadOnlyList<PackageList>? _registryLists;
 
+    /// <summary>Loads the registry's catalog when a lock needs it and the caller passed none. Left null, the default registry is used.</summary>
+    public Func<CancellationToken, Task<Catalog?>>? Catalogs { get; init; }
+
+    private Catalog? _registryCatalog;
+
     /// <summary>Loads the registry's lts.json. Left null, the default registry is used.</summary>
     public Func<CancellationToken, Task<IReadOnlyDictionary<string, LtsRelease>?>>? LtsReleases { get; init; }
 
@@ -380,6 +385,23 @@ public sealed partial class BpmService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             DiagnosticLog.Write("Loading the registry's package lists for presets", ex);
+            return null;
+        }
+    }
+
+    private async Task<Catalog?> RegistryCatalogAsync(CancellationToken ct)
+    {
+        if (_registryCatalog is { } loaded)
+        {
+            return loaded;
+        }
+        try
+        {
+            return _registryCatalog = Catalogs is not null ? await Catalogs(ct).ConfigureAwait(false) : await new CatalogService().TryLoadAsync(CatalogService.DefaultCatalogUrl, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DiagnosticLog.Write("Loading the registry's catalog for a lock", ex);
             return null;
         }
     }

@@ -95,6 +95,10 @@ public sealed partial class BpmService
         issues.AddRange(SharedBranchIssues(manifest));
         var expansion = await ExpandPresetsAsync(projectPath, manifest, locked, true, ct).ConfigureAwait(false);
         issues.AddRange(expansion.Issues);
+        if (catalog is null && expansion.Packages.Values.Select(p => p.Version).Concat(manifest.Packages.Values.Where(p => p.IsEnabled).Select(p => p.Version)).Any(v => BpmVersion.Parse(v).Kind == BpmVersionKind.Registry))
+        {
+            catalog = await RegistryCatalogAsync(ct).ConfigureAwait(false);
+        }
         var presetPackages = await HoldToLtsAsync(manifest, expansion.Packages, catalog, done, issues, ct).ConfigureAwait(false);
 
         var defaultCheckout = DefaultCheckout(manifest);
@@ -152,7 +156,12 @@ public sealed partial class BpmService
                 if (disabled.Contains(need)) { issues.Add(new(BpmIssueLevel.Warning, need, $"{id} needs {need}, which {BpmStore.ManifestFileName} turns off.")); continue; }
                 if (info.GitNeeds.TryGetValue(need, out var gitUrl)) queue.Enqueue((need, gitUrl, depth + 1, id));
                 else if (defaultCheckout is not null && indexes.GetValueOrDefault(defaultCheckout)?.ContainsKey(need) == true) queue.Enqueue((need, "checkout:" + defaultCheckout, depth + 1, id));
-                else if (!need.StartsWith("com.unity.", StringComparison.OrdinalIgnoreCase)) issues.Add(new(BpmIssueLevel.Warning, need, $"{id} needs {need} {range}, which no checkout or listed package provides."));
+                else if (!need.StartsWith("com.unity.", StringComparison.OrdinalIgnoreCase))
+                {
+                    catalog ??= await RegistryCatalogAsync(ct).ConfigureAwait(false);
+                    if (RegistryVersionFor(catalog, need, range) is { } release) queue.Enqueue((need, release, depth + 1, id));
+                    else issues.Add(new(BpmIssueLevel.Warning, need, $"{id} needs {need} {range}, which no checkout, listed package or registry release provides."));
+                }
             }
         }
 
@@ -211,7 +220,18 @@ public sealed partial class BpmService
             case BpmVersionKind.Checkout:
                 if (!indexes.TryGetValue(wanted.Value, out var index))
                     return (previous, null, new(BpmIssueLevel.Error, id, $"{id} comes from checkout {wanted.Value}, which couldn't be read."));
-                if (!index.TryGetValue(id, out var info)) return (null, null, new(BpmIssueLevel.Error, id, $"Checkout {wanted.Value} has no package called {id}."));
+                if (!index.TryGetValue(id, out var info))
+                {
+                    // A package that moved out of the checkout into its own repository is still in the registry.
+                    catalog ??= await RegistryCatalogAsync(ct).ConfigureAwait(false);
+                    if (RegistryVersionFor(catalog, id, null) is not { } release) return (null, null, new(BpmIssueLevel.Error, id, $"Checkout {wanted.Value} has no package called {id}."));
+                    var fromRegistry = await ResolvePackageAsync(projectPath, id, release, listed, previous, indexes, catalog, refresh, ct).ConfigureAwait(false);
+                    if (fromRegistry.Entry is not null)
+                    {
+                        fromRegistry.Entry.Requested = version;
+                    }
+                    return fromRegistry;
+                }
                 if (info.GitSource is { } gitSource)
                 {
                     var earlier = previous is null ? null : new BpmLockPackage { Version = previous.Version, Requested = gitSource, PackageVersion = previous.PackageVersion, Dependencies = previous.Dependencies };
@@ -260,6 +280,26 @@ public sealed partial class BpmService
             default:
                 return (null, null, new(BpmIssueLevel.Error, id, $"\"{version}\" isn't a version BPM understands."));
         }
+    }
+
+    /// <summary>The registry release to use for a package nothing in the project lists: the newest that satisfies <paramref name="range"/>,
+    /// or else the newest at or above the version it names, the way Unity reads a dependency. Null when the registry has none.</summary>
+    public static string? RegistryVersionFor(Catalog? catalog, string id, string? range)
+    {
+        if (catalog?.Packages.GetValueOrDefault(id) is not { } package)
+        {
+            return null;
+        }
+        var releases = package.Versions.Keys.Where(v => SemVer.TryParse(v, out _)).OrderByDescending(SemVer.Parse).ToList();
+        if (string.IsNullOrWhiteSpace(range))
+        {
+            return releases.FirstOrDefault();
+        }
+        if (SemVerRange.TryParse(range, out var wanted) && wanted is not null && releases.FirstOrDefault(v => wanted.Satisfies(SemVer.Parse(v))) is { } match)
+        {
+            return match;
+        }
+        return SemVer.TryParse(range, out var least) ? releases.FirstOrDefault(v => SemVer.Parse(v).CompareTo(least) >= 0) : null;
     }
 
     public async Task<BpmResult> RestoreAsync(string projectPath, Action<string>? progress = null, CancellationToken ct = default)
@@ -458,17 +498,56 @@ public sealed partial class BpmService
         await _git.SetWorktreeConfigAsync(folder, "core.bare", "false", ct).ConfigureAwait(false);
 
         var head = created ? null : await _git.ResolveCommitAsync(folder, "HEAD", ct).ConfigureAwait(false);
-        var changes = created ? 0 : (await _git.GetChangesAsync(folder, ct).ConfigureAwait(false)).Count;
+        var changes = created ? Array.Empty<GitWorkingEntry>() : await _git.GetWorkingEntriesAsync(folder, ct).ConfigureAwait(false);
         var current = created ? Array.Empty<string>() : await _git.GetConeSparseFoldersAsync(folder, ct).ConfigureAwait(false);
         var sparseChanged = !current.Order(StringComparer.Ordinal).SequenceEqual(sparse.Order(StringComparer.Ordinal), StringComparer.Ordinal);
         if (!created && head == commit && !sparseChanged) return new GitResult(true, 0, $"{name} is already at {Short(commit)}.");
-        if (changes > 0) return new GitResult(false, -1, $"{name} has {changes} edited file(s), so it wasn't moved. A pinned checkout belongs to BPM: move edits into a working tree, then restore again.");
+        if (PinnedEdits(name, changes) is { } edited) return new GitResult(false, -1, edited);
+        var touchedMetas = changes.Where(c => !c.IsUntracked && c.Code[0] != 'A').Select(c => c.Path).ToList();
+        if (touchedMetas.Count > 0)
+        {
+            progress?.Invoke($"Putting back {touchedMetas.Count} .meta file(s) Unity changed in {name}…");
+            var putBack = await _git.RestorePathsFromHeadAsync(folder, touchedMetas, ct).ConfigureAwait(false);
+            if (!putBack.Ok) return new GitResult(false, putBack.Code, $"Couldn't put back the .meta files Unity changed in {name}: {putBack.Output}");
+        }
 
         var set = await _git.SetConeSparseCheckoutAsync(folder, sparse, ct).ConfigureAwait(false);
         if (!set.Ok) return new GitResult(false, set.Code, $"Couldn't choose the folders of {name}: {set.Output}");
         var reset = await _git.HardResetAsync(folder, commit, progress, ct, entry.Url).ConfigureAwait(false);
         if (!reset.Ok) return new GitResult(false, reset.Code, $"Couldn't check out {name} at {Short(commit)}: {reset.Output}");
+        RemoveOrphanMetas(folder, changes.Where(c => c.IsUntracked).Select(c => c.Path));
         return new GitResult(true, 0, created ? $"Checked out {name} at {Short(commit)} ({sparse.Count} folder(s))." : head == commit ? $"Updated which folders {name} holds." : $"Moved {name} from {Short(head)} to {Short(commit)}.");
+    }
+
+    private static bool IsMeta(string path) => path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase);
+
+    // Unity writes .meta files into every package it loads, so only other changes count as someone's edits.
+    private static string? PinnedEdits(string name, IReadOnlyList<GitWorkingEntry> changes)
+    {
+        var edits = changes.Where(c => !IsMeta(c.Path)).Select(c => c.Path).Order(StringComparer.Ordinal).ToList();
+        if (edits.Count == 0) return null;
+        var shown = string.Join(", ", edits.Take(3)) + (edits.Count > 3 ? $" and {edits.Count - 3} more" : "");
+        return $"{name} has {edits.Count} edited file(s), so it wasn't moved: {shown}. A pinned checkout belongs to BPM: move edits into a working tree, then try again.";
+    }
+
+    // A .meta Unity made for a file the new commit no longer has would only make Unity warn. One whose file is still there keeps its GUID.
+    private static void RemoveOrphanMetas(string root, IEnumerable<string> untracked)
+    {
+        foreach (var path in untracked.Where(p => IsMeta(p) && GitUrlPolicy.IsSafeSubPath(p)).OrderByDescending(p => p.Count(c => c == '/')))
+        {
+            var meta = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+            var target = meta[..^5];
+            try
+            {
+                if (File.Exists(target) || Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any()) continue;
+                if (Directory.Exists(target)) Directory.Delete(target);
+                File.Delete(meta);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticLog.Write($"Removing {meta}", ex);
+            }
+        }
     }
 
     private async Task<(BpmIssue? Problem, string? Done)> RestoreWorkingTreeAsync(string projectPath, string name, BpmCheckout checkout, BpmLockCheckout entry, BpmManifest manifest, Action<string>? progress, CancellationToken ct)
@@ -1458,6 +1537,9 @@ public sealed partial class BpmService
         var manifest = BpmStore.ReadManifest(projectPath);
         if (manifest.Checkouts?.GetValueOrDefault(checkoutName) is not { } checkout || checkout.Kind != BpmHeld.Pinned || string.IsNullOrWhiteSpace(checkout.Url))
             return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, $"{checkoutName} isn't a pinned checkout in {BpmStore.ManifestFileName}.") }, Array.Empty<string>());
+        var folder = CheckoutFolder(projectPath, checkoutName, checkout);
+        if (_git.IsGitRepo(folder) && PinnedEdits(checkoutName, await _git.GetWorkingEntriesAsync(folder, ct).ConfigureAwait(false)) is { } edited)
+            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, edited) }, Array.Empty<string>());
         var bare = BareRepository(projectPath, checkoutName, checkout);
         var ensured = await EnsureBareAsync(bare, checkout.Url, progress, ct).ConfigureAwait(false);
         if (!ensured.Ok) return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, ensured.Output) }, Array.Empty<string>());

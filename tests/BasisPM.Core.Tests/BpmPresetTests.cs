@@ -23,7 +23,7 @@ public sealed class BpmPresetTests
         }
 
         public string Project { get; }
-        public BpmService Bpm { get; } = new(new GitService(allowLocalRemotes: true)) { PackageLists = _ => Task.FromResult<IReadOnlyList<PackageList>?>(Array.Empty<PackageList>()) };
+        public BpmService Bpm { get; } = new(new GitService(allowLocalRemotes: true)) { PackageLists = _ => Task.FromResult<IReadOnlyList<PackageList>?>(Array.Empty<PackageList>()), Catalogs = _ => Task.FromResult<Catalog?>(null) };
 
         public string WriteFile(string path, string content) => _temp.WriteFile(path, content);
 
@@ -181,6 +181,25 @@ public sealed class BpmPresetTests
 
         Assert.False(added.Ok);
         Assert.Null(BpmStore.ReadManifest(w.Project).Presets);
+    }
+
+    [GitFact]
+    public async Task A_registry_preset_locks_its_releases_when_the_caller_passes_no_catalog()
+    {
+        using var w = new World();
+        var commit = new string('a', 40);
+        var list = new PackageList { Id = "remote", Name = "Remote", Preset = true, Packages = { new PackageListEntry { Id = "com.p.z", GitUrl = "https://example.com/z.git", Version = "1.0.0" } } };
+        var catalog = new Catalog();
+        catalog.Packages["com.p.z"] = new CatalogPackage { Versions = { ["1.0.0"] = new CatalogPackageVersion { Name = "com.p.z", Version = "1.0.0", Url = "https://github.com/p/z.git", Commit = commit } } };
+        var bpm = new BpmService(new GitService()) { PackageLists = _ => Task.FromResult<IReadOnlyList<PackageList>?>(new[] { list }), Catalogs = _ => Task.FromResult<Catalog?>(catalog) };
+        w.Manifest("""{ "presets": [ "remote" ] }""");
+
+        var locked = await bpm.ResolveAsync(w.Project);
+
+        Assert.True(locked.Ok, locked.Summary);
+        var package = BpmStore.ReadLock(w.Project).Packages["com.p.z"];
+        Assert.EndsWith("#" + commit, package.Version);
+        Assert.Equal("remote", package.Preset);
     }
 
     [Fact]

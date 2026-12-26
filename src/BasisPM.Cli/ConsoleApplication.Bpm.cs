@@ -7,7 +7,7 @@ internal sealed partial class ConsoleApplication
 {
     private const string BpmGroup = "Project files (bpm-manifest.json)";
 
-    private BpmService Bpm => new(_git) { PackageLists = RegistryPackageListsAsync };
+    private BpmService Bpm => new(_git) { PackageLists = RegistryPackageListsAsync, Catalogs = async _ => await LoadCatalogAsync() };
 
     private async Task<IReadOnlyList<PackageList>?> RegistryPackageListsAsync(CancellationToken ct) => await _packageLists.TryLoadAsync((await _settings.LoadAsync()).CatalogUrl, ct);
 

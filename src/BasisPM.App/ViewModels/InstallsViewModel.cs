@@ -590,7 +590,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         try
         {
             var catalog = _shell.PackagesVM.Catalog;
-            result = await Task.Run(() => new BpmService(_git).SwitchCheckoutAsync(row.UnityProjectPath, checkoutName, branch, catalog));
+            result = await Task.Run(() => new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() }.SwitchCheckoutAsync(row.UnityProjectPath, checkoutName, branch, catalog));
         }
         catch (Exception ex)
         {
@@ -1606,7 +1606,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         var label = L.Tr("installs.status.settingUpProject");
         _shell.SetStatus(label, StatusKind.Info, Path.GetFileName(picked));
         var (activity, cancel) = _shell.BeginCancellableActivity(label, Path.GetFileName(picked));
-        var bpm = new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync };
+        var bpm = new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() };
         BpmResult result;
         try
         {

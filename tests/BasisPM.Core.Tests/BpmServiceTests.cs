@@ -37,7 +37,8 @@ public sealed class BpmServiceTests
         public string First { get; }
         public string Project { get; }
         public GitService Git { get; } = new(allowLocalRemotes: true);
-        public BpmService Bpm => new(Git);
+        public Catalog? Catalog { get; set; }
+        public BpmService Bpm => new(Git) { Catalogs = _ => Task.FromResult(Catalog) };
         public string Combine(params string[] parts) => _temp.Combine(parts);
         public string CreateDir(string path) => _temp.CreateDir(path);
 
@@ -179,15 +180,98 @@ public sealed class BpmServiceTests
         using var w = new World();
         Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
         var second = GitSandbox.Commit(w.Upstream, "later", ("Basis/Packages/com.basis.c/later.txt", "later"));
-        File.WriteAllText(Path.Combine(w.Project, ".basisdev", "Basis", "Basis", "Packages", "com.basis.c", "package.json"), "{}");
+        var edited = Path.Combine(w.Project, ".basisdev", "Basis", "Basis", "Packages", "com.basis.c", "package.json");
+        var original = File.ReadAllText(edited);
+        File.WriteAllText(edited, "{}");
 
+        var refused = await w.Bpm.MovePinAsync(w.Project, "Basis", second);
+
+        Assert.False(refused.Ok);
+        Assert.Contains(refused.Issues, i => i.Message.Contains("com.basis.c/package.json", StringComparison.Ordinal));
+        Assert.Equal(w.First, BpmStore.ReadManifest(w.Project).Checkouts!["Basis"].Commit);
+
+        File.WriteAllText(edited, original);
         Assert.True((await w.Bpm.MovePinAsync(w.Project, "Basis", second)).Ok);
         Assert.True((await w.Bpm.ResolveAsync(w.Project)).Ok);
+        File.WriteAllText(edited, "{}");
         var result = await w.Bpm.RestoreAsync(w.Project);
 
         Assert.False(result.Ok);
         Assert.Contains(result.Issues, i => i.Message.Contains("edited file", StringComparison.Ordinal));
         Assert.Equal(w.First, GitSandbox.Run(Path.Combine(w.Project, ".basisdev", "Basis"), "rev-parse", "HEAD"));
+        Assert.Equal("{}", File.ReadAllText(edited));
+    }
+
+    [GitFact]
+    public async Task Meta_files_unity_wrote_do_not_stop_a_switch()
+    {
+        using var w = new World();
+        var before = GitSandbox.Commit(w.Upstream, "assets",
+            ("Basis/Packages/com.basis.c/kept.txt", "kept"),
+            ("Basis/Packages/com.basis.c/tracked.txt", "tracked"),
+            ("Basis/Packages/com.basis.c/tracked.txt.meta", "guid: old\n"),
+            ("Basis/Packages/com.basis.c/gone/file.txt", "gone"));
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
+        var second = GitSandbox.Commit(w.Upstream, "later",
+            ("Basis/Packages/com.basis.c/tracked.txt.meta", "guid: new\n"),
+            ("Basis/Packages/com.basis.c/package.json.meta", "guid: shipped\n"),
+            ("Basis/Packages/com.basis.c/gone/file.txt", null));
+        var root = Path.Combine(w.Project, ".basisdev", "Basis");
+        var package = Path.Combine(root, "Basis", "Packages", "com.basis.c");
+        Assert.Equal(before, GitSandbox.Run(root, "rev-parse", "HEAD"));
+        foreach (var meta in new[] { "tracked.txt.meta", "package.json.meta", "kept.txt.meta", "gone.meta", "gone/file.txt.meta" })
+        {
+            File.WriteAllText(Path.Combine(package, meta), "guid: unity\n");
+        }
+
+        var result = await w.Bpm.SwitchCheckoutAsync(w.Project, "Basis", "developer", null);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Equal(second, GitSandbox.Run(root, "rev-parse", "HEAD"));
+        Assert.Equal("guid: new", File.ReadAllText(Path.Combine(package, "tracked.txt.meta")).Trim());
+        Assert.Equal("guid: shipped", File.ReadAllText(Path.Combine(package, "package.json.meta")).Trim());
+        Assert.Equal("guid: unity", File.ReadAllText(Path.Combine(package, "kept.txt.meta")).Trim());
+        Assert.False(File.Exists(Path.Combine(package, "gone.meta")));
+        Assert.False(Directory.Exists(Path.Combine(package, "gone")));
+    }
+
+    [GitFact]
+    public async Task Switching_to_a_basis_branch_that_moved_a_package_out_finds_it_in_the_registry()
+    {
+        using var w = new World();
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.a", "com.basis.c" }, false)).Ok);
+        w.Catalog = new Catalog();
+        foreach (var id in new[] { "com.basis.b", "com.basis.c" })
+        {
+            var moved = w.CreateDir("moved-" + id);
+            GitSandbox.Run(moved, "init", "-q", "-b", "main");
+            GitSandbox.Run(moved, "config", "core.autocrlf", "false");
+            var commit = GitSandbox.Commit(moved, id, ("package.json", $$"""{ "name": "{{id}}", "version": "2.0.0" }"""));
+            w.Catalog.Packages[id] = new CatalogPackage { Versions = { ["2.0.0"] = new CatalogPackageVersion { Name = id, Version = "2.0.0", Url = moved.Replace('\\', '/'), Commit = commit } } };
+        }
+        GitSandbox.Commit(w.Upstream, "move b and c out", ("Basis/Packages/com.basis.b/package.json", null), ("Basis/Packages/com.basis.c/package.json", null));
+
+        var result = await w.Bpm.SwitchCheckoutAsync(w.Project, "Basis", "developer", null);
+
+        Assert.True(result.Ok, result.Summary);
+        var locked = BpmStore.ReadLock(w.Project).Packages;
+        Assert.Equal("2.0.0", locked["com.basis.b"].PackageVersion);
+        Assert.Equal("checkout:Basis", locked["com.basis.c"].Requested);
+        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.basis.b", "package.json")));
+        Assert.True(File.Exists(Path.Combine(w.Project, ".basisdev", "com.basis.c", "package.json")));
+    }
+
+    [Theory]
+    [InlineData(null, "1.2.0")]
+    [InlineData("1.0.0", "1.0.0")]
+    [InlineData("1.1.0", "1.2.0")]
+    [InlineData("2.0.0", null)]
+    public void A_registry_release_matches_the_range_or_is_the_newest_above_it(string? range, string? expected)
+    {
+        var catalog = new Catalog();
+        catalog.Packages["com.x"] = new CatalogPackage { Versions = { ["1.0.0"] = new CatalogPackageVersion(), ["1.2.0"] = new CatalogPackageVersion() } };
+
+        Assert.Equal(expected, BpmService.RegistryVersionFor(catalog, "com.x", range));
     }
 
     [GitFact]

@@ -36,7 +36,7 @@ public sealed class ProjectFilesViewModel : ObservableObject
     {
         ProjectPath = projectPath;
         ProjectName = projectName;
-        _bpm = new BpmService(git) { PackageLists = packageLists };
+        _bpm = new BpmService(git) { PackageLists = packageLists, Catalogs = _ => Task.FromResult(catalog()) };
         _catalog = catalog;
         _restoreClones = restoreClones;
         _changed = changed;

@@ -798,7 +798,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// Packages/manifest.json is added or removed. Turning one off leaves its files in the checkout. Returns the first error, or null.</summary>
     private async Task<string?> SetCheckoutPackageAsync(BasisInstall target, string id, bool enabled)
     {
-        var bpm = new BpmService(_gitService) { PackageLists = RegistryPackageListsAsync };
+        var bpm = new BpmService(_gitService) { PackageLists = RegistryPackageListsAsync, Catalogs = _ => CatalogForSetupAsync() };
         var path = target.UnityProjectPath;
         var catalog = _catalog;
         void Progress(string line) => Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(line, StatusKind.Info, target.DisplayName));
