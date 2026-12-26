@@ -179,8 +179,16 @@
       "value": "Basis Package Manager zum Anwendungsmenü hinzufügen, damit du es wie deine anderen Apps über den Starter öffnen kannst?"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Basis Package Manager installieren? Die App wird nach {0} verschoben (eine dort vorhandene Kopie wird ersetzt), zum Anwendungsmenü hinzugefügt und dann neu gestartet."
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager wurde zum Anwendungsmenü hinzugefügt."
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "Stoppe zuerst den Server und lass laufende Vorgänge fertig werden, dann versuche es erneut."
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "Legt einen basispm-Link in einem Ordner deines PATH an, damit du die Konsolenversion dieser App in jedem Terminal starten kannst. Der Link funktioniert auch nach Updates der App weiter."
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "Noch nicht in deinem Anwendungsmenü."
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "Im Anwendungsmenü installieren"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "Verschiebt diese App in den Ordner Applications in deinem Home-Verzeichnis und fügt sie zum Anwendungsmenü hinzu. Nach dem Verschieben startet die App neu."
     },
     {
       "key": "settings.cli.status.added",

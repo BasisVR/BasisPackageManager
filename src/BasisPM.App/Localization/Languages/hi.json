@@ -179,8 +179,16 @@
       "value": "Basis Package Manager को ऐप्लिकेशन मेनू में जोड़ें, ताकि आप इसे अपने दूसरे ऐप्स की तरह लॉन्चर से खोल सकें?"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Basis Package Manager इंस्टॉल करें? इसे {0} पर ले जाया जाएगा (वहाँ मौजूद कॉपी बदल दी जाएगी), ऐप्लिकेशन मेनू में जोड़ा जाएगा और फिर रीस्टार्ट किया जाएगा।"
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager को ऐप्लिकेशन मेनू में जोड़ दिया गया।"
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "पहले सर्वर रोकें और चल रहे काम पूरे होने दें, फिर दोबारा कोशिश करें।"
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "आपके PATH के किसी फ़ोल्डर में basispm का लिंक जोड़ता है, ताकि आप किसी भी टर्मिनल से इस ऐप का कंसोल संस्करण चला सकें। ऐप के अपने-आप अपडेट होने के बाद भी लिंक काम करता रहता है।"
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "अभी आपके ऐप्लिकेशन मेनू में नहीं है।"
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "ऐप्लिकेशन मेनू में इंस्टॉल करें"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "इस ऐप को आपके होम फ़ोल्डर के Applications फ़ोल्डर में ले जाता है और ऐप्लिकेशन मेनू में जोड़ता है। ले जाने पर ऐप रीस्टार्ट होता है।"
     },
     {
       "key": "settings.cli.status.added",

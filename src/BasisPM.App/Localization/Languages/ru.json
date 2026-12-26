@@ -179,8 +179,16 @@
       "value": "Добавить Basis Package Manager в меню приложений, чтобы открывать его из лаунчера, как другие приложения?"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Установить Basis Package Manager? Приложение будет перемещено в {0} (имеющаяся там копия будет заменена), добавлено в меню приложений и перезапущено."
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager добавлен в меню приложений."
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "Сначала остановите сервер и дождитесь завершения текущих задач, затем повторите попытку."
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "Добавляет ссылку на basispm в папку из PATH, чтобы консольную версию этого приложения можно было запускать из любого терминала. Ссылка продолжает работать после обновлений приложения."
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "Пока не в меню приложений."
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "Установить в меню приложений"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "Перемещает приложение в папку Applications в вашей домашней папке и добавляет его в меню приложений. После перемещения приложение перезапускается."
     },
     {
       "key": "settings.cli.status.added",

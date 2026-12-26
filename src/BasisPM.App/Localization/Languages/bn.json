@@ -179,8 +179,16 @@
       "value": "Basis Package Manager অ্যাপ্লিকেশন মেনুতে যোগ করবেন, যাতে অন্যান্য অ্যাপের মতো লঞ্চার থেকে এটি খুলতে পারেন?"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Basis Package Manager ইনস্টল করবেন? এটি {0}-এ সরানো হবে (সেখানে থাকা কপি প্রতিস্থাপিত হবে), অ্যাপ্লিকেশন মেনুতে যোগ হবে, তারপর পুনরায় চালু হবে।"
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager অ্যাপ্লিকেশন মেনুতে যোগ করা হয়েছে।"
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "আগে সার্ভার বন্ধ করুন এবং চলমান কাজ শেষ হতে দিন, তারপর আবার চেষ্টা করুন।"
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "আপনার PATH-এর একটি ফোল্ডারে basispm-এর একটি লিঙ্ক যোগ করে, যাতে যেকোনো টার্মিনাল থেকে এই অ্যাপের কনসোল সংস্করণ চালাতে পারেন। অ্যাপ নিজে আপডেট হওয়ার পরেও লিঙ্কটি কাজ করে।"
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "এখনও আপনার অ্যাপ্লিকেশন মেনুতে নেই।"
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "অ্যাপ্লিকেশন মেনুতে ইনস্টল করুন"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "এই অ্যাপটিকে আপনার হোম ফোল্ডারের Applications ফোল্ডারে সরায় এবং অ্যাপ্লিকেশন মেনুতে যোগ করে। সরানো হলে অ্যাপটি পুনরায় চালু হয়।"
     },
     {
       "key": "settings.cli.status.added",

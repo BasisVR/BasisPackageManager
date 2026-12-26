@@ -179,8 +179,16 @@
       "value": "Basis Package Manager کو ایپلیکیشنز مینو میں شامل کریں تاکہ آپ اسے دوسری ایپس کی طرح لانچر سے کھول سکیں؟"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Basis Package Manager انسٹال کریں؟ اسے {0} پر منتقل کیا جائے گا (وہاں موجود کاپی بدل دی جائے گی)، ایپلیکیشنز مینو میں شامل کیا جائے گا اور پھر دوبارہ شروع کیا جائے گا۔"
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager کو ایپلیکیشنز مینو میں شامل کر دیا گیا۔"
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "پہلے سرور بند کریں اور جاری کام مکمل ہونے دیں، پھر دوبارہ کوشش کریں۔"
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "آپ کے PATH کے ایک فولڈر میں basispm کا لنک شامل کرتا ہے، تاکہ آپ کسی بھی ٹرمینل سے اس ایپ کا کنسول ورژن چلا سکیں۔ ایپ کے خود اپڈیٹ ہونے کے بعد بھی لنک کام کرتا رہتا ہے۔"
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "ابھی آپ کے ایپلیکیشنز مینو میں نہیں ہے۔"
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "ایپلیکیشنز مینو میں انسٹال کریں"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "اس ایپ کو آپ کے ہوم فولڈر کے Applications فولڈر میں منتقل کرتا ہے اور ایپلیکیشنز مینو میں شامل کرتا ہے۔ منتقل ہونے پر ایپ دوبارہ شروع ہوتی ہے۔"
     },
     {
       "key": "settings.cli.status.added",

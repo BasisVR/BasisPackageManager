@@ -1,3 +1,4 @@
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using BasisPM.App.Localization;
 using BasisPM.App.Services;
@@ -651,18 +652,52 @@ public sealed class MainWindowViewModel : ObservableObject
             settings.AskedDesktopShortcut = true;
             await _settingsService.SaveAsync(settings); // ask once, even if they decline
 
-            var yes = await Dialogs.ConfirmAsync(L.Tr(menu ? "shell.appMenu.dialogTitle" : "shell.desktopShortcut.dialogTitle"),
-                L.Tr(menu ? "shell.appMenu.dialogMessage" : "shell.desktopShortcut.dialogMessage"));
-            if (!yes) return;
-
-            if (menu) DesktopIntegration.AddToApplicationsMenu();
-            else _updateService.CreateDesktopShortcut();
-            SetStatus(L.Tr(menu ? "shell.status.appMenuAdded" : "shell.status.desktopShortcutCreated"), StatusKind.Success);
+            if (menu)
+            {
+                await InstallToApplicationsMenuAsync();
+                return;
+            }
+            if (!await Dialogs.ConfirmAsync(L.Tr("shell.desktopShortcut.dialogTitle"), L.Tr("shell.desktopShortcut.dialogMessage"))) return;
+            _updateService.CreateDesktopShortcut();
+            SetStatus(L.Tr("shell.status.desktopShortcutCreated"), StatusKind.Success);
         }
         catch (Exception ex)
         {
             DiagnosticLog.Write("Creating the desktop shortcut", ex);
-            SetStatus(L.Tr(menu ? "shell.status.appMenuFailed" : "shell.status.desktopShortcutFailed", ex.Message), StatusKind.Error);
+            SetStatus(L.Tr("shell.status.desktopShortcutFailed", ex.Message), StatusKind.Error);
+        }
+    }
+
+    /// <summary>
+    /// Asks, then moves the AppImage to ~/Applications and adds it to the applications menu (Linux).
+    /// Restarts from the new place when the file moved.
+    /// </summary>
+    public async Task InstallToApplicationsMenuAsync()
+    {
+        try
+        {
+            var message = DesktopIntegration.WouldMove
+                ? L.Tr("shell.appMenu.installMessage", DesktopIntegration.InstalledPath)
+                : L.Tr("shell.appMenu.dialogMessage");
+            if (!await Dialogs.ConfirmAsync(L.Tr("shell.appMenu.dialogTitle"), message)) return;
+            if (DesktopIntegration.WouldMove && (IsUpdating || ServerVM.IsServerRunning || Work.AnyRunning))
+            {
+                SetStatus(L.Tr("shell.status.appMenuBusy"), StatusKind.Error, null, InstallToApplicationsMenuAsync, "appmenu");
+                return;
+            }
+
+            if (DesktopIntegration.Install() && Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                DesktopIntegration.RestartInto = DesktopIntegration.InstalledPath;
+                desktop.Shutdown();
+                return;
+            }
+            SetStatus(L.Tr("shell.status.appMenuAdded"), StatusKind.Success, key: "appmenu");
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Installing to the applications menu", ex);
+            SetStatus(L.Tr("shell.status.appMenuFailed", ex.Message), StatusKind.Error, null, InstallToApplicationsMenuAsync, "appmenu");
         }
     }
 

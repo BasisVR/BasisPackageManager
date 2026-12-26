@@ -11,6 +11,11 @@ public sealed class ProjectWork
     private readonly Dictionary<string, Slot> _slots = new(KeyComparer);
     private long _nextOwner;
 
+    public bool AnyRunning
+    {
+        get { lock (_gate) return _slots.Count > 0; }
+    }
+
     public bool IsBusy(string projectRoot)
     {
         lock (_gate) return _slots.ContainsKey(Key(projectRoot));
