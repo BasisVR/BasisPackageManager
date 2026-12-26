@@ -53,6 +53,7 @@ public sealed class CatalogPackageVersion
     [JsonPropertyName("unityRelease"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? UnityRelease { get; set; }
     [JsonPropertyName("basis"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonConverter(typeof(BasisCompatibilityConverter))] public BasisCompatibility? Basis { get; set; }
     [JsonPropertyName("gitDependencies"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, string>? GitDependencies { get; set; }
+    [JsonPropertyName("legacyPackages"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? LegacyPackages { get; set; }
 }
 
 public sealed class CatalogAuthor

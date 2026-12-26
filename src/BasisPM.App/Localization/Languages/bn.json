@@ -2007,6 +2007,26 @@
       "value": "{0} শুধু {1}-এর জন্য ছিল, কিন্তু এতে লোকাল সম্পাদনা আছে, তাই এটি থাকছে এবং এখন সরাসরি যোগ করা হিসেবে গণ্য হবে।"
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "প্রতিস্থাপিত প্যাকেজ সরানো হচ্ছে"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "{0} সরানো হয়েছে: {1} এর জায়গা নেয়।"
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} {0}-এর জায়গা নেয়, কিন্তু {0} এই প্রকল্পের অংশ, তাই রাখা হয়েছে। দুটির সংঘাত হলে নিজে সরিয়ে দিন।"
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} {0}-এর জায়গা নেয়, কিন্তু {0}-এ লোকাল সম্পাদনা আছে, তাই রাখা হয়েছে। আর দরকার না হলে সরিয়ে দিন।"
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "প্রতিস্থাপিত প্যাকেজ সরানো যায়নি: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "Packages/manifest.json থেকে {0} সরানো হয়েছে। এর ফাইলগুলো Basis চেকআউটে থাকে, তাই Install ডাউনলোড ছাড়াই এটি ফিরিয়ে আনে।"
     },

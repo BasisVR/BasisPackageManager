@@ -2007,6 +2007,26 @@
       "value": "{0} war nur für {1} da, hat aber lokale Änderungen. Es bleibt und gilt jetzt als direkt hinzugefügt."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "Ersetzte Pakete werden entfernt"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "{0} entfernt: {1} ersetzt es."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} ersetzt {0}, aber {0} gehört zu diesem Projekt und wurde behalten. Entferne es selbst, falls sich beide stören."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} ersetzt {0}, aber {0} hat lokale Änderungen und wurde behalten. Entferne es, wenn du sie nicht mehr brauchst."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "Ersetzte Pakete konnten nicht entfernt werden: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "{0} wurde aus Packages/manifest.json entfernt. Die Dateien bleiben im Basis-Checkout, daher holt Installieren es ohne Download zurück."
     },

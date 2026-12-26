@@ -2007,6 +2007,26 @@
       "value": "{0} 只为 {1} 而安装，但它有本地修改，因此保留，并改为视作直接添加。"
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "正在移除被取代的包"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "已移除 {0}：{1} 取代了它。"
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} 取代 {0}，但 {0} 是此项目的一部分，因此保留。如果两者冲突，请自行移除。"
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} 取代 {0}，但 {0} 有本地修改，因此保留。不再需要这些修改时请移除它。"
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "无法移除被取代的包：{0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "已从 Packages/manifest.json 移除 {0}。它的文件仍保留在 Basis 检出中，因此安装时无需重新下载。"
     },

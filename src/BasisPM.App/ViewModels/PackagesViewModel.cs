@@ -1427,6 +1427,8 @@ public sealed partial class PackagesViewModel : ObservableObject
         var added = 0;
         var resolved = new DependencyResolver(_catalogService).Resolve(_catalog, requested).Resolved
             .Where(r => !string.Equals(r.Key, dependent, StringComparison.OrdinalIgnoreCase)).ToList();
+        var replaced = ReplacedIn(target);
+        resolved.RemoveAll(r => replaced.ContainsKey(r.Key) && !target.Manifest.Dependencies.ContainsKey(r.Key));
         var pending = resolved.Select(r => r.Key).Where(name => !installing.Contains(name) && !target.Manifest.Dependencies.ContainsKey(name)).ToList();
         SetPending(target, pending, true);
         try
@@ -1734,6 +1736,85 @@ public sealed partial class PackagesViewModel : ObservableObject
                 SetStatus(L.Tr("packages.status.removeError", displayName, ex.Message), StatusKind.Error, target.DisplayName, Retry, key);
             }
         });
+
+    private IReadOnlyDictionary<string, string> ReplacedIn(BasisInstall target) => PackageReplacements.InProject(target.UnityProjectPath, _catalog);
+
+    /// <summary>Removes the packages that freshly installed ones replace, for example a tool that a bigger package now ships itself.</summary>
+    private async Task RemoveReplacedAsync(BasisInstall target, IReadOnlyCollection<string> installed)
+    {
+        try
+        {
+            if (!target.HasUnityProject || !installed.Any(id => PackageReplacements.Find(target.UnityProjectPath, id, _catalog).Count > 0))
+            {
+                return;
+            }
+            await ProjectWorkAsync(target, L.Tr("packages.status.removingReplaced"), () => RemoveReplacedNowAsync(target, installed));
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write("Removing replaced packages", ex);
+            SetStatus(L.Tr("packages.status.replacedFailed", ex.Message), StatusKind.Error, target.DisplayName);
+        }
+    }
+
+    private async Task RemoveReplacedNowAsync(BasisInstall target, IReadOnlyCollection<string> installed)
+    {
+        var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, by, embedded) in installed.SelectMany(i => PackageReplacements.Find(target.UnityProjectPath, i, _catalog)).DistinctBy(r => r.Id, StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var (name, replacer) = (DisplayNameOf(id), DisplayNameOf(by));
+            // Two packages can name each other; the first one handled stays.
+            if (!PackageReplacements.Find(target.UnityProjectPath, by, _catalog).Any(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+            // Removing also deletes a clone that has no mount record, so look at the folder itself.
+            var clone = WorkingCloneMount(target, id)?.FolderPath ?? BasisDevStore.CloneFolder(target.UnityProjectPath, id);
+            var edited = MountService.IsWorkingClone(clone) && await _mountService.HasLocalWorkAsync(clone);
+            if (embedded || edited || IsCheckoutPackage(target, id) || ReferenceEquals(target, _install) && IsIncluded(id))
+            {
+                SetStatus(L.Tr(edited ? "packages.status.replacedKeptEdits" : "packages.status.replacedKept", name, replacer), StatusKind.Error, target.DisplayName, key: QueueKey(target, id));
+                continue;
+            }
+            var root = MountedPackageRoot(target, id);
+            var result = await _mountService.RemoveAsync(target, id);
+            if (!result.Ok)
+            {
+                SetStatus(L.Tr("packages.status.removeError", name, result.Error ?? ""), StatusKind.Error, target.DisplayName, () => RemoveByNameAsync(target, id, name), QueueKey(target, id));
+                continue;
+            }
+            changed.Add(by);
+            var serverProblem = await RemoveServerSideAsync(target, id, root);
+            var (_, kept, problems) = await RemoveUnneededAsync(target, id);
+            SetStatus(L.Tr("packages.status.replacedRemoved", name, replacer), StatusKind.Success, target.DisplayName, key: QueueKey(target, id));
+            if (kept.Count > 0)
+            {
+                SetStatus(L.Tr("packages.status.keptEditedDependency", string.Join(", ", kept.Select(DisplayNameOf)), name), StatusKind.Info, target.DisplayName);
+            }
+            if (serverProblem is not null)
+            {
+                problems.Add(L.Tr("packages.status.serverRemoveFailed", serverProblem));
+            }
+            if (problems.Count > 0)
+            {
+                SetStatus(string.Join("\n", problems), StatusKind.Error, target.DisplayName);
+            }
+        }
+        if (changed.Count == 0)
+        {
+            return;
+        }
+        await ReloadManifestAsync(target);
+        foreach (var by in changed)
+        {
+            // What was removed may have provided something the new package needs.
+            if (CatalogEntryFor(by) is { } entry && SemVer.TryParse(entry.Version, out _))
+            {
+                await InstallCatalogDependenciesAsync(target, by, new[] { (by, $"^{entry.Version}") }, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { by });
+            }
+        }
+        RefreshInstalled();
+    }
 
     /// <summary>Removes the dependencies only <paramref name="removedId"/> needed, then theirs in turn. One with local
     /// edits stays and counts as added directly from then on.</summary>
@@ -2412,9 +2493,12 @@ public sealed partial class PackagesViewModel : ObservableObject
         try
         {
             await ReloadManifestAsync(target);
+            var replaced = ReplacedIn(target);
+            // A list doesn't bring back a package that an installed one replaces; choosing Install on that package does.
             var plan = PackageBatchInstaller.Plan(_catalog, _catalogService, packageList.Packages, target.Manifest,
-                id => IsPackagePresentInSource(target, id) || (ReferenceEquals(target, _install) && IsIncluded(id)),
-                (id, url) => AdvisoryService.Match(_advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true });
+                id => IsPackagePresentInSource(target, id) || (ReferenceEquals(target, _install) && IsIncluded(id)) || !fromQueue && replaced.ContainsKey(id),
+                (id, url) => AdvisoryService.Match(_advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true },
+                replaced.ContainsKey);
             var skipped = 0;
             foreach (var skip in plan.Skipped)
             {
@@ -2562,6 +2646,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             {
                 return;
             }
+            await RemoveReplacedNowAsync(target, plan.Install.Select(p => p.Id).ToList());
             var skipNote = skipped > 0 ? L.Tr("packages.status.skipNote", skipped) : "";
             _shell.ClearFailure(key);
             SetStatus(L.Tr("packages.status.addedPackageList", packageList.Name, packageList.Packages.Count, skipNote, target.DisplayName),

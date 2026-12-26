@@ -2007,6 +2007,26 @@
       "value": "{0} stond er alleen voor {1}, maar heeft lokale wijzigingen. Het blijft staan en telt nu als direct toegevoegd."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "Vervangen pakketten verwijderen"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "{0} verwijderd: {1} vervangt het."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} vervangt {0}, maar {0} hoort bij dit project en is behouden. Verwijder het zelf als de twee botsen."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} vervangt {0}, maar {0} heeft lokale wijzigingen en is behouden. Verwijder het als je ze niet meer nodig hebt."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "Kon vervangen pakketten niet verwijderen: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "{0} is uit Packages/manifest.json verwijderd. De bestanden blijven in de Basis-checkout, dus Installeren zet het terug zonder download."
     },

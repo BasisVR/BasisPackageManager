@@ -2007,6 +2007,26 @@
       "value": "{0} सिर्फ़ {1} के लिए था, लेकिन इसमें लोकल बदलाव हैं, इसलिए यह रहेगा और अब सीधे जोड़ा गया माना जाएगा।"
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "बदले गए पैकेज हटाए जा रहे हैं"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "{0} हटाया गया: {1} इसकी जगह लेता है।"
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} {0} की जगह लेता है, लेकिन {0} इस प्रोजेक्ट का हिस्सा है, इसलिए रखा गया। दोनों टकराएँ तो इसे खुद हटाएँ।"
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} {0} की जगह लेता है, लेकिन {0} में लोकल बदलाव हैं, इसलिए रखा गया। ज़रूरत न रहने पर इसे हटाएँ।"
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "बदले गए पैकेज नहीं हटाए जा सके: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "{0} को Packages/manifest.json से हटा दिया गया। इसकी फ़ाइलें Basis चेकआउट में रहती हैं, इसलिए Install इसे बिना डाउनलोड के वापस ले आता है।"
     },

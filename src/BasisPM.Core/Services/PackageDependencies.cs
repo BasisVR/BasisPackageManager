@@ -15,13 +15,16 @@ public sealed record PackageDependent(string Id, string DisplayName, string Root
 
 public static class PackageDependencies
 {
-    public static IReadOnlySet<string> PresentIds(string unityProjectPath)
+    /// <summary>The packages the project has, and the ones an installed package replaces, which nothing should install again.</summary>
+    public static IReadOnlySet<string> PresentIds(string unityProjectPath, Catalog? catalog = null)
     {
         var packages = Path.Combine(unityProjectPath, "Packages");
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ids.UnionWith(UnityPackageMap.ReadDependencies(Path.Combine(packages, "manifest.json")).Keys);
         ids.UnionWith(UnityPackageMap.ReadDependencies(Path.Combine(packages, "packages-lock.json")).Keys);
-        ids.UnionWith(UnityPackageMap.List(unityProjectPath, includeAssets: false).Select(p => p.Id));
+        var installed = UnityPackageMap.List(unityProjectPath, includeAssets: false);
+        ids.UnionWith(installed.Select(p => p.Id));
+        ids.UnionWith(PackageReplacements.InProject(installed, catalog).Keys);
         return ids;
     }
 
@@ -63,7 +66,7 @@ public static class PackageDependencies
 
     public static IReadOnlyList<PackageDependency> AnalyzeInstalled(string unityProjectPath, string packageRoot, PackageManifest? manifest, Catalog? catalog) =>
         PackageJsonFile.Read(packageRoot) is { } package
-            ? Analyze(package, PresentIds(unityProjectPath), RegistryScopes(manifest), catalog)
+            ? Analyze(package, PresentIds(unityProjectPath, catalog), RegistryScopes(manifest), catalog)
             : Array.Empty<PackageDependency>();
 
     public static IReadOnlyList<PackageDependent> FindDependents(string unityProjectPath, string packageId, Catalog? catalog = null)

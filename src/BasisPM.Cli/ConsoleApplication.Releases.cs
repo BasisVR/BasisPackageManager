@@ -64,5 +64,6 @@ internal sealed partial class ConsoleApplication
         }
         Out.Success($"Added {id} {release.Tag} from its release zip ({release.ZipName}) into Packages/{id}.");
         if (!noDeps) await InstallMissingDependenciesAsync(install, catalog, id, assumeYes, shipped, 0);
+        await RemoveReplacedAsync(install, new[] { id }, catalog, shipped, assumeYes, noDeps);
     }
 }

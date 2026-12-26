@@ -2007,6 +2007,26 @@
       "value": "{0} был нужен только для {1}, но в нём есть локальные правки, поэтому он остаётся и теперь считается добавленным напрямую."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "Удаление заменённых пакетов"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "Удалён {0}: его заменяет {1}."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} заменяет {0}, но {0} входит в этот проект, поэтому он оставлен. Удалите его сами, если они конфликтуют."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} заменяет {0}, но в {0} есть локальные правки, поэтому он оставлен. Удалите его, когда они станут не нужны."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "Не удалось удалить заменённые пакеты: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "{0} удалён из Packages/manifest.json. Его файлы остаются в checkout Basis, поэтому «Установить» вернёт его без загрузки."
     },

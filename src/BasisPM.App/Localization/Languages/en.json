@@ -2007,6 +2007,26 @@
       "value": "{0} was only there for {1}, but it has local edits, so it stays and now counts as added directly."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "Removing replaced packages"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "Removed {0}: {1} replaces it."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} replaces {0}, but {0} is part of this project, so it was kept. Remove it yourself if the two clash."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} replaces {0}, but {0} has local edits, so it was kept. Remove it when you're done with them."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "Couldn't remove replaced packages: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "Removed {0} from Packages/manifest.json. Its files stay in the Basis checkout, so Install brings it back without a download."
     },

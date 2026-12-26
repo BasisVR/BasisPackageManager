@@ -286,6 +286,7 @@ public sealed class PackageStore
         Commit = v?.Commit,
         Dependencies = MergeDependencies(v?.Dependencies, p.Dependencies),
         GitDependencies = v?.GitDependencies is { Count: > 0 } git ? git : null,
+        LegacyPackages = Replaced(p, v),
         Author = new CatalogAuthor { Name = p.Author, Url = p.AuthorUrl },
         Image = p.Image,
         Icon = p.Icon,
@@ -316,11 +317,15 @@ public sealed class PackageStore
         Commit = v.Commit,
         Dependencies = v.Dependencies is { Count: > 0 } dependencies ? dependencies : null,
         GitDependencies = v.GitDependencies is { Count: > 0 } git ? git : null,
+        LegacyPackages = Replaced(p, v),
         Author = new CatalogAuthor { Name = p.Author, Url = p.AuthorUrl },
         Source = p.Source,
         Sources = p.Sources,
         Server = p.Server,
     };
+
+    private static List<string>? Replaced(RegistryPackage p, RegistryVersion? v) =>
+        PackageReplacements.Clean(p.Id, v?.LegacyPackages, p.LegacyPackages) is { Count: > 0 } replaced ? replaced.ToList() : null;
 
     public static string PinnedUrl(string gitUrl, string? gitRef) =>
         !string.IsNullOrWhiteSpace(gitRef) && GitUrlPolicy.IsSafeRef(gitRef) && UpmGitUrl.Parse(gitUrl) is { Ref: null } parsed ? parsed.ToManifestUrl(gitRef.Trim(), parsed.Path) : gitUrl;

@@ -29,6 +29,7 @@ public sealed record BpmPackageInfo(string Id, string Folder, string? Version, I
     public IReadOnlyDictionary<string, string> UnityNeeds { get; init; } = new Dictionary<string, string>();
     public IReadOnlySet<string> AssemblyNeeds { get; init; } = new HashSet<string>();
     public string? GitSource { get; init; }
+    public IReadOnlyList<string> Replaces { get; init; } = Array.Empty<string>();
     public string? DisplayName { get; init; }
     public string? Description { get; init; }
 }
@@ -116,6 +117,7 @@ public sealed partial class BpmService
             }
         }
         var queue = new Queue<(string Id, string Version, int Depth, string? NeededBy)>();
+        var replaces = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
         foreach (var (id, package) in manifest.Packages)
         {
             if (!BasisDevStore.IsValidId(id)) { issues.Add(new(BpmIssueLevel.Error, id, $"\"{id}\" isn't a valid package name.")); continue; }
@@ -143,6 +145,7 @@ public sealed partial class BpmService
             entry.Depth = depth;
             entry.Preset = preset?.Preset;
             locked.Packages[id] = entry;
+            replaces[id] = PackageReplacements.Of(id, entry.PackageVersion, info?.Replaces, catalog);
             if (info is null) continue;
             var fromDefault = defaultCheckout is null ? null : indexes.GetValueOrDefault(defaultCheckout);
             var unityNeeds = info.UnityNeeds.Where(u => fromDefault?.ContainsKey(u.Key) == true && !info.Needs.ContainsKey(u.Key) && !info.GitNeeds.ContainsKey(u.Key)).ToList();
@@ -165,12 +168,52 @@ public sealed partial class BpmService
             }
         }
 
+        DropReplaced(manifest, locked, replaces, done, issues);
         var fromPresets = locked.Packages.Values.Count(p => p.Preset is not null);
         var summary = $"Locked {locked.Packages.Count} package(s) from {locked.Checkouts.Count} checkout(s) in {BpmStore.LockFileName}." + (fromPresets > 0 ? $" {fromPresets} came from preset(s) {string.Join(", ", expansion.Presets.Select(p => p.Reference))}." : "");
         try { BpmStore.Save(projectPath, manifest, locked); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { issues.Add(new(BpmIssueLevel.Error, BpmStore.LockFileName, ex.Message)); }
         done.Add(summary);
         return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
+    }
+
+    /// <summary>Takes packages another locked package replaces out of the lock, then the dependencies only they needed. One the
+    /// project lists, or that a checkout or a folder provides, stays and is reported instead.</summary>
+    private static void DropReplaced(BpmManifest manifest, BpmLock locked, IReadOnlyDictionary<string, IReadOnlyList<string>> replaces, List<string> done, List<BpmIssue> issues)
+    {
+        var dropped = false;
+        foreach (var (replacer, ids) in replaces.OrderBy(r => manifest.Packages.ContainsKey(r.Key) ? 0 : 1).ThenBy(r => r.Key, StringComparer.Ordinal))
+        {
+            if (!locked.Packages.ContainsKey(replacer))
+            {
+                continue;
+            }
+            foreach (var id in ids)
+            {
+                if (locked.Packages.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase)) is not { } key)
+                {
+                    continue;
+                }
+                if (BpmVersion.Parse(locked.Packages[key].Version).Kind != BpmVersionKind.Git || manifest.Packages.ContainsKey(key))
+                {
+                    issues.Add(new(BpmIssueLevel.Warning, key, $"{replacer} replaces {key}, but the project has both. Remove {key} if they clash."));
+                    continue;
+                }
+                locked.Packages.Remove(key);
+                done.Add($"Left out {key}: {replacer} replaces it.");
+                dropped = true;
+            }
+        }
+        while (dropped)
+        {
+            var needed = locked.Packages.Values.SelectMany(p => p.Dependencies?.Keys ?? Enumerable.Empty<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var unneeded = locked.Packages.Where(p => p.Value.Depth > 0 && p.Value.Preset is null && !manifest.Packages.ContainsKey(p.Key) && !needed.Contains(p.Key)).Select(p => p.Key).ToList();
+            foreach (var id in unneeded)
+            {
+                locked.Packages.Remove(id);
+            }
+            dropped = unneeded.Count > 0;
+        }
     }
 
     private async Task<(BpmLockCheckout? Entry, IReadOnlyDictionary<string, BpmPackageInfo>? Index, BpmIssue? Problem)> ResolveCheckoutAsync(
@@ -1892,12 +1935,18 @@ public sealed partial class BpmService
                 UnityNeeds = Map(root, "dependencies") ?? new Dictionary<string, string>(StringComparer.Ordinal),
                 DisplayName = Text(root, "displayName"),
                 Description = Text(root, "description"),
+                Replaces = List(root, "legacyPackages"),
             };
         }
         catch (JsonException) { return null; }
 
         static string? Text(JsonElement root, string key) =>
             root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { } text && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
+
+        static IReadOnlyList<string> List(JsonElement root, string key) =>
+            root.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Array
+                ? value.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.String).Select(i => i.GetString()!).ToList()
+                : Array.Empty<string>();
 
         static Dictionary<string, string>? Map(JsonElement root, string key)
         {

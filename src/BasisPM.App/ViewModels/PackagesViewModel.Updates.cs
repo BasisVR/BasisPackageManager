@@ -102,7 +102,7 @@ public sealed partial class PackagesViewModel
     {
         var gaps = new Dictionary<string, IReadOnlyList<PackageDependency>>(StringComparer.OrdinalIgnoreCase);
         if (ids.Count == 0) return gaps;
-        var present = PackageDependencies.PresentIds(install.UnityProjectPath);
+        var present = PackageDependencies.PresentIds(install.UnityProjectPath, catalog);
         var scopes = PackageDependencies.RegistryScopes(install.Manifest);
         var roots = UnityPackageMap.List(install.UnityProjectPath, includeAssets: false).ToDictionary(p => p.Id, p => p.Root, StringComparer.OrdinalIgnoreCase);
         foreach (var id in ids)

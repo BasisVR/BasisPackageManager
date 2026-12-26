@@ -102,6 +102,10 @@ public sealed partial class PackagesViewModel
             _installedThisRun.Remove(run.Target.RepoRoot);
         }
         if (runs.Count == 0) return;
+        foreach (var (target, ids) in runs)
+        {
+            await RemoveReplacedAsync(target, ids);
+        }
         if (!ValidateAfterInstall)
         {
             return;

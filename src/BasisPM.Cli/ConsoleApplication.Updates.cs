@@ -112,6 +112,7 @@ internal sealed partial class ConsoleApplication
                 if (entry is not null && await SyncServerSideAsync(install, entry, result.ManifestValue ?? info.Url) is { } problem)
                     Out.Warning($"The Unity side is updated, but the Basis Server side was not: {problem}");
                 await InstallMissingDependenciesAsync(install, catalog, info.PackageId, assumeYes, shipped, 0);
+                await RemoveReplacedAsync(install, new[] { info.PackageId }, catalog, shipped, assumeYes);
                 return true;
             case PackageUpdateOutcome.Declined:
                 Out.Warning($"Left {info.PackageId} as it was.");

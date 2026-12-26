@@ -2007,6 +2007,26 @@
       "value": "{0} solo estaba por {1}, pero tiene cambios locales, así que se queda y ahora cuenta como añadido directamente."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "Quitando paquetes reemplazados"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "Se quitó {0}: {1} lo reemplaza."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} reemplaza a {0}, pero {0} forma parte de este proyecto, así que se conservó. Quítalo tú si entran en conflicto."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} reemplaza a {0}, pero {0} tiene cambios locales, así que se conservó. Quítalo cuando ya no los necesites."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "No se pudieron quitar los paquetes reemplazados: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "Se quitó {0} de Packages/manifest.json. Sus archivos se quedan en el checkout de Basis, así que Instalar lo regresa sin descargar nada."
     },

@@ -2007,6 +2007,26 @@
       "value": "{0} 只為 {1} 而安裝，但它有本機修改，因此保留，並改為視作直接新增。"
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "正在移除被取代的套件"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "已移除 {0}：{1} 取代了它。"
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} 取代 {0}，但 {0} 是此專案的一部分，因此保留。如果兩者衝突，請自行移除。"
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} 取代 {0}，但 {0} 有本機修改，因此保留。不再需要這些修改時請移除它。"
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "無法移除被取代的套件：{0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "已從 Packages/manifest.json 移除 {0}。它的檔案仍保留在 Basis 簽出中，因此安裝時不必重新下載。"
     },

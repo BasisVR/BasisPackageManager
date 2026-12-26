@@ -45,6 +45,8 @@ public sealed class RegistryPackage
     // Optional author-provided link (homepage / showcase / docs / video), shown on the package's page.
     [JsonPropertyName("link")] public string? Link { get; set; }
     [JsonPropertyName("server"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Server { get; set; }
+    // Packages this one takes the place of, for a package whose own package.json has no legacyPackages.
+    [JsonPropertyName("legacyPackages"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? LegacyPackages { get; set; }
     [JsonPropertyName("versions"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<RegistryVersion>? Versions { get; set; }
 }
 
@@ -61,6 +63,7 @@ public sealed class RegistryVersion
     [JsonPropertyName("license"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? License { get; set; }
     [JsonPropertyName("dependencies"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, string>? Dependencies { get; set; }
     [JsonPropertyName("gitDependencies"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string, string>? GitDependencies { get; set; }
+    [JsonPropertyName("legacyPackages"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? LegacyPackages { get; set; }
 }
 
 public sealed class RegistrySubmission

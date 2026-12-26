@@ -187,6 +187,26 @@ public sealed class MultiVersionCatalogTests
     }
 
     [Fact]
+    public async Task Replaced_packages_come_from_each_version_and_the_registry_entry()
+    {
+        var source = new FakeSource { Tags = new List<RepoTag> { new("v1.0.0", "aaa"), new("v2.0.0", "bbb") } };
+        source.Add("tag:v1.0.0", Manifest("1.0.0"));
+        source.Add("tag:v2.0.0", Manifest("2.0.0", extra: """, "legacyPackages": [ "com.someone.old", "com.someone.thing", "com.unity.ugui" ]"""));
+        var p = Package();
+        p.Versions = (await new PackageVersionCrawler(source).CrawlAsync(p)).ToList();
+
+        var crawled = PackageStore.BuildCatalog(new[] { p }).Packages["com.someone.thing"].Versions;
+        Assert.Equal(new[] { "com.someone.old" }, crawled["2.0.0"].LegacyPackages);
+        Assert.Null(crawled["1.0.0"].LegacyPackages);
+        Assert.DoesNotContain("legacyPackages", JsonSerializer.Serialize(crawled["1.0.0"]));
+
+        p.LegacyPackages = new List<string> { "com.someone.other" };
+        var added = PackageStore.BuildCatalog(new[] { p }).Packages["com.someone.thing"].Versions;
+        Assert.Equal(new[] { "com.someone.old", "com.someone.other" }, added["2.0.0"].LegacyPackages);
+        Assert.Equal(new[] { "com.someone.other" }, added["1.0.0"].LegacyPackages);
+    }
+
+    [Fact]
     public void BuildCatalog_keeps_one_version_when_nothing_was_crawled()
     {
         var p = Package();

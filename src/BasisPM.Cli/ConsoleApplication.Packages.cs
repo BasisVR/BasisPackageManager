@@ -271,6 +271,7 @@ internal sealed partial class ConsoleApplication
                 failed++;
             }
         }
+        await RemoveReplacedAsync(install, distinct.Select(e => e.Name), catalog, shipped, assumeYes, noDeps);
         if (failed > 0) _exitCode = 1;
     }
 
@@ -354,6 +355,7 @@ internal sealed partial class ConsoleApplication
             await RefuseAdvisedAsync(name, resolved.Url, resolved.DisplayName);
         }
         var added = 0;
+        var replaced = PackageReplacements.InProject(install.UnityProjectPath, catalog);
         foreach (var (name, resolved) in resolution.Resolved)
         {
             await ReloadManifestAsync(install);
@@ -361,7 +363,7 @@ internal sealed partial class ConsoleApplication
             {
                 continue;
             }
-            if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name))
+            if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name) || replaced.ContainsKey(name))
             {
                 BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, entry.Name, installedForIt: false);
                 continue;
@@ -454,12 +456,14 @@ internal sealed partial class ConsoleApplication
         return (mainUrl, false);
     }
 
-    private async Task<bool> HasUnsavedWorkAsync(MountRecord mount, CancellationToken ct = default)
+    private Task<bool> HasUnsavedWorkAsync(MountRecord mount, CancellationToken ct = default) => HasUnsavedWorkAsync(mount.FolderPath, ct);
+
+    private async Task<bool> HasUnsavedWorkAsync(string folder, CancellationToken ct = default)
     {
-        try { return await _mounts.HasLocalWorkAsync(mount.FolderPath, ct); }
+        try { return await _mounts.HasLocalWorkAsync(folder, ct); }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            DiagnosticLog.Write($"Checking {mount.FolderPath} for local work", ex);
+            DiagnosticLog.Write($"Checking {folder} for local work", ex);
             return true;
         }
     }
@@ -573,6 +577,55 @@ internal sealed partial class ConsoleApplication
         await RemoveUnneededAsync(install, key ?? id);
     }
 
+    /// <summary>Removes the packages that freshly installed ones replace, for example a tool that a bigger package now ships itself.</summary>
+    private async Task RemoveReplacedAsync(BasisInstall install, IEnumerable<string> installed, Catalog catalog, ShippedPackages shipped, bool assumeYes, bool noDeps = false)
+    {
+        foreach (var id in installed.Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var changed = false;
+            foreach (var (replaced, by, embedded) in PackageReplacements.Find(install.UnityProjectPath, id, catalog))
+            {
+                // Removing an earlier one can take this one along, when only that one needed it.
+                if (!PackageReplacements.Find(install.UnityProjectPath, id, catalog).Any(r => r.Id.Equals(replaced, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+                // Removing also deletes a clone that has no mount record, so look at the folder itself.
+                var clone = WorkingCloneMount(install, replaced)?.FolderPath ?? BasisDevStore.CloneFolder(install.UnityProjectPath, replaced);
+                var cloned = MountService.IsWorkingClone(clone);
+                if (embedded || shipped.IsIncluded(replaced) || !shipped.Known && !cloned)
+                {
+                    Out.Warning($"{by} replaces {replaced}, but {replaced} {(embedded ? "is a folder in Packages" : "may have come with Basis")}, so it was kept. Remove it yourself if the two clash.");
+                    continue;
+                }
+                if (cloned && await HasUnsavedWorkAsync(clone))
+                {
+                    Out.Warning($"{by} replaces {replaced}, but {replaced} has local edits in {RelativeTo(install.UnityProjectPath, clone)}, so it was kept. Run '{Prefix}remove-package {replaced}' when you're done with them.");
+                    continue;
+                }
+                var root = MountedPackageRoot(install, replaced);
+                var result = await _mounts.RemoveAsync(install, replaced);
+                if (!result.Ok)
+                {
+                    Out.Error($"Couldn't remove {replaced}, which {by} replaces: {result.Error}");
+                    _exitCode = 1;
+                    continue;
+                }
+                var serverProblem = await RemoveServerSideAsync(install, replaced, root);
+                changed = true;
+                Out.Success($"Removed {replaced}: {by} replaces it.");
+                if (serverProblem is not null) Out.Warning($"Its Basis Server side couldn't be removed: {serverProblem}");
+                await RemoveUnneededAsync(install, replaced);
+            }
+            if (changed && !noDeps)
+            {
+                // What was removed may have provided something the new package needs.
+                await InstallMissingDependenciesAsync(install, catalog, id, assumeYes, shipped, 0);
+            }
+        }
+        await ReloadManifestAsync(install);
+    }
+
     /// <summary>Removes the dependencies only <paramref name="removedId"/> needed, then theirs in turn. One with local
     /// edits stays and counts as added directly from then on.</summary>
     private async Task RemoveUnneededAsync(BasisInstall install, string removedId)
@@ -671,10 +724,11 @@ internal sealed partial class ConsoleApplication
         if (package.Dependencies is { Count: > 0 } dependencies)
         {
             var installing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
+            var replaced = PackageReplacements.InProject(install.UnityProjectPath, catalog);
             foreach (var (name, resolved) in new DependencyResolver(_catalogs).Resolve(catalog, dependencies.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value))).Resolved)
             {
                 await ReloadManifestAsync(install);
-                if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name))
+                if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name) || replaced.ContainsKey(name))
                 {
                     BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, id, installedForIt: false);
                     continue;
@@ -689,6 +743,7 @@ internal sealed partial class ConsoleApplication
         }
         Out.Success($"{(existed ? "Updated" : "Added")} {label} ({manifestUrl}) as an editable working copy{(added > 0 ? $" and {Plural(added, "registry dependency", "registry dependencies")}" : "")}.");
         if (!noDeps) await InstallMissingDependenciesAsync(install, catalog, id, assumeYes, shipped, 0);
+        await RemoveReplacedAsync(install, new[] { id }, catalog, shipped, assumeYes, noDeps);
     }
 
     private int AddCatalogDependencies(BasisInstall install, Catalog catalog, IEnumerable<(string Name, string Range)> requested, ShippedPackages shipped)
@@ -761,18 +816,21 @@ internal sealed partial class ConsoleApplication
         var install = await LoadInstallAsync();
         var catalog = await LoadCatalogAsync();
         var shipped = await LoadShippedPackagesAsync(install);
-        var (added, present, refused, _) = await InstallBatchAsync(install, catalog, shipped, list, assumeYes);
+        var (added, present, refused, _) = await InstallBatchAsync(install, catalog, shipped, list, assumeYes, isList: true);
+        await RemoveReplacedAsync(install, list.Packages.Select(p => p.Id), catalog, shipped, assumeYes);
         Out.Success($"Added {Plural(added, "package")} from {list.Name} to {install.DisplayName}" + (present > 0 ? $"; {present} {(present == 1 ? "was" : "were")} already there" : "") + (refused > 0 ? $"; {refused} skipped" : "") + ".");
         if (added > 0) Out.Hint("Unity downloads them the next time it opens or refreshes the project.");
     }
 
-    private async Task<(int Added, int Present, int Refused, List<string> AddedDirect)> InstallBatchAsync(BasisInstall install, Catalog catalog, ShippedPackages shipped, PackageList list, bool assumeYes)
+    private async Task<(int Added, int Present, int Refused, List<string> AddedDirect)> InstallBatchAsync(BasisInstall install, Catalog catalog, ShippedPackages shipped, PackageList list, bool assumeYes, bool isList = false)
     {
         var advisories = await LoadAdvisoriesAsync();
         await ReloadManifestAsync(install);
         PackageAdvisory? Advised(string id, string? url) => AdvisoryService.Match(advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true } advisory ? advisory : null;
+        var replaced = PackageReplacements.InProject(install.UnityProjectPath, catalog);
+        // A list doesn't bring back a package that an installed one replaces; naming that package in install-package does.
         var plan = PackageBatchInstaller.Plan(catalog, _catalogs, list.Packages, install.Manifest,
-            id => IsPresentInSource(install, shipped, id) || shipped.IsIncluded(id) || HasDependency(install, id), (id, url) => Advised(id, url) is not null);
+            id => IsPresentInSource(install, shipped, id) || shipped.IsIncluded(id) || HasDependency(install, id) || isList && replaced.ContainsKey(id), (id, url) => Advised(id, url) is not null, replaced.ContainsKey);
         int added = 0, refused = 0;
         var present = plan.Present.Count;
         foreach (var skip in plan.Skipped)

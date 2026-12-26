@@ -115,6 +115,12 @@ release fits before it downloads anything.
 `?path=` and `#ref` like a `manifest.json` line). They're cloned into `.basisdev` like any other
 install, and reviewed first when the URL isn't the Basis registry's.
 
+`legacyPackages` lists the ids of packages yours takes the place of, for example a tool you now ship
+yourself: `"legacyPackages": ["com.example.old-tool"]`. Installing or updating your package removes
+them, and nothing installs them again as a dependency while yours is there. A package with local
+edits, one that's a folder in `Packages`, and one that ships with Basis stay, with a warning. When
+a package doesn't list these itself, its entry in the registry's `packages.json` can, in the same field.
+
 ## Project files
 
 A project says which Basis and which packages it uses in two files at its root, next to `Assets`.

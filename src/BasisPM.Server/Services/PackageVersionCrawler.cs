@@ -75,6 +75,7 @@ public sealed class PackageVersionCrawler
         License = Text(manifest.License),
         Dependencies = Dependencies(manifest),
         GitDependencies = GitDependencies(manifest),
+        LegacyPackages = PackageReplacements.Clean(manifest.Name, manifest.LegacyPackages) is { Count: > 0 } replaced ? replaced.ToList() : null,
     };
 
     public static Dictionary<string, string>? Dependencies(UpmPackageJson manifest)

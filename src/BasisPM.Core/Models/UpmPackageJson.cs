@@ -17,6 +17,8 @@ public sealed class UpmPackageJson
     [JsonPropertyName("dependencies"), JsonConverter(typeof(StringMapConverter))] public Dictionary<string, string>? Dependencies { get; set; }
     [JsonPropertyName("vpmDependencies"), JsonConverter(typeof(StringMapConverter))] public Dictionary<string, string>? VpmDependencies { get; set; }
     [JsonPropertyName("gitDependencies"), JsonConverter(typeof(StringMapConverter))] public Dictionary<string, string>? GitDependencies { get; set; }
+    /// <summary>Packages this one takes the place of. Installing it removes them.</summary>
+    [JsonPropertyName("legacyPackages"), JsonConverter(typeof(StringListConverter))] public List<string>? LegacyPackages { get; set; }
     [JsonPropertyName("basis"), JsonConverter(typeof(BasisCompatibilityConverter))] public BasisCompatibility? Basis { get; set; }
 }
 
@@ -173,6 +175,47 @@ public sealed class BasisCompatibilityConverter : JsonConverter<BasisCompatibili
             writer.WriteEndArray();
         }
         writer.WriteEndObject();
+    }
+}
+
+/// <summary>Reads a list of strings, skipping anything in it that isn't one.</summary>
+public sealed class StringListConverter : JsonConverter<List<string>?>
+{
+    public override List<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            reader.Skip();
+            return null;
+        }
+        var list = new List<string>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType == JsonTokenType.String && reader.GetString() is { Length: > 0 } text)
+            {
+                list.Add(text);
+            }
+            else
+            {
+                reader.Skip();
+            }
+        }
+        return list;
+    }
+
+    public override void Write(Utf8JsonWriter writer, List<string>? value, JsonSerializerOptions options)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+            return;
+        }
+        writer.WriteStartArray();
+        foreach (var text in value)
+        {
+            writer.WriteStringValue(text);
+        }
+        writer.WriteEndArray();
     }
 }
 

@@ -2007,6 +2007,26 @@
       "value": "{0} は {1} のためだけに入っていましたが、ローカルの編集があるため残し、今後は直接追加したものとして扱います。"
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "置き換えられたパッケージを削除しています"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "{0} を削除しました。{1} に置き換えられます。"
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} は {0} を置き換えますが、{0} はこのプロジェクトの一部のため残しました。競合する場合は自分で削除してください。"
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} は {0} を置き換えますが、{0} にローカルの編集があるため残しました。不要になったら削除してください。"
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "置き換えられたパッケージを削除できませんでした: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "{0} を Packages/manifest.json から削除しました。ファイルは Basis のチェックアウトに残るため、インストールでダウンロードなしに戻せます。"
     },

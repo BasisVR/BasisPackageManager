@@ -70,9 +70,10 @@ public sealed class PackageBatchInstaller
     /// <summary>
     /// Works out what a package list adds: its entries plus their registry dependencies, each once, leaving out what
     /// <paramref name="isPresent"/> says the project already has. <paramref name="isAdvised"/> refuses a package (and whatever needs it).
+    /// A dependency that <paramref name="isReplaced"/> or a package of the list says is replaced isn't added.
     /// </summary>
     public static PackageListPlan Plan(Catalog catalog, CatalogService catalogs, IEnumerable<PackageListEntry> list, PackageManifest manifest,
-        Func<string, bool> isPresent, Func<string, string?, bool>? isAdvised = null)
+        Func<string, bool> isPresent, Func<string, string?, bool>? isAdvised = null, Func<string, bool>? isReplaced = null)
     {
         var plan = new PackageListPlan();
         var latest = catalogs.AllLatest(catalog).GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -94,6 +95,8 @@ public sealed class PackageBatchInstaller
             direct.Add((package, latest.GetValueOrDefault(package.Id)));
         }
         var directIds = direct.Select(d => d.Entry.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var replacedByList = direct.Where(d => d.Listed is not null).SelectMany(d => PackageReplacements.Clean(d.Listed!.Name, d.Listed.LegacyPackages)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool Provided(string id) => isPresent(id) || replacedByList.Contains(id) || isReplaced?.Invoke(id) == true;
         var items = new Dictionary<string, BatchPackage>(StringComparer.OrdinalIgnoreCase);
         var refused = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var dependenciesOf = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -142,7 +145,7 @@ public sealed class PackageBatchInstaller
                 continue;
             }
             var dependencies = resolution.Resolved.Where(r => !r.Key.Equals(listed.Name, StringComparison.OrdinalIgnoreCase)).ToList();
-            var blocked = dependencies.FirstOrDefault(d => !isPresent(d.Key) && (refused.Contains(d.Key) || isAdvised?.Invoke(d.Key, d.Value.Url) == true));
+            var blocked = dependencies.FirstOrDefault(d => !Provided(d.Key) && (refused.Contains(d.Key) || isAdvised?.Invoke(d.Key, d.Value.Url) == true));
             if (blocked.Value is not null)
             {
                 refused.Add(blocked.Key);
@@ -153,7 +156,7 @@ public sealed class PackageBatchInstaller
             dependenciesOf[listed.Name] = dependencies.Select(d => d.Key).ToList();
             foreach (var (name, version) in dependencies)
             {
-                if (directIds.Contains(name) || isPresent(name) || manifest.Dependencies.Keys.Any(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                if (directIds.Contains(name) || Provided(name) || manifest.Dependencies.Keys.Any(k => k.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 {
                     plan.PresentDependencies.Add((name, listed.Name));
                     continue;

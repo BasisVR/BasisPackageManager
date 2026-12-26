@@ -2007,6 +2007,26 @@
       "value": "{0} n'était là que pour {1}, mais il a des modifications locales : il reste et compte désormais comme ajouté directement."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "Suppression des paquets remplacés"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "{0} supprimé : {1} le remplace."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "{1} remplace {0}, mais {0} fait partie de ce projet et a été conservé. Supprimez-le vous-même s'ils entrent en conflit."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "{1} remplace {0}, mais {0} a des modifications locales et a été conservé. Supprimez-le quand vous n'en aurez plus besoin."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "Impossible de supprimer les paquets remplacés : {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "{0} a été retiré de Packages/manifest.json. Ses fichiers restent dans le checkout de Basis, donc Installer le remet sans téléchargement."
     },

@@ -2007,6 +2007,26 @@
       "value": "كانت {0} موجودة من أجل {1} فقط، لكن فيها تعديلات محلية، لذا تبقى وتُعدّ الآن مضافة مباشرة."
     },
     {
+      "key": "packages.status.removingReplaced",
+      "value": "جارٍ إزالة الحزم المستبدلة"
+    },
+    {
+      "key": "packages.status.replacedRemoved",
+      "value": "أُزيلت {0}: تحل {1} محلها."
+    },
+    {
+      "key": "packages.status.replacedKept",
+      "value": "تحل {1} محل {0}، لكن {0} جزء من هذا المشروع، لذا أُبقي عليها. أزلها بنفسك إذا تعارضتا."
+    },
+    {
+      "key": "packages.status.replacedKeptEdits",
+      "value": "تحل {1} محل {0}، لكن في {0} تعديلات محلية، لذا أُبقي عليها. أزلها عندما لا تحتاج إليها."
+    },
+    {
+      "key": "packages.status.replacedFailed",
+      "value": "تعذّرت إزالة الحزم المستبدلة: {0}"
+    },
+    {
       "key": "packages.status.basisPackageOff",
       "value": "تمت إزالة {0} من Packages/manifest.json. تبقى ملفاته في نسخة Basis، لذا يعيده التثبيت دون تنزيل."
     },
