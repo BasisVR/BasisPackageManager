@@ -179,8 +179,16 @@
       "value": "¿Añadir Basis Package Manager al menú de aplicaciones para abrirlo desde el lanzador como tus otras aplicaciones?"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "¿Instalar Basis Package Manager? Se moverá a {0}, reemplazando cualquier copia que haya allí, se añadirá al menú de aplicaciones y se reiniciará."
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager se ha añadido al menú de aplicaciones."
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "Detén primero el servidor y deja que terminen las tareas en curso; después, inténtalo de nuevo."
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "Añade un enlace a basispm en una carpeta de tu PATH para que puedas ejecutar la versión de consola de esta aplicación desde cualquier terminal. El enlace sigue funcionando cuando la aplicación se actualiza."
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "Aún no está en tu menú de aplicaciones."
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "Instalar en el menú de aplicaciones"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "Mueve esta aplicación a la carpeta Applications de tu carpeta personal y la añade al menú de aplicaciones. La aplicación se reinicia si se mueve."
     },
     {
       "key": "settings.cli.status.added",

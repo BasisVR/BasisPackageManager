@@ -16,7 +16,7 @@ Grab the latest installer for your platform from the
 | Platform | File | First run |
 |----------|------|-----------|
 | Windows  | `*-win-Setup.exe` (x64) or `*-win-arm64-Setup.exe` (Windows on ARM) | Signed with a Certum Open Source code-signing certificate (see the [code signing policy](#code-signing-policy)). If SmartScreen still warns, choose **More info → Run anyway**. |
-| Linux    | `BasisPackageManager.AppImage` (x64) or `*-linux-arm64.AppImage` (arm64) | `chmod +x` it, then run. If it says it can't mount, run it with `--appimage-extract-and-run`. The first launch offers to add it to your applications menu. |
+| Linux    | `BasisPackageManager.AppImage` (x64) or `*-linux-arm64.AppImage` (arm64) | `chmod +x` it, then run. If it says it can't mount, run it with `--appimage-extract-and-run`. The first launch offers to install it to `~/Applications` and your applications menu. |
 | macOS    | `*-osx-Setup.pkg` (Apple Silicon) or `*-osx-x64-Setup.pkg` (Intel) | Unsigned: open it once, then choose **Open Anyway** under System Settings → Privacy & Security. On macOS 14 and older, **right-click → Open** also works. |
 
 Not sure which architecture you have? Windows: Settings → System → About → *System type*.
@@ -68,9 +68,11 @@ Running from source (`dotnet run`) skips the in-app updater — update with `git
   AppImage on Linux. **Settings → Advanced → Detected tools → Add basispm to PATH** links it into
   `/usr/local/bin` or `~/.local/bin`. On Linux the link points at the AppImage, which starts the
   console app when it's run as `basispm`.
-- **Applications menu (Linux).** The AppImage's first launch offers to add it to your
-  applications menu with the Basis icon, and running the AppImage from a new place updates that
-  entry.
+- **Applications menu (Linux).** The AppImage's first launch offers to install it: it moves to
+  `~/Applications/BasisPackageManager.AppImage`, gets an applications menu entry with the Basis
+  icon, and restarts from there. **Settings → Advanced → Detected tools → Install to applications
+  menu** does the same later. If you move the AppImage yourself, running it from the new place
+  updates the entry.
 
 ## Console mode
 

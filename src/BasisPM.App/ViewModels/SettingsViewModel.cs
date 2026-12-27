@@ -23,6 +23,7 @@ public sealed class SettingsViewModel : ObservableObject
     private string _gitDetected = "";
     private string _hubDetected = "";
     private string _commandLineToolStatus = "";
+    private string _appMenuStatus = "";
     private readonly GitCloneCache _cloneCache = new();
     private bool _useCloneCache = true;
     private long _cloneCacheBytes;
@@ -44,6 +45,9 @@ public sealed class SettingsViewModel : ObservableObject
     public string HubDetected { get => _hubDetected; private set => SetField(ref _hubDetected, value); }
     public bool CanInstallCommandLineTool { get; } = CommandLineTool.CurrentTarget is not null;
     public string CommandLineToolStatus { get => _commandLineToolStatus; private set => SetField(ref _commandLineToolStatus, value); }
+
+    public bool CanInstallToAppMenu { get; } = DesktopIntegration.AppImagePath is not null;
+    public string AppMenuStatus { get => _appMenuStatus; private set => SetField(ref _appMenuStatus, value); }
 
     public bool UseCloneCache
     {
@@ -83,6 +87,7 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand ClearCloneCacheCommand { get; }
     public RelayCommand OpenCloneCacheFolderCommand { get; }
     public RelayCommand InstallCommandLineToolCommand { get; }
+    public RelayCommand InstallToAppMenuCommand { get; }
 
     public SettingsViewModel(UserSettingsService settingsService, GitService gitService, UnityHubService hubService, MainWindowViewModel shell, LogsViewModel logs)
     {
@@ -97,6 +102,11 @@ public sealed class SettingsViewModel : ObservableObject
         RemoveCatalogCommand = new RelayCommand<CatalogUrlItem>(item => { if (item is not null) ExtraCatalogs.Remove(item); });
         ResetCommand = new RelayCommand(ResetAsync);
         InstallCommandLineToolCommand = new RelayCommand(InstallCommandLineTool);
+        InstallToAppMenuCommand = new RelayCommand(async () =>
+        {
+            await _shell.InstallToApplicationsMenuAsync();
+            RefreshDetected();
+        });
         ClearCloneCacheCommand = new RelayCommand(ClearCloneCacheAsync);
         OpenCloneCacheFolderCommand = new RelayCommand(() => ExternalLink.OpenFolder(Directory.Exists(_cloneCache.Root) ? _cloneCache.Root : AppDataPaths.LocalRoot));
         _selectedLanguage = FindLanguage(Localizer.Instance.CurrentCode);
@@ -143,6 +153,7 @@ public sealed class SettingsViewModel : ObservableObject
         var hub = _hubService.FindHubPath(string.IsNullOrWhiteSpace(UnityHubPath) ? null : UnityHubPath.Trim());
         HubDetected = hub ?? L.Tr("settings.detected.hubNotFound");
         if (CanInstallCommandLineTool) CommandLineToolStatus = CommandLineTool.InstalledLink() ?? L.Tr("settings.cli.notInstalled");
+        if (CanInstallToAppMenu) AppMenuStatus = DesktopIntegration.MenuEntryFile is null ? L.Tr("settings.appMenu.notInstalled") : DesktopIntegration.AppImagePath!;
     }
 
     private void InstallCommandLineTool()

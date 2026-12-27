@@ -179,8 +179,16 @@
       "value": "Basis Package Manager aan je toepassingenmenu toevoegen, zodat je het net als je andere apps vanuit je launcher kunt openen?"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Basis Package Manager installeren? De app wordt verplaatst naar {0} (een kopie die daar al staat wordt vervangen), aan je toepassingenmenu toegevoegd en daarna opnieuw gestart."
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager is aan het toepassingenmenu toegevoegd."
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "Stop eerst de server en laat lopend werk klaar zijn, en probeer het dan opnieuw."
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "Voegt een basispm-koppeling toe aan een map in je PATH, zodat je de consoleversie van deze app vanuit elke terminal kunt starten. De koppeling blijft werken nadat de app zichzelf heeft bijgewerkt."
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "Nog niet in je toepassingenmenu."
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "In toepassingenmenu installeren"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "Verplaatst deze app naar de map Applications in je persoonlijke map en voegt hem toe aan je toepassingenmenu. Na het verplaatsen start de app opnieuw."
     },
     {
       "key": "settings.cli.status.added",

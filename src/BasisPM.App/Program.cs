@@ -11,7 +11,7 @@ internal static class Program
     public static int Main(string[] args)
     {
         InvariantGlobalization.EnableIfIcuMissing();
-        if (OperatingSystem.IsLinux() && CommandLineTool.IsCliInvocation(Environment.GetEnvironmentVariable("ARGV0"), Environment.GetEnvironmentVariable("APPIMAGE")) && CommandLineTool.RunBundled(args) is { } exitCode) return exitCode;
+        if (OperatingSystem.IsLinux() && CommandLineTool.IsCliInvocation(Environment.GetEnvironmentVariable("ARGV0"), Environment.GetEnvironmentVariable("APPIMAGE")) && CommandLineTool.RunBundled(args) is { } cliExitCode) return cliExitCode;
         // Must run first: services Velopack's install/update/uninstall hooks. No-op from source.
         var velopack = VelopackApp.Build();
         if (OperatingSystem.IsWindows())
@@ -75,7 +75,14 @@ internal static class Program
 
         try
         {
-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            var exitCode = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            if (DesktopIntegration.RestartInto is { } moved)
+            {
+                SingleInstance.Release();
+                try { DesktopIntegration.StartMoved(moved); }
+                catch (Exception ex) { DiagnosticLog.Write($"Starting {moved}", ex); }
+            }
+            return exitCode;
         }
         catch (Exception ex)
         {

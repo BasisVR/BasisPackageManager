@@ -247,6 +247,13 @@
                             <TextBlock Text="{loc:Tr settings.cli.install}"/>
                         </Button>
                     </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding CanInstallToAppMenu}">
+                        <TextBlock Text="{loc:Tr shell.appMenu.dialogTitle}" Classes="muted" FontSize="11"/>
+                        <TextBlock Text="{Binding AppMenuStatus}" Classes="dim" FontSize="12" TextWrapping="Wrap"/>
+                        <Button Command="{Binding InstallToAppMenuCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" ToolTip.Tip="{loc:Tr settings.tooltip.appMenuInstall}">
+                            <TextBlock Text="{loc:Tr settings.appMenu.install}"/>
+                        </Button>
+                    </StackPanel>
                 </StackPanel>
             </Expander>
 

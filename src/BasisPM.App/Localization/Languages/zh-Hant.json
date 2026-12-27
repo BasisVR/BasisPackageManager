@@ -179,8 +179,16 @@
       "value": "要將 Basis Package Manager 加入應用程式選單，以便像其他應用程式一樣從啟動器開啟嗎？"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "要安裝 Basis Package Manager 嗎？它會移動到 {0}（取代該處已有的副本），加入應用程式選單，然後重新啟動。"
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "已將 Basis Package Manager 加入應用程式選單。"
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "請先停止伺服器並等待執行中的工作完成，然後再試一次。"
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "在 PATH 中的某個資料夾加入 basispm 連結，讓你可以從任何終端機執行此應用程式的主控台版本。應用程式自動更新後，連結仍可正常使用。"
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "尚未加入應用程式選單。"
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "安裝到應用程式選單"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "將此應用程式移動到主目錄中的 Applications 資料夾，並加入應用程式選單。移動後應用程式會重新啟動。"
     },
     {
       "key": "settings.cli.status.added",

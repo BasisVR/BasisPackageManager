@@ -179,8 +179,16 @@
       "value": "هل تريد إضافة Basis Package Manager إلى قائمة التطبيقات لتفتحه من المشغّل مثل تطبيقاتك الأخرى؟"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "هل تريد تثبيت Basis Package Manager؟ سيُنقل إلى {0} مع استبدال أي نسخة موجودة هناك، ويُضاف إلى قائمة التطبيقات، ثم يُعاد تشغيله."
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "تمت إضافة Basis Package Manager إلى قائمة التطبيقات."
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "أوقف الخادم أولًا ودع الأعمال الجارية تنتهي، ثم حاول مرة أخرى."
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "يضيف رابطًا لـ basispm إلى مجلد في مسار PATH، لتتمكن من تشغيل إصدار وحدة التحكم من هذا التطبيق من أي طرفية. يبقى الرابط صالحًا بعد أن يحدّث التطبيق نفسه."
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "ليس في قائمة التطبيقات بعد."
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "التثبيت في قائمة التطبيقات"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "ينقل هذا التطبيق إلى مجلد Applications داخل مجلدك الرئيسي ويضيفه إلى قائمة التطبيقات. يُعاد تشغيل التطبيق إذا نُقل."
     },
     {
       "key": "settings.cli.status.added",

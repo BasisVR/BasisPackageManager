@@ -179,8 +179,16 @@
       "value": "Basis Package Manager をアプリケーションメニューに追加して、ほかのアプリと同じようにランチャーから開けるようにしますか？"
     },
     {
+      "key": "shell.appMenu.installMessage",
+      "value": "Basis Package Manager をインストールしますか？{0} に移動し（既存のコピーは置き換えられます）、アプリケーションメニューに追加してから再起動します。"
+    },
+    {
       "key": "shell.status.appMenuAdded",
       "value": "Basis Package Manager をアプリケーションメニューに追加しました。"
+    },
+    {
+      "key": "shell.status.appMenuBusy",
+      "value": "先にサーバーを停止し、実行中の作業が終わるのを待ってから、もう一度お試しください。"
     },
     {
       "key": "shell.status.appMenuFailed",
@@ -2593,6 +2601,18 @@
     {
       "key": "settings.tooltip.cliInstall",
       "value": "PATH 上のフォルダーに basispm へのリンクを追加し、どのターミナルからでもこのアプリのコンソール版を実行できるようにします。アプリが自動更新されてもリンクはそのまま使えます。"
+    },
+    {
+      "key": "settings.appMenu.notInstalled",
+      "value": "まだアプリケーションメニューにありません。"
+    },
+    {
+      "key": "settings.appMenu.install",
+      "value": "アプリケーションメニューにインストール"
+    },
+    {
+      "key": "settings.tooltip.appMenuInstall",
+      "value": "このアプリをホームフォルダー内の Applications フォルダーに移動し、アプリケーションメニューに追加します。移動した場合、アプリは再起動します。"
     },
     {
       "key": "settings.cli.status.added",
