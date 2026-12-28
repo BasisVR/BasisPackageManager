@@ -585,8 +585,10 @@ public sealed partial class BpmService
         var current = created ? Array.Empty<string>() : await _git.GetConeSparseFoldersAsync(folder, ct).ConfigureAwait(false);
         var sparseChanged = !current.Order(StringComparer.Ordinal).SequenceEqual(sparse.Order(StringComparer.Ordinal), StringComparer.Ordinal);
         if (!created && head == commit && !sparseChanged) return new GitResult(true, 0, $"{name} is already at {Short(commit)}.");
-        if (PinnedEdits(name, changes) is { } edited) return new GitResult(false, -1, edited);
-        var touchedMetas = changes.Where(c => !c.IsUntracked && c.Code[0] != 'A').Select(c => c.Path).ToList();
+        var edits = PinnedEdits(changes);
+        IReadOnlyList<string> incoming = edits.Count > 0 && head is not null && head != commit ? await _git.GetChangedPathsAsync(folder, head, commit, ct).ConfigureAwait(false) : Array.Empty<string>();
+        if (EditsInTheWay(name, edits, incoming) is { } blocked) return new GitResult(false, -1, blocked);
+        var touchedMetas = changes.Where(c => !c.IsUntracked && c.Code[0] != 'A' && IsMeta(c.Path)).Select(c => c.Path).ToList();
         if (touchedMetas.Count > 0)
         {
             progress?.Invoke($"Putting back {touchedMetas.Count} .meta file(s) Unity changed in {name}…");
@@ -596,21 +598,48 @@ public sealed partial class BpmService
 
         var set = await _git.SetConeSparseCheckoutAsync(folder, sparse, ct).ConfigureAwait(false);
         if (!set.Ok) return new GitResult(false, set.Code, $"Couldn't choose the folders of {name}: {set.Output}");
-        var reset = await _git.HardResetAsync(folder, commit, progress, ct, entry.Url).ConfigureAwait(false);
+        if (edits.Count > 0)
+        {
+            RemoveReplacedMetas(folder, changes, incoming);
+        }
+        var reset = await _git.HardResetAsync(folder, commit, progress, ct, entry.Url, keepEdits: edits.Count > 0).ConfigureAwait(false);
         if (!reset.Ok) return new GitResult(false, reset.Code, $"Couldn't check out {name} at {Short(commit)}: {reset.Output}");
         RemoveOrphanMetas(folder, changes.Where(c => c.IsUntracked).Select(c => c.Path));
-        return new GitResult(true, 0, created ? $"Checked out {name} at {Short(commit)} ({sparse.Count} folder(s))." : head == commit ? $"Updated which folders {name} holds." : $"Moved {name} from {Short(head)} to {Short(commit)}.");
+        return new GitResult(true, 0, created ? $"Checked out {name} at {Short(commit)} ({sparse.Count} folder(s))." : head == commit ? $"Updated which folders {name} holds." : $"Moved {name} from {Short(head)} to {Short(commit)}." + (edits.Count > 0 ? $" Kept {edits.Count} edited file(s)." : ""));
     }
 
     private static bool IsMeta(string path) => path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase);
 
-    // Unity writes .meta files into every package it loads, so only other changes count as someone's edits.
-    private static string? PinnedEdits(string name, IReadOnlyList<GitWorkingEntry> changes)
+    // Unity writes .meta files into every package it loads, so only other changes count as edits.
+    private static IReadOnlyList<string> PinnedEdits(IReadOnlyList<GitWorkingEntry> changes) =>
+        changes.SelectMany(c => c.OriginalPath is null ? new[] { c.Path } : new[] { c.Path, c.OriginalPath }).Where(p => !IsMeta(p)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+
+    // Edits to files the new commit leaves alone stay where they are. Only the ones it changes too stop a move.
+    private static string? EditsInTheWay(string name, IReadOnlyList<string> edits, IReadOnlyList<string> incoming)
     {
-        var edits = changes.Where(c => !IsMeta(c.Path)).Select(c => c.Path).Order(StringComparer.Ordinal).ToList();
-        if (edits.Count == 0) return null;
-        var shown = string.Join(", ", edits.Take(3)) + (edits.Count > 3 ? $" and {edits.Count - 3} more" : "");
-        return $"{name} has {edits.Count} edited file(s), so it wasn't moved: {shown}. A pinned checkout belongs to BPM: move edits into a working tree, then try again.";
+        var changed = incoming.ToHashSet(StringComparer.Ordinal);
+        var both = edits.Where(changed.Contains).ToList();
+        if (both.Count == 0) return null;
+        var shown = string.Join(", ", both.Take(3)) + (both.Count > 3 ? $" and {both.Count - 3} more" : "");
+        return $"{name} has {both.Count} edited file(s) that the new commit changes too, so it wasn't moved: {shown}. Move those edits into a working tree or undo them, then try again.";
+    }
+
+    // Git won't write over an untracked file while it keeps edits, so a .meta Unity made goes first when the new commit ships that .meta.
+    private static void RemoveReplacedMetas(string root, IReadOnlyList<GitWorkingEntry> changes, IReadOnlyList<string> incoming)
+    {
+        var shipped = incoming.ToHashSet(StringComparer.Ordinal);
+        foreach (var path in changes.Where(c => c.IsUntracked && IsMeta(c.Path) && shipped.Contains(c.Path) && GitUrlPolicy.IsSafeSubPath(c.Path)).Select(c => c.Path))
+        {
+            var meta = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+            try
+            {
+                File.Delete(meta);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticLog.Write($"Removing {meta}", ex);
+            }
+        }
     }
 
     // A .meta Unity made for a file the new commit no longer has would only make Unity warn. One whose file is still there keeps its GUID.
@@ -1621,8 +1650,6 @@ public sealed partial class BpmService
         if (manifest.Checkouts?.GetValueOrDefault(checkoutName) is not { } checkout || checkout.Kind != BpmHeld.Pinned || string.IsNullOrWhiteSpace(checkout.Url))
             return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, $"{checkoutName} isn't a pinned checkout in {BpmStore.ManifestFileName}.") }, Array.Empty<string>());
         var folder = CheckoutFolder(projectPath, checkoutName, checkout);
-        if (_git.IsGitRepo(folder) && PinnedEdits(checkoutName, await _git.GetWorkingEntriesAsync(folder, ct).ConfigureAwait(false)) is { } edited)
-            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, edited) }, Array.Empty<string>());
         var bare = BareRepository(projectPath, checkoutName, checkout);
         var ensured = await EnsureBareAsync(bare, checkout.Url, progress, ct).ConfigureAwait(false);
         if (!ensured.Ok) return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, ensured.Output) }, Array.Empty<string>());
@@ -1630,6 +1657,12 @@ public sealed partial class BpmService
         await _git.FetchRemoteAsync(bare, "origin", progress, ct).ConfigureAwait(false);
         var commit = await FindCommitAsync(bare, rev, progress, ct).ConfigureAwait(false);
         if (commit is null) return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, rev, $"{rev} isn't in {checkout.Url}.") }, Array.Empty<string>());
+        if (_git.IsGitRepo(folder) && await _git.ResolveCommitAsync(folder, "HEAD", ct).ConfigureAwait(false) is { } head && head != commit
+            && PinnedEdits(await _git.GetWorkingEntriesAsync(folder, ct).ConfigureAwait(false)) is { Count: > 0 } edits
+            && EditsInTheWay(checkoutName, edits, await _git.GetChangedPathsAsync(folder, head, commit, ct).ConfigureAwait(false)) is { } blocked)
+        {
+            return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, blocked) }, Array.Empty<string>());
+        }
         var from = BpmStore.ReadLock(projectPath).Checkouts?.GetValueOrDefault(checkoutName)?.Commit;
         var branch = !BpmVersion.IsCommitHash(rev) && await _git.ResolveCommitAsync(bare, "refs/heads/" + rev, ct).ConfigureAwait(false) == commit ? rev : null;
         BpmStore.Update(projectPath, (m, _) =>

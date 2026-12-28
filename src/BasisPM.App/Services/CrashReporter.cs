@@ -20,6 +20,7 @@ public static class CrashReporter
 
     private static bool _written;
     private static bool _previousUnclean;
+    private static int _desktopServiceMissLogged;
 
     public static void Install()
     {
@@ -50,7 +51,9 @@ public static class CrashReporter
         {
             if (IsOptionalDesktopServiceMiss(e.Exception))
             {
-                DiagnosticLog.Write("A desktop D-Bus service the UI asked for is not available", e.Exception);
+                // The UI keeps asking for the missing service, so one entry per run is enough.
+                if (Interlocked.Exchange(ref _desktopServiceMissLogged, 1) == 0)
+                    DiagnosticLog.Write("A desktop D-Bus service the UI asked for is not available", e.Exception);
             }
             else
             {

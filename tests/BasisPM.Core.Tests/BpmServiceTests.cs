@@ -241,11 +241,11 @@ public sealed class BpmServiceTests
     }
 
     [GitFact]
-    public async Task A_pinned_checkout_with_edits_is_not_moved()
+    public async Task A_pinned_checkout_is_not_moved_over_edits_the_new_commit_changes_too()
     {
         using var w = new World();
         Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
-        var second = GitSandbox.Commit(w.Upstream, "later", ("Basis/Packages/com.basis.c/later.txt", "later"));
+        var second = GitSandbox.Commit(w.Upstream, "later", ("Basis/Packages/com.basis.c/package.json", """{ "name": "com.basis.c", "version": "1.0.1" }"""));
         var edited = Path.Combine(w.Project, ".basisdev", "Basis", "Basis", "Packages", "com.basis.c", "package.json");
         var original = File.ReadAllText(edited);
         File.WriteAllText(edited, "{}");
@@ -266,6 +266,39 @@ public sealed class BpmServiceTests
         Assert.Contains(result.Issues, i => i.Message.Contains("edited file", StringComparison.Ordinal));
         Assert.Equal(w.First, GitSandbox.Run(Path.Combine(w.Project, ".basisdev", "Basis"), "rev-parse", "HEAD"));
         Assert.Equal("{}", File.ReadAllText(edited));
+    }
+
+    [GitFact]
+    public async Task Edits_the_new_commit_leaves_alone_are_kept_when_a_pin_moves()
+    {
+        using var w = new World();
+        GitSandbox.Commit(w.Upstream, "assets",
+            ("Basis/Packages/com.basis.c/font.asset", "font"),
+            ("Basis/Packages/com.basis.c/removed.txt", "removed"),
+            ("Basis/Packages/com.basis.c/moves.txt", "old"));
+        Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.c" }, false)).Ok);
+        var second = GitSandbox.Commit(w.Upstream, "later",
+            ("Basis/Packages/com.basis.c/moves.txt", "new"),
+            ("Basis/Packages/com.basis.c/moves.txt.meta", "guid: shipped\n"));
+        var root = Path.Combine(w.Project, ".basisdev", "Basis");
+        var package = Path.Combine(root, "Basis", "Packages", "com.basis.c");
+        File.WriteAllText(Path.Combine(package, "font.asset"), "rewritten by Unity");
+        File.Delete(Path.Combine(package, "removed.txt"));
+        Directory.CreateDirectory(Path.Combine(package, "Tests"));
+        File.WriteAllText(Path.Combine(package, "Tests", "Mine.cs"), "mine");
+        File.WriteAllText(Path.Combine(package, "Tests", "Mine.cs.meta"), "guid: mine\n");
+        File.WriteAllText(Path.Combine(package, "moves.txt.meta"), "guid: unity\n");
+
+        var result = await w.Bpm.SwitchCheckoutAsync(w.Project, "Basis", "developer", null);
+
+        Assert.True(result.Ok, result.Summary);
+        Assert.Equal(second, GitSandbox.Run(root, "rev-parse", "HEAD"));
+        Assert.Equal("new", File.ReadAllText(Path.Combine(package, "moves.txt")).Trim());
+        Assert.Equal("guid: shipped", File.ReadAllText(Path.Combine(package, "moves.txt.meta")).Trim());
+        Assert.Equal("rewritten by Unity", File.ReadAllText(Path.Combine(package, "font.asset")));
+        Assert.False(File.Exists(Path.Combine(package, "removed.txt")));
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(package, "Tests", "Mine.cs")));
+        Assert.Equal("guid: mine", File.ReadAllText(Path.Combine(package, "Tests", "Mine.cs.meta")).Trim());
     }
 
     [GitFact]

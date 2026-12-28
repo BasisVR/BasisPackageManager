@@ -81,7 +81,10 @@ public sealed class GitHubServiceParseTests
     [InlineData("   ")]
     [InlineData("owner")]
     [InlineData("https://github.com/owner")]
-    public void Rejects_input_without_owner_and_repo(string input)
+    [InlineData("otherapp://list/add?url=https%3A%2F%2Fexample.github.io%2Findex.json")]
+    [InlineData("https://example.github.io/listing")]
+    [InlineData("https://gitlab.com/owner/repo")]
+    public void Rejects_input_that_is_not_a_github_repository(string input)
     {
         Assert.Throws<FormatException>(() => GitHubService.Parse(input));
     }

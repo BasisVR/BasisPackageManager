@@ -67,6 +67,9 @@ public sealed class GitHubService
 
         var owner = segments[0];
         var repo = segments[1];
+        // GitHub names can't hold these, so this is another site or another app's link.
+        if (owner.Contains('.') || owner.Contains(':'))
+            throw new FormatException("that link isn't a GitHub repository. Paste the package's own repository, as owner/repo or its github.com address. Links to a package listing can't be added.");
 
         if (segments.Length > 3 &&
             (segments[2].Equals("tree", StringComparison.OrdinalIgnoreCase) ||

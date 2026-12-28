@@ -182,8 +182,9 @@ registry. So is one listed as `checkout:Basis` that has since moved out of Basis
 
 Checkouts hold more than one package and are held one of three ways. A pinned checkout has a
 `commit` hash; BPM owns it and keeps it in `.basisdev` as a bare repository (`basis.git`) with a
-sparse worktree that holds only the locked packages. The `.meta` files Unity writes there don't stop
-the pin from moving, but any other edit does, before anything is changed. A working tree has a `branch` and is yours to
+sparse worktree that holds only the locked packages. Files edited there, by
+you or by Unity, stay as they are when the pin moves. If the new commit changes one of the same files the
+pin doesn't move, and nothing is changed; `.meta` files are the exception and take the new commit's version. A working tree has a `branch` and is yours to
 edit and commit in, which is how a fork of Basis is carried: give it `"repository": "Basis"` and it
 becomes a second remote and worktree of `basis.git`, so it can be rebased onto the pin. An inline
 checkout is just a folder. Working trees and inline checkouts can live outside `.basisdev` with a

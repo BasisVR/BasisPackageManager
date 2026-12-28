@@ -77,11 +77,11 @@ public sealed partial class GitService
         return code == 0 ? outText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : Array.Empty<string>();
     }
 
-    public async Task<GitResult> HardResetAsync(string worktree, string commit, Action<string>? onProgress = null, CancellationToken ct = default, string? cachedUrl = null)
+    public async Task<GitResult> HardResetAsync(string worktree, string commit, Action<string>? onProgress = null, CancellationToken ct = default, string? cachedUrl = null, bool keepEdits = false)
     {
         if (!IsObjectName(commit)) return new GitResult(false, -1, "Refused to check out: the commit is not valid.");
         using var borrowed = cachedUrl is null ? null : await BorrowCachedObjectsAsync(worktree, cachedUrl, commit, ct).ConfigureAwait(false);
-        var (code, outText, err) = await RunGitAsync(worktree, new[] { "reset", "-q", "--hard", commit }, onProgress, ct).ConfigureAwait(false);
+        var (code, outText, err) = await RunGitAsync(worktree, new[] { "reset", "-q", keepEdits ? "--keep" : "--hard", commit }, onProgress, ct).ConfigureAwait(false);
         if (borrowed is not null && (code != 0 || !await KeepCheckedOutBlobsAsync(worktree, borrowed.PackPrefix, ct).ConfigureAwait(false)))
         {
             borrowed.KeepAlternate();
