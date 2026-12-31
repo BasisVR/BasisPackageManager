@@ -16,6 +16,7 @@ public sealed class BasisUpdateServiceTests
         return (box, box.CloneProject());
     }
 
+
     [GitFact]
     public async Task Check_reports_up_to_date_then_counts_new_basis_commits()
     {
@@ -609,5 +610,5 @@ public sealed class BasisUpdateServiceTests
     [InlineData("Assets/Thing.cs.meta", true)]
     [InlineData("Assets/Scripts/Thing.cs", false)]
     public void Unity_assets_are_recognised(string path, bool expected) =>
-        Assert.Equal(expected, BasisUpdateService.IsUnityAsset(path));
+        Assert.Equal(expected, new UnityProjectEngine().Basis.IsEditorAsset(path));
 }

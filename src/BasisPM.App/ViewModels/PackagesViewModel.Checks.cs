@@ -42,8 +42,8 @@ public sealed partial class PackagesViewModel
         try
         {
             var (editors, installable) = await Dispatcher.UIThread.InvokeAsync(() => (_shell.UnityVM.InstalledEditors.ToList(), _catalogService.AllLatest(_catalog).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)));
-            var editor = UnityCompileCheckService.FindEditor(editors, target.UnityVersion);
-            var leftovers = await Task.Run(() => new BasisLeftoverService(_gitService).TryCleanAsync(target.RepoRoot));
+            var editor = UnityCompileCheckService.FindEditor(editors, target.EditorVersion);
+            var leftovers = await Task.Run(() => new BasisLeftoverService(_gitService, _projectService).TryCleanAsync(target.RepoRoot));
             if (BasisUpdateText.DescribeLeftovers(target.DisplayName, leftovers) is { } moved)
             {
                 Dispatcher.UIThread.Post(() => SetStatus(moved, StatusKind.Success, target.DisplayName));
@@ -51,7 +51,7 @@ public sealed partial class PackagesViewModel
             return await Task.Run(async () =>
             {
                 var analyzer = new PackageAnalyzer();
-                var inventory = await analyzer.ScanProjectAsync(target.UnityProjectPath, EditorFolderOf(editor)).ConfigureAwait(false);
+                var inventory = await analyzer.ScanProjectAsync(target.ProjectPath, EditorFolderOf(editor)).ConfigureAwait(false);
                 var candidate = analyzer.InspectPackage(new ProjectPackageRef(packageId, packageRoot, PackageOrigin.Local));
                 return analyzer.Analyze(inventory.With(candidate), new PackageAnalyzerOptions { Focus = new[] { packageId }, Installable = installable });
             }).ConfigureAwait(false);
@@ -149,13 +149,13 @@ public sealed partial class PackagesViewModel
         var key = "verify|" + target.RepoRoot;
         try
         {
-            var open = compile && UnityProjectService.IsOpenInUnity(target.UnityProjectPath);
+            var open = compile && target.IsEditorOpen();
             if (open) _shell.ReportActivity(activity, L.Tr("packages.verify.waitingForUnity", target.DisplayName));
             var request = new ProjectCheckRequest
             {
-                UnityProjectPath = target.UnityProjectPath,
+                UnityProjectPath = target.ProjectPath,
                 RepoRoot = target.RepoRoot,
-                UnityVersion = target.UnityVersion,
+                UnityVersion = target.EditorVersion,
                 Editors = await EditorsAsync(target),
                 Focus = ids,
                 Reason = reason,
@@ -233,7 +233,7 @@ public sealed partial class PackagesViewModel
                     SetStatus(L.Tr("packages.verify.blockedBy", names ?? target.DisplayName, others, IssueLine(broken[0])), StatusKind.Error, target.DisplayName, retry, key);
                 break;
             case CompileCheckStatus.EditorMissing:
-                SetStatus(L.Tr("packages.verify.noEditor", target.UnityVersion), StatusKind.Info, target.DisplayName, key: key);
+                SetStatus(L.Tr("packages.verify.noEditor", target.EditorVersion), StatusKind.Info, target.DisplayName, key: key);
                 break;
             case CompileCheckStatus.Waiting:
                 SetStatus(L.Tr("packages.verify.unityIdle", target.DisplayName), StatusKind.Info, target.DisplayName, retry, key);
@@ -250,8 +250,8 @@ public sealed partial class PackagesViewModel
     private async Task<IReadOnlyList<InstalledEditor>> EditorsAsync(BasisInstall target)
     {
         var editors = _shell.UnityVM.InstalledEditors.ToList();
-        editors.AddRange(UnityEditorLocator.FindInstalled(UnityProjectService.ReadUnityVersion(target.UnityProjectPath)));
-        if (UnityCompileCheckService.FindEditor(editors, UnityProjectService.ReadUnityVersion(target.UnityProjectPath)) is not null) return editors;
+        editors.AddRange(UnityEditorLocator.FindInstalled(ProjectService.Default.ReadVersion(target.ProjectPath)));
+        if (UnityCompileCheckService.FindEditor(editors, ProjectService.Default.ReadVersion(target.ProjectPath)) is not null) return editors;
         var settings = await _settingsService.LoadAsync();
         try { editors.AddRange(await new UnityHubService().ListInstalledAsync(settings.UnityHubPath)); }
         catch (Exception ex) when (ex is not OperationCanceledException) { DiagnosticLog.Write("Listing Unity editors for a package check", ex); }
@@ -288,7 +288,7 @@ public sealed partial class PackagesViewModel
             var local = history?.Packages.GetValueOrDefault(row.Name);
             var registry = RegistryChecksService.Find(_registryChecks, row.Name, _projectBasisBranch);
             var head = RegistryChecksService.Head(_registryChecks, _projectBasisBranch)?.Commit;
-            var commit = target is null ? null : BasisPackagesStore.Find(target.UnityProjectPath, row.Name)?.Commit;
+            var commit = target is null ? null : BasisPackagesStore.Find(target.Layout, row.Name)?.Commit;
             row.ApplyCheck(PackageCheckVerdicts.Summarize(local, registry, _projectBasisCommit, commit, head), _projectBasisBranch,
                 history?.Last is { } last ? last.IssuesFor(row.Name).ToList() : Array.Empty<PackageIssue>(), history?.Last?.Compile?.LogPath, row.IsInstalled || row.IsMounted);
         }
@@ -296,10 +296,10 @@ public sealed partial class PackagesViewModel
 
     private ProjectCheckHistory? CheckHistoryFor(BasisInstall target, bool reload = false)
     {
-        if (reload || _checkHistory is null || !Platform.PathsEqual(_checkHistoryProject, target.UnityProjectPath))
+        if (reload || _checkHistory is null || !Platform.PathsEqual(_checkHistoryProject, target.ProjectPath))
         {
-            _checkHistory = Checks.Store.Load(target.UnityProjectPath);
-            _checkHistoryProject = target.UnityProjectPath;
+            _checkHistory = Checks.Store.Load(target.ProjectPath);
+            _checkHistoryProject = target.ProjectPath;
         }
         return _checkHistory;
     }

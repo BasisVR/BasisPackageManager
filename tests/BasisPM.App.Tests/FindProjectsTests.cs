@@ -19,7 +19,7 @@ public sealed class FindProjectsTests
         {
             var known = BasisProject(root, "Known");
             var fresh = BasisProject(root, "Projects/Fresh");
-            var installs = new BasisInstallService(new UnityProjectService(), new GitService());
+            var installs = new BasisInstallService(ProjectService.Default, new GitService());
             var search = new FindProjectsViewModel(installs, new[] { await installs.LoadAsync(known) });
 
             await search.SearchAsync(root);
@@ -36,8 +36,8 @@ public sealed class FindProjectsTests
             var freshRow = search.Results.Single(r => r.Location == fresh);
             Assert.True(freshRow.IsSelected);
             Assert.Equal("Basis Fresh", freshRow.Name);
-            Assert.Equal("Unity 6000.0.25f1", freshRow.UnityLabel);
-            Assert.Equal(new[] { fresh }, search.Selected.Select(p => p.UnityProjectPath));
+            Assert.Equal("Unity 6000.0.25f1", freshRow.EditorLabel);
+            Assert.Equal(new[] { fresh }, search.Selected.Select(p => p.ProjectPath));
 
             freshRow.IsSelected = false;
             Assert.False(search.CanAdd);
@@ -53,7 +53,7 @@ public sealed class FindProjectsTests
         try
         {
             Directory.CreateDirectory(Path.Combine(root, "Empty", "Nested"));
-            var search = new FindProjectsViewModel(new BasisInstallService(new UnityProjectService(), new GitService()), Array.Empty<BasisInstall>());
+            var search = new FindProjectsViewModel(new BasisInstallService(ProjectService.Default, new GitService()), Array.Empty<BasisInstall>());
 
             await search.SearchAsync(root);
             Dispatcher.UIThread.RunJobs();
@@ -76,7 +76,7 @@ public sealed class FindProjectsTests
             var two = BasisProject(root, "Two");
             var service = new UserSettingsService(Path.Combine(root, "settings.json"));
             var git = new GitService();
-            var installs = new BasisInstallService(new UnityProjectService(), git);
+            var installs = new BasisInstallService(ProjectService.Default, git);
             var vm = new InstallsViewModel(service, installs, git, new BasisUpdateService(git), new MainWindowViewModel());
             await vm.LoadAsync(new UserSettings());
             var found = installs.FindProjects(root).ToList();

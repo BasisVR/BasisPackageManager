@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using static BasisPM.Tests.LocalGit;
 using Avalonia.Headless.XUnit;
 using BasisPM.App.Localization;
 using BasisPM.App.ViewModels;
@@ -31,7 +31,7 @@ public sealed class UpdateAllProjectsTests
             var shell = new MainWindowViewModel();
             var git = new GitService(allowLocalRemotes: true);
             var vm = new InstallsViewModel(new UserSettingsService(Path.Combine(root, "settings.json")),
-                new BasisInstallService(new UnityProjectService(), git), git, new BasisUpdateService(git, upstream), shell);
+                new BasisInstallService(ProjectService.Default, git), git, new BasisUpdateService(git, upstream), shell);
             foreach (var (name, path) in new[] { ("Clean", clean), ("Edited", edited), ("Current", current) }) vm.Installs.Add(Row(name, path));
 
             string? asked = null;
@@ -64,7 +64,7 @@ public sealed class UpdateAllProjectsTests
     private static InstallRow Row(string name, string path) => new(new BasisInstall
     {
         RepoRoot = path,
-        UnityProjectPath = Path.Combine(path, "Basis"),
+        ProjectPath = Path.Combine(path, "Basis"),
         Name = name,
         IsGitRepo = true,
         IsBasisCheckout = true,
@@ -76,39 +76,5 @@ public sealed class UpdateAllProjectsTests
         Git(root, "clone", "-q", "-b", "developer", upstream, path);
         Git(path, "config", "core.autocrlf", "false");
         return path;
-    }
-
-    private static string Commit(string repo, string message, params (string Path, string Content)[] files)
-    {
-        foreach (var (path, content) in files)
-        {
-            var full = Path.Combine(repo, path);
-            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-            File.WriteAllText(full, content);
-        }
-        Git(repo, "add", "-A");
-        Git(repo, "commit", "-q", "-m", message);
-        return Git(repo, "rev-parse", "HEAD");
-    }
-
-    private static string Git(string cwd, params string[] args)
-    {
-        var psi = new ProcessStartInfo(new GitService().FindGit() ?? throw new InvalidOperationException("git not found"))
-        {
-            WorkingDirectory = cwd,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var a in new[] { "-c", "protocol.file.allow=always", "-c", "user.name=Tester", "-c", "user.email=tester@example.com", "-c", "core.autocrlf=false" })
-            psi.ArgumentList.Add(a);
-        foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
-        p.WaitForExit();
-        if (p.ExitCode != 0) throw new InvalidOperationException($"git {string.Join(' ', args)} failed ({p.ExitCode}): {stderr.Result}{stdout.Result}");
-        return stdout.Result.TrimEnd();
     }
 }

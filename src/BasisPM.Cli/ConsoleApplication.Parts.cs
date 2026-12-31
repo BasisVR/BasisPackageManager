@@ -28,7 +28,7 @@ internal sealed partial class ConsoleApplication
         var install = await LoadInstallAsync();
         var parts = new BasisPartsService(_git);
         BasisPartsReport report = null!;
-        await RunOperationAsync(async ct => report = await parts.ScanAsync(install.RepoRoot, install.UnityProjectPath, true, ct), "Checking the project's parts" + Out.Ellipsis);
+        await RunOperationAsync(async ct => report = await parts.ScanAsync(install.RepoRoot, install.ProjectPath, true, ct), "Checking the project's parts" + Out.Ellipsis);
         if (verb is null)
         {
             PrintParts(install, report);
@@ -53,7 +53,7 @@ internal sealed partial class ConsoleApplication
         }
 
         BasisPartsResult result = null!;
-        await RunOperationAsync(async ct => result = await parts.ApplyAsync(install.RepoRoot, install.UnityProjectPath, leaveOut.ToList(), !keepIgnored, ct),
+        await RunOperationAsync(async ct => result = await parts.ApplyAsync(install.RepoRoot, install.ProjectPath, leaveOut.ToList(), !keepIgnored, ct),
             (verb == "add" ? "Adding " : "Leaving out ") + string.Join(" and ", named.Select(p => p.Name)) + Out.Ellipsis);
         if (!result.Ok) throw new InvalidOperationException(DescribePartsFailure(install, result));
         if (!result.Changed)

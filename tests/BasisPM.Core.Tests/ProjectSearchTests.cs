@@ -8,7 +8,7 @@ namespace BasisPM.Core.Tests;
 
 public sealed class ProjectSearchTests
 {
-    private readonly BasisInstallService _svc = new(new UnityProjectService(), new GitService());
+    private readonly BasisInstallService _svc = new(ProjectService.Default, new GitService());
 
     [Fact]
     public void Finds_basis_projects_and_keeps_each_where_it_loads_from()
@@ -67,7 +67,7 @@ public sealed class ProjectSearchTests
 
         Assert.Equal(2, found.Select(p => p.RepoRoot).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         foreach (var project in found)
-            Assert.Equal(project.UnityProjectPath, new UnityProjectService().Detect(project.RepoRoot).ResolvedPath);
+            Assert.Equal(project.ProjectPath, ProjectService.Default.Detect(project.RepoRoot).ResolvedPath);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class ProjectSearchTests
 
         var found = _svc.FindProjects(t.Combine("root")).ToList();
 
-        Assert.Equal(shallow, Assert.Single(found).UnityProjectPath);
+        Assert.Equal(shallow, Assert.Single(found).ProjectPath);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class ProjectSearchTests
         var near = BasisProject(t, "root/mono/games/Near");
         BasisProject(t, "root/mono/clients/acme/Far");
 
-        Assert.Equal(new[] { near }, _svc.FindProjects(t.Combine("root")).Select(p => p.UnityProjectPath));
+        Assert.Equal(new[] { near }, _svc.FindProjects(t.Combine("root")).Select(p => p.ProjectPath));
         Assert.Equal(2, _svc.FindProjects(t.Combine("root/mono")).Count());
     }
 
@@ -106,7 +106,7 @@ public sealed class ProjectSearchTests
 
         var found = _svc.FindProjects(t.Combine("root")).ToList();
 
-        Assert.Equal(project, Assert.Single(found).UnityProjectPath);
+        Assert.Equal(project, Assert.Single(found).ProjectPath);
     }
 
     [Fact]

@@ -15,10 +15,10 @@ public sealed class BasisDevItemTests
     private static BasisInstall Install(bool basisCheckout = true) => new()
     {
         RepoRoot = Root,
-        UnityProjectPath = Project,
+        ProjectPath = Project,
         Name = "Basis",
         IsGitRepo = true,
-        HasUnityProject = true,
+        HasProject = true,
         IsBasisCheckout = basisCheckout,
     };
 

@@ -21,11 +21,11 @@ internal sealed partial class ConsoleApplication
     /// <summary>Downloads, reviews and installs a release zip into Packages/&lt;id&gt;.</summary>
     private async Task InstallReleaseAsync(BasisInstall install, ReleasePackage release, Func<PackageReview, Task<bool>> review)
     {
-        if (ReleasePackageService.Blocker(install.UnityProjectPath, release.PackageId) is { } blocker) throw new InvalidOperationException(blocker);
+        if (ReleasePackageService.Blocker(install.Layout, release.PackageId) is { } blocker) throw new InvalidOperationException(blocker);
         if (WorkingCloneMount(install, release.PackageId) is { } mount)
-            throw new InvalidOperationException($"{release.PackageId} is installed as an editable working copy in {RelativeTo(install.UnityProjectPath, mount.FolderPath)}. Remove it first with '{Prefix}remove-package {release.PackageId}'.");
+            throw new InvalidOperationException($"{release.PackageId} is installed as an editable working copy in {RelativeTo(install.ProjectPath, mount.FolderPath)}. Remove it first with '{Prefix}remove-package {release.PackageId}'.");
         StagedRelease staged = null!;
-        await RunOperationAsync(async ct => staged = await _releasePackages.StageAsync(install.UnityProjectPath, release, Out.Progress, ct), $"Downloading {release.ZipName}" + Out.Ellipsis);
+        await RunOperationAsync(async ct => staged = await _releasePackages.StageAsync(install, release, Out.Progress, ct), $"Downloading {release.ZipName}" + Out.Ellipsis);
         bool approved;
         try
         {
@@ -50,7 +50,7 @@ internal sealed partial class ConsoleApplication
     {
         var id = release.PackageId;
         var shipped = await LoadShippedPackagesAsync(install);
-        if (shipped.IsIncluded(id) && ReleasePackageService.ReadMarker(install.UnityProjectPath, id) is null && !force)
+        if (shipped.IsIncluded(id) && ReleasePackageService.ReadMarker(install.Layout, id) is null && !force)
             throw new InvalidOperationException($"{id} ships with Basis; replacing it could break the project. Add --force if you mean it.");
         await RefuseAdvisedAsync(id, release.Repository + ".git", id);
         var catalog = await LoadCatalogAsync();

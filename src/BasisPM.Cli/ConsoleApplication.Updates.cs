@@ -251,13 +251,13 @@ internal sealed partial class ConsoleApplication
     {
         if (depth >= DependencyDepth) return;
         var root = MountedPackageRoot(install, packageId)
-            ?? UnityPackageMap.List(install.UnityProjectPath, includeAssets: false).FirstOrDefault(p => p.Id.Equals(packageId, StringComparison.OrdinalIgnoreCase))?.Root;
+            ?? install.Engine.PackageMap(install.ProjectPath).List(includeProject: false).FirstOrDefault(p => p.Id.Equals(packageId, StringComparison.OrdinalIgnoreCase))?.Root;
         if (root is null) return;
         await ReloadManifestAsync(install);
-        var gaps = PackageDependencies.AnalyzeInstalled(install.UnityProjectPath, root, install.Manifest, catalog);
+        var gaps = PackageDependencies.AnalyzeInstalled(install.Engine, install.ProjectPath, root, install.Manifest, catalog);
         foreach (var dependency in gaps.Where(d => d.State == DependencyState.Present))
         {
-            BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, dependency.Id, packageId, installedForIt: false);
+            BasisPackagesStore.MarkNeededBy(install.Layout, dependency.Id, packageId, installedForIt: false);
         }
         foreach (var dependency in gaps.Where(d => d.State == DependencyState.Missing))
             Out.Warning($"{packageId} needs {dependency.Id}, which isn't in the package registry or the project. Add it with '{Prefix}add-git <url>'.");
@@ -270,7 +270,7 @@ internal sealed partial class ConsoleApplication
                     Out.Say(new Span($"{packageId} needs {dependency.Id}; installing it.", Tone.Dim));
                     if (await InstallCatalogPackageAsync(install, catalog, entry, null, assumeYes, shipped))
                     {
-                        BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, entry.Name, packageId, installedForIt: true);
+                        BasisPackagesStore.MarkNeededBy(install.Layout, entry.Name, packageId, installedForIt: true);
                         await InstallMissingDependenciesAsync(install, catalog, entry.Name, assumeYes, shipped, depth + 1);
                     }
                 }
@@ -278,7 +278,7 @@ internal sealed partial class ConsoleApplication
                 {
                     Out.Say(new Span($"{packageId} needs {dependency.Id} from {url}.", Tone.Dim));
                     await CloneInstallAsync(install, dependency.Id, url, false, ReviewGate($"{dependency.Id} comes from a git URL in {packageId}'s package.json, not the Basis registry, so nobody has checked it for you.", null, false, assumeYes), reviewRequired: true, assumeYes: assumeYes);
-                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, dependency.Id, packageId, installedForIt: true);
+                    BasisPackagesStore.MarkNeededBy(install.Layout, dependency.Id, packageId, installedForIt: true);
                     Out.Success($"Installed {dependency.Id}.");
                     await InstallMissingDependenciesAsync(install, catalog, dependency.Id, assumeYes, shipped, depth + 1);
                 }
@@ -296,7 +296,7 @@ internal sealed partial class ConsoleApplication
     private bool ConfirmDependents(BasisInstall install, string id, bool force)
     {
         if (force) return true;
-        var dependents = PackageDependencies.FindDependents(install.UnityProjectPath, id);
+        var dependents = PackageDependencies.FindDependents(install.Engine, install.ProjectPath, id);
         if (dependents.Count == 0) return true;
         var names = string.Join(", ", dependents.Select(d => d.Id));
         if (Console.IsInputRedirected) throw new InvalidOperationException($"{names} {(dependents.Count == 1 ? "needs" : "need")} {id}. Add --force to remove it anyway.");

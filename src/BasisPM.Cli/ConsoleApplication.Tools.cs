@@ -140,10 +140,10 @@ internal sealed partial class ConsoleApplication
             {
                 checks.Add(!install.HasUnityProject ? new("Project", DoctorLevel.Fail, "No Unity project found", install.RepoRoot)
                     : !install.IsBasisCheckout ? new("Project", DoctorLevel.Fail, "Not a complete Basis checkout", "Its Unity project has no Packages/com.basis.framework.")
-                    : new("Project", DoctorLevel.Ok, "Basis checkout", install.UnityProjectPath));
-                if (install.HasUnityProject && install.UnityVersion != "unknown")
-                    checks.Add(installed.Contains(install.UnityVersion) ? new("Project", DoctorLevel.Ok, $"Unity {install.UnityVersion} installed")
-                        : new("Project", DoctorLevel.Fail, $"Unity {install.UnityVersion} isn't installed", "The project needs that exact editor version.", $"{Prefix}unity install"));
+                    : new("Project", DoctorLevel.Ok, "Basis checkout", install.ProjectPath));
+                if (install.HasUnityProject && install.EditorVersion != "unknown")
+                    checks.Add(installed.Contains(install.EditorVersion) ? new("Project", DoctorLevel.Ok, $"Unity {install.EditorVersion} installed")
+                        : new("Project", DoctorLevel.Fail, $"Unity {install.EditorVersion} isn't installed", "The project needs that exact editor version.", $"{Prefix}unity install"));
                 if (!install.IsGitRepo) checks.Add(new("Project", DoctorLevel.Warn, "Not tracked by git", "Basis updates need git.", $"{Prefix}update-basis --init-git"));
                 else if (git is null) checks.Add(new("Project", DoctorLevel.Warn, "Can't read the project's git state", "Git isn't available."));
                 else try
@@ -168,7 +168,7 @@ internal sealed partial class ConsoleApplication
                     checks.Add(advisory.Blocks
                         ? new("Packages", DoctorLevel.Fail, $"{id} was pulled from the Basis registry", advisory.Title, $"{Prefix}remove-package {id}")
                         : new("Packages", DoctorLevel.Warn, $"The Basis registry warns about {id}", advisory.Title));
-                if (install.HasUnityProject && UnityProjectService.IsOpenInUnity(install.UnityProjectPath))
+                if (install.HasUnityProject && install.IsEditorOpen())
                     checks.Add(new("Project", DoctorLevel.Info, "Open in Unity right now", "Close Unity before updating Basis or switching branches."));
             }
             var space = DiskSpace.ForPath(install?.RepoRoot ?? Environment.CurrentDirectory);

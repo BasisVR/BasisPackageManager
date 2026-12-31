@@ -19,7 +19,8 @@ public sealed class BasisChangesViewModelTests
         RepoRoot = Path.Combine(Path.GetTempPath(), "basispm-changes-tests"),
         Base = new BasisBaseInfo(new string('a', 40), "developer", BasisBaseSource.History, true, BasisLayout.Whole),
         BaseCommit = new GitCommitInfo(new string('a', 40), "aaaaaaa", "Dev", new DateTimeOffset(2026, 10, 3, 0, 0, 0, TimeSpan.Zero), "Fix stuff"),
-        UnityFolder = "Basis",
+        EditorProjectFolder = "Basis",
+        Contributions = new UnityProjectEngine().Contributions,
         CompareTree = new string('b', 40),
         ProjectTree = new string('d', 40),
         Groups = new[]

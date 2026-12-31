@@ -8,7 +8,7 @@ namespace BasisPM.App.Tests;
 
 public sealed class NeedsYouTests
 {
-    private static InstallRow Row(string name) => new(new BasisInstall { RepoRoot = Path.Combine(Path.GetTempPath(), name), UnityProjectPath = Path.Combine(Path.GetTempPath(), name, "Basis"), Name = name, IsGitRepo = true });
+    private static InstallRow Row(string name) => new(new BasisInstall { RepoRoot = Path.Combine(Path.GetTempPath(), name), ProjectPath = Path.Combine(Path.GetTempPath(), name, "Basis"), Name = name, IsGitRepo = true });
 
     [AvaloniaFact]
     public void The_list_says_why_each_project_waits_and_what_its_button_does()

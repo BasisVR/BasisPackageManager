@@ -105,12 +105,12 @@ public sealed class ApiUpgradeServiceTests
         var record = ApiUpgradeService.Current(clone.Folder)!;
         Assert.Equal("6000.7.0b4", record.Unity);
         Assert.Equal("CreateAssetWithTextContent", Assert.Single(record.Changes).To);
-        Assert.False(await new MountService(git, new UnityProjectService(), new MountRegistry(clone.Project)).HasLocalWorkAsync(clone.Folder));
+        Assert.False(await new MountService(git, ProjectService.Default, new MountRegistry(clone.Project)).HasLocalWorkAsync(clone.Folder));
 
         File.AppendAllText(path, "// mine\r\n");
         Assert.Single(ApiUpgradeService.WithoutUpgrades(clone.Folder, await git.GetChangesAsync(clone.Folder)));
         Assert.Null(ApiUpgradeService.Current(clone.Folder));
-        Assert.True(await new MountService(git, new UnityProjectService(), new MountRegistry(clone.Project)).HasLocalWorkAsync(clone.Folder));
+        Assert.True(await new MountService(git, ProjectService.Default, new MountRegistry(clone.Project)).HasLocalWorkAsync(clone.Folder));
     }
 
     [GitFact]

@@ -23,9 +23,13 @@ public sealed class BasisPartsService
 
     public static IReadOnlyList<BasisPart> FromIds(IEnumerable<string>? ids) => (ids ?? Array.Empty<string>()).Select(Find).OfType<BasisPart>().Distinct().ToList();
 
-    public static string PathOf(BasisPart part, string unityFolder) => part.InUnityProject && unityFolder.Length > 0 ? unityFolder + "/" + part.Folder : part.Folder;
+    public static string PathOf(BasisPart part, string projectFolder) => part.InProject && projectFolder.Length > 0 ? projectFolder + "/" + part.Folder : part.Folder;
 
-    public static IReadOnlyList<string> ClonePatterns(IEnumerable<BasisPart> leaveOut) => Patterns(leaveOut.Select(p => PathOf(p, BasisUpdateService.BasisUnityFolder)));
+    public static IReadOnlyList<string> ClonePatterns(IEnumerable<BasisPart> leaveOut) =>
+        ClonePatterns(leaveOut, ProjectService.Default.DefaultEngine);
+
+    public static IReadOnlyList<string> ClonePatterns(IEnumerable<BasisPart> leaveOut, ProjectEngine engine) =>
+        Patterns(leaveOut.Select(p => PathOf(p, engine.Basis.ProjectFolder)));
 
     public static IReadOnlyList<string> Patterns(IEnumerable<string> leftOut)
     {
@@ -33,12 +37,12 @@ public sealed class BasisPartsService
         return excluded.Count == 0 ? Array.Empty<string>() : excluded.Prepend(EverythingPattern).ToList();
     }
 
-    public async Task<BasisPartsReport> ScanAsync(string repoRoot, string unityProjectPath, bool inspect = true, CancellationToken ct = default)
+    public async Task<BasisPartsReport> ScanAsync(string repoRoot, string projectPath, bool inspect = true, CancellationToken ct = default)
     {
         var top = await _git.GetTopLevelAsync(repoRoot, ct).ConfigureAwait(false);
         if (top is null) return new BasisPartsReport(BasisPartsMode.NotGitRepo, null, Array.Empty<BasisPartState>());
-        var unityFolder = UnityFolder(top, unityProjectPath);
-        var paths = All.Where(p => !p.InUnityProject || unityFolder is not null).Select(p => (Part: p, Path: PathOf(p, unityFolder ?? ""))).ToList();
+        var projectFolder = ProjectFolder(top, projectPath);
+        var paths = All.Where(p => !p.InProject || projectFolder is not null).Select(p => (Part: p, Path: PathOf(p, projectFolder ?? ""))).ToList();
         var sparse = await _git.GetSparseCheckoutAsync(top, ct).ConfigureAwait(false);
         var leftOut = sparse.Enabled ? LeftOutPaths(sparse, paths.Select(p => p.Path)) : new HashSet<string>(StringComparer.Ordinal);
         var mode = !sparse.Enabled ? BasisPartsMode.Complete : leftOut is null ? BasisPartsMode.Custom : BasisPartsMode.Managed;
@@ -56,15 +60,15 @@ public sealed class BasisPartsService
         return new BasisPartsReport(mode, top, parts);
     }
 
-    public async Task<IReadOnlyList<BasisPart>> LeftOutAsync(string repoRoot, string unityProjectPath, CancellationToken ct = default)
+    public async Task<IReadOnlyList<BasisPart>> LeftOutAsync(string repoRoot, string projectPath, CancellationToken ct = default)
     {
         if (!_git.IsGitRepo(repoRoot) || !await _git.GetConfigFlagAsync(repoRoot, "core.sparseCheckout", ct).ConfigureAwait(false)) return Array.Empty<BasisPart>();
-        return (await ScanAsync(repoRoot, unityProjectPath, false, ct).ConfigureAwait(false)).LeftOut;
+        return (await ScanAsync(repoRoot, projectPath, false, ct).ConfigureAwait(false)).LeftOut;
     }
 
-    public async Task<BasisPartsResult> ApplyAsync(string repoRoot, string unityProjectPath, IReadOnlyCollection<BasisPart> leaveOut, bool deleteIgnored, CancellationToken ct = default)
+    public async Task<BasisPartsResult> ApplyAsync(string repoRoot, string projectPath, IReadOnlyCollection<BasisPart> leaveOut, bool deleteIgnored, CancellationToken ct = default)
     {
-        var report = await ScanAsync(repoRoot, unityProjectPath, true, ct).ConfigureAwait(false);
+        var report = await ScanAsync(repoRoot, projectPath, true, ct).ConfigureAwait(false);
         if (report.RepositoryRoot is not { } top) return BasisPartsResult.Fail(BasisPartsFailure.NotGitRepo, repoRoot);
         if (!report.CanChange) return BasisPartsResult.Fail(BasisPartsFailure.CustomSparseCheckout, top);
         var removing = report.Parts.Where(p => p.Included && leaveOut.Contains(p.Part)).ToList();
@@ -154,10 +158,10 @@ public sealed class BasisPartsService
         return leftOut;
     }
 
-    private static string? UnityFolder(string top, string unityProjectPath)
+    private static string? ProjectFolder(string top, string projectPath)
     {
-        if (string.IsNullOrWhiteSpace(unityProjectPath)) return null;
-        var relative = Path.GetRelativePath(top, Path.GetFullPath(unityProjectPath)).Replace('\\', '/');
+        if (string.IsNullOrWhiteSpace(projectPath)) return null;
+        var relative = Path.GetRelativePath(top, Path.GetFullPath(projectPath)).Replace('\\', '/');
         if (relative == ".") return "";
         return relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? null : relative;
     }

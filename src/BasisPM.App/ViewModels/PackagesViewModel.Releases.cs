@@ -36,7 +36,7 @@ public sealed partial class PackagesViewModel
         var id = release.PackageId;
         var label = entry?.DisplayName is { Length: > 0 } name ? name : id;
         var key = QueueKey(target, id);
-        if (IsIncluded(id) && ReferenceEquals(target, _install) && ReleasePackageService.ReadMarker(target.UnityProjectPath, id) is null || ReleasePackageService.Blocker(target.UnityProjectPath, id) is not null)
+        if (IsIncluded(id) && ReferenceEquals(target, _install) && ReleasePackageService.ReadMarker(target.Layout, id) is null || ReleasePackageService.Blocker(target.Layout, id) is not null)
         {
             SetStatus(L.Tr("packages.status.embeddedConflict", label), StatusKind.Error, target.DisplayName, key: key);
             return false;
@@ -49,7 +49,7 @@ public sealed partial class PackagesViewModel
             if (!swap.Ok) throw new InvalidOperationException(swap.Error ?? L.Tr("develop.status.swapBackFailed"));
         }
 
-        var staged = await _releasePackages.StageAsync(target.UnityProjectPath, release, line => Avalonia.Threading.Dispatcher.UIThread.Post(() => ReportCloneProgress(line)));
+        var staged = await _releasePackages.StageAsync(target, release, line => Avalonia.Threading.Dispatcher.UIThread.Post(() => ReportCloneProgress(line)));
         bool approved;
         try
         {

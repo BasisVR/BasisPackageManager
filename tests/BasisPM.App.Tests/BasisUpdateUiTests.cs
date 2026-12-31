@@ -1,3 +1,4 @@
+using BasisPM.Core.Services;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using BasisPM.App.Localization;
@@ -10,6 +11,7 @@ namespace BasisPM.App.Tests;
 
 public sealed class BasisUpdateUiTests
 {
+
     private static readonly IReadOnlyList<GitCommitInfo> Commits = new[]
     {
         new GitCommitInfo("a1", "a1a1a1a1a", "Tester", DateTimeOffset.Now, "Newest change"),
@@ -36,9 +38,9 @@ public sealed class BasisUpdateUiTests
     private static InstallRow Row(string name) => new(new BasisInstall
     {
         RepoRoot = Path.Combine(Path.GetTempPath(), name),
-        UnityProjectPath = Path.Combine(Path.GetTempPath(), name),
+        ProjectPath = Path.Combine(Path.GetTempPath(), name),
         Name = name,
-        HasUnityProject = true,
+        HasProject = true,
         IsGitRepo = true,
         IsBasisCheckout = true,
     });
@@ -48,7 +50,7 @@ public sealed class BasisUpdateUiTests
     {
         Localizer.Instance.SetLanguage("en");
         var folder = Path.Combine(Path.GetTempPath(), "Testing");
-        var row = new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Testing", HasUnityProject = true, TakesBasisFromBpm = true });
+        var row = new InstallRow(new BasisInstall { RepoRoot = folder, ProjectPath = folder, Name = "Testing", HasProject = true, TakesBasisFromBpm = true });
         Assert.True(row.CanChangeBranch);
         Assert.False(row.IsGitRepo);
 
@@ -63,9 +65,9 @@ public sealed class BasisUpdateUiTests
         Assert.Equal("developer", row.BpmBranch);
         Assert.Equal("developer · 9c1d2e3", row.BranchCommit);
         Assert.True(row.ShowsBasisChanges);
-        Assert.False(new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Avatars", HasUnityProject = true, TakesBasisFromBpm = true, IsContentProject = true }).ShowsBasisChanges);
+        Assert.False(new InstallRow(new BasisInstall { RepoRoot = folder, ProjectPath = folder, Name = "Avatars", HasProject = true, TakesBasisFromBpm = true, IsContentProject = true }).ShowsBasisChanges);
 
-        var plain = new InstallRow(new BasisInstall { RepoRoot = folder, UnityProjectPath = folder, Name = "Plain", HasUnityProject = true });
+        var plain = new InstallRow(new BasisInstall { RepoRoot = folder, ProjectPath = folder, Name = "Plain", HasProject = true });
         Assert.False(plain.CanChangeBranch);
     }
 

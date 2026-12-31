@@ -11,9 +11,9 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
     private static readonly EnumerationOptions Listing = new() { IgnoreInaccessible = true, AttributesToSkip = 0, RecurseSubdirectories = false, ReturnSpecialDirectories = false };
     private static readonly StorageArea[] TopLevelAreas = { StorageArea.Library, StorageArea.Temp, StorageArea.Logs, StorageArea.Obj, StorageArea.ServerBuild, StorageArea.DevClone };
 
-    public static string LibraryPath(BasisInstall install) => Path.Combine(install.UnityProjectPath, "Library");
-    public static string TempPath(BasisInstall install) => Path.Combine(install.UnityProjectPath, "Temp");
-    public static string LogsPath(BasisInstall install) => Path.Combine(install.UnityProjectPath, "Logs");
+    public static string LibraryPath(BasisInstall install) => FolderPath(install, StorageArea.Library, "Library");
+    public static string TempPath(BasisInstall install) => FolderPath(install, StorageArea.Temp, "Temp");
+    public static string LogsPath(BasisInstall install) => FolderPath(install, StorageArea.Logs, "Logs");
 
     public Task<ProjectStorageReport> MeasureAsync(BasisInstall install, IProgress<StorageProgress>? progress = null, CancellationToken ct = default) =>
         Task.Run(() => Measure(install, progress, ct), ct);
@@ -21,18 +21,12 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
     public static ProjectStorageReport Measure(BasisInstall install, IProgress<StorageProgress>? progress = null, CancellationToken ct = default)
     {
         var comparer = StringComparer.FromComparison(Platform.PathComparison());
-        var unity = Normalize(install.UnityProjectPath);
+        var project = Normalize(install.ProjectPath);
         var repo = Normalize(install.RepoRoot);
-        var library = Path.Combine(unity, "Library");
-        var roots = new Dictionary<string, StorageArea>(comparer)
-        {
-            [library] = StorageArea.Library,
-            [Path.Combine(library, "PackageCache")] = StorageArea.PackageCache,
-            [Path.Combine(unity, "Temp")] = StorageArea.Temp,
-            [Path.Combine(unity, "Logs")] = StorageArea.Logs,
-            [Path.Combine(unity, "obj")] = StorageArea.Obj,
-        };
-        var devRoot = Normalize(BasisDevStore.Root(unity));
+        var roots = install.Engine.StorageFolders.ToDictionary(
+            folder => Normalize(Path.Combine(project, folder.RelativePath.Replace('/', Path.DirectorySeparatorChar))),
+            folder => folder.Area, comparer);
+        var devRoot = Normalize(BasisDevStore.Root(install.Layout));
         var server = Path.Combine(repo, ServerFolderName);
         var serverBuild = new Bucket(StorageArea.ServerBuild, server, null);
         var buckets = new List<Bucket>();
@@ -40,7 +34,7 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
         var clock = Stopwatch.StartNew();
         var pending = new Stack<(string Folder, Bucket[] Buckets, bool InServer)>();
         pending.Push((repo, Array.Empty<Bucket>(), false));
-        if (!IsInside(unity, repo)) pending.Push((unity, Array.Empty<Bucket>(), false));
+        if (!IsInside(project, repo)) pending.Push((project, Array.Empty<Bucket>(), false));
         while (pending.Count > 0)
         {
             var (folder, active, inServer) = pending.Pop();
@@ -96,17 +90,17 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
         var counted = entriesOut.Where(e => TopLevelAreas.Contains(e.Area)).Sum(e => e.Bytes);
         var countedFiles = entriesOut.Where(e => TopLevelAreas.Contains(e.Area)).Sum(e => e.Files);
         entriesOut.Add(new StorageEntry(StorageArea.Other, repo, Math.Max(0, totalBytes - counted), Math.Max(0, totalFiles - countedFiles)));
-        return new ProjectStorageReport(repo, unity, totalBytes, totalFiles, entriesOut);
+        return new ProjectStorageReport(repo, project, totalBytes, totalFiles, entriesOut);
     }
 
     public static Task<StorageCleanResult> CleanLibraryAsync(BasisInstall install) =>
-        CleanFolderAsync(install, LibraryPath(install), keepFolder: false, refuseWhileOpen: true, "Library");
+        CleanFolderAsync(install, StorageArea.Library, "Library");
 
     public static Task<StorageCleanResult> ClearTempAsync(BasisInstall install) =>
-        CleanFolderAsync(install, TempPath(install), keepFolder: false, refuseWhileOpen: true, "Temp");
+        CleanFolderAsync(install, StorageArea.Temp, "Temp");
 
     public static Task<StorageCleanResult> ClearLogsAsync(BasisInstall install) =>
-        CleanFolderAsync(install, LogsPath(install), keepFolder: true, refuseWhileOpen: false, "Logs");
+        CleanFolderAsync(install, StorageArea.Logs, "Logs");
 
     public async Task<IReadOnlyList<UnusedClone>> FindUnusedClonesAsync(BasisInstall install, CancellationToken ct = default)
     {
@@ -114,7 +108,7 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
         var result = new List<UnusedClone>();
         foreach (var package in report.Packages)
         {
-            if (!package.CloneExists || package.CloneActive || package.CloneFolder is not { } folder || !BasisDevStore.IsCloneFolder(install.UnityProjectPath, folder)) continue;
+            if (!package.CloneExists || package.CloneActive || package.CloneFolder is not { } folder || !BasisDevStore.IsCloneFolder(install.Layout, folder)) continue;
             if (package.Listed is not null)
             {
                 result.Add(new UnusedClone(package.Id, folder, false, UnusedCloneReason.Listed));
@@ -168,7 +162,7 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
 
     public static string Describe(UnusedCloneReason? reason) => reason switch
     {
-        UnusedCloneReason.Listed => "it is listed in Packages/" + BasisPackagesStore.FileName,
+        UnusedCloneReason.Listed => "it is listed in the project's package records",
         UnusedCloneReason.LocalWork => "it has uncommitted or unpushed work",
         _ => "it isn't used",
     };
@@ -189,17 +183,23 @@ public sealed class ProjectStorageService(BasisDevService basisDev, MountService
         return total;
     }
 
-    private static async Task<StorageCleanResult> CleanFolderAsync(BasisInstall install, string folder, bool keepFolder, bool refuseWhileOpen, string label)
+    private static async Task<StorageCleanResult> CleanFolderAsync(BasisInstall install, StorageArea area, string label)
     {
-        if (refuseWhileOpen && UnityProjectService.IsOpenInUnity(install.UnityProjectPath))
-            return StorageCleanResult.Fail($"Unity has {install.DisplayName} open. Close Unity, then clean {label} again.");
+        var rule = install.Engine.StorageFolders.FirstOrDefault(folder => folder.Area == area && folder.Cleanable);
+        if (rule is null) return StorageCleanResult.Fail($"{label} cleanup isn't supported by {install.Engine.Name}.");
+        var folder = FolderPath(install, area, rule.RelativePath);
+        if (rule.RequiresEditorClosed && install.IsEditorOpen())
+            return StorageCleanResult.Fail($"{install.Engine.Name} has {install.DisplayName} open. Close {install.Engine.Name}, then clean {label} again.");
         if (!Directory.Exists(folder))
             return new StorageCleanResult(true, $"{label} is already empty.", 0, Array.Empty<string>(), Array.Empty<string>());
-        var (freed, failed) = await Task.Run(() => DeleteTree(folder, keepFolder)).ConfigureAwait(false);
+        var (freed, failed) = await Task.Run(() => DeleteTree(folder, rule.KeepFolder)).ConfigureAwait(false);
         if (failed.Count == 0)
             return new StorageCleanResult(true, $"Cleaned {label} and freed {DiskSpace.Human(freed)}.", freed, new[] { folder }, Array.Empty<string>());
         return new StorageCleanResult(false, $"Freed {DiskSpace.Human(freed)} from {label}, but {failed.Count} file(s) are in use and were left: {Path.GetFileName(failed[0])}" + (failed.Count > 1 ? " and others." : "."), freed, Array.Empty<string>(), failed);
     }
+
+    private static string FolderPath(BasisInstall install, StorageArea area, string fallback) =>
+        Path.Combine(install.ProjectPath, install.Engine.StorageFolders.FirstOrDefault(folder => folder.Area == area)?.RelativePath.Replace('/', Path.DirectorySeparatorChar) ?? fallback);
 
     private static (long Freed, List<string> Failed) DeleteTree(string root, bool keepRoot)
     {

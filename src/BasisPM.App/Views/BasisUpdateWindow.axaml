@@ -110,7 +110,7 @@
                             <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding UnityOpen}">
                                 <PathIcon Width="14" Height="14" Data="{StaticResource IconWarning}" Margin="0,2,10,0"
                                           Foreground="{StaticResource BasisWarningBrush}" VerticalAlignment="Top"/>
-                                <TextBlock Grid.Column="1" Text="{loc:Tr dialog.basisUpdate.note.unity}" FontSize="13" TextWrapping="Wrap"
+                                <TextBlock Grid.Column="1" Text="{Binding EditorOpenNote}" FontSize="13" TextWrapping="Wrap"
                                            Foreground="{StaticResource BasisWarningBrush}"/>
                             </Grid>
                         </StackPanel>

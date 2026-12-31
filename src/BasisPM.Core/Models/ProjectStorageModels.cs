@@ -6,8 +6,9 @@ public sealed record StorageEntry(StorageArea Area, string Path, long Bytes, lon
 
 public sealed record StorageProgress(long Files, long Bytes);
 
-public sealed record ProjectStorageReport(string RepoRoot, string UnityProjectPath, long TotalBytes, long TotalFiles, IReadOnlyList<StorageEntry> Entries)
+public sealed record ProjectStorageReport(string RepoRoot, string ProjectPath, long TotalBytes, long TotalFiles, IReadOnlyList<StorageEntry> Entries)
 {
+    public string UnityProjectPath => ProjectPath;
     public StorageEntry? Find(StorageArea area) => Entries.FirstOrDefault(e => e.Area == area);
     public long BytesOf(StorageArea area) => Entries.Where(e => e.Area == area).Sum(e => e.Bytes);
     public IReadOnlyList<StorageEntry> Clones => Entries.Where(e => e.Area == StorageArea.DevClone).OrderByDescending(e => e.Bytes).ToList();

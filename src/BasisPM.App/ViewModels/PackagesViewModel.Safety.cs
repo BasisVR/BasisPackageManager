@@ -32,7 +32,7 @@ public sealed partial class PackagesViewModel
     public string PulledBody => L.Tr(HasBlockingPulledPackages ? "advisory.banner.body" : "advisory.banner.warningBody");
     public RelayCommand<PulledPackageItem> RemovePulledCommand => _removePulledCommand ??= new RelayCommand<PulledPackageItem>(item =>
     {
-        if (item is not null && _install is { HasUnityProject: true } target) _ = RemoveByNameAsync(target, item.Id, item.DisplayName);
+        if (item is not null && _install is { HasProject: true } target) _ = RemoveByNameAsync(target, item.Id, item.DisplayName);
     });
 
     public IReadOnlyList<PackageAdvisory> Advisories => _advisories;
@@ -69,16 +69,16 @@ public sealed partial class PackagesViewModel
 
     private IEnumerable<(string Id, string DisplayName, PackageAdvisory Advisory)> FindPulled(BasisInstall install)
     {
-        if (_advisories.Count == 0 || !install.HasUnityProject) yield break;
-        var embedded = _projectService.ListEmbeddedPackages(install.UnityProjectPath);
+        if (_advisories.Count == 0 || !install.HasProject) yield break;
+        var embedded = _projectService.ListEmbeddedPackages(install.ProjectPath);
         foreach (var id in _advisories.Select(a => a.Package.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var key = install.Manifest.Dependencies.Keys.FirstOrDefault(k => string.Equals(k, id, StringComparison.OrdinalIgnoreCase));
             var manifestValue = key is null ? null : install.Manifest.Dependencies[key];
-            var mount = _mountService.FindMount(install.UnityProjectPath, id);
+            var mount = _mountService.FindMount(install, id);
             var local = embedded.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
             if (manifestValue is null && mount is null && local is null) continue;
-            var (repository, commit) = AdvisoryService.InstalledSource(install.UnityProjectPath, id, mount?.OriginalManifestValue ?? manifestValue, mount?.FolderPath);
+            var (repository, commit) = AdvisoryService.InstalledSource(install.Engine, install.ProjectPath, id, mount?.OriginalManifestValue ?? manifestValue, mount?.FolderPath);
             if (AdvisoryService.Match(_advisories, id, repository, commit) is not { } advisory) continue;
             var name = key ?? mount?.PackageId ?? local?.Id ?? id;
             yield return (name, DisplayNameOf(name, local?.DisplayName), advisory);
@@ -92,7 +92,7 @@ public sealed partial class PackagesViewModel
             try
             {
                 foreach (var (id, name, advisory) in FindPulled(install).Where(p => p.Advisory.Blocks))
-                    _shell.SetStatus(L.Tr("advisory.status.found", name, install.DisplayName, advisory.Title), StatusKind.Error, install.DisplayName, key: "advisory|" + install.UnityProjectPath + "|" + id);
+                    _shell.SetStatus(L.Tr("advisory.status.found", name, install.DisplayName, advisory.Title), StatusKind.Error, install.DisplayName, key: "advisory|" + install.ProjectPath + "|" + id);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Checking {install.DisplayName} for pulled packages", ex); }
         }
@@ -230,7 +230,7 @@ public sealed partial class PackagesViewModel
     }
 
     private bool IsIncludedIn(BasisInstall target, string id) =>
-        ReferenceEquals(target, _install) && IsIncluded(id) || _projectService.ListEmbeddedPackages(target.UnityProjectPath).Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+        ReferenceEquals(target, _install) && IsIncluded(id) || _projectService.ListEmbeddedPackages(target.ProjectPath).Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
 }
 
 public sealed partial class PackageRow

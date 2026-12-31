@@ -66,7 +66,7 @@
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
                                                 <TextBlock Text="{Binding Location}" Classes="dim" FontSize="11"
                                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Location}"/>
-                                                <TextBlock Text="{Binding UnityLabel}" Classes="muted" FontSize="11"/>
+                                                <TextBlock Text="{Binding EditorLabel}" Classes="muted" FontSize="11"/>
                                             </StackPanel>
                                         </CheckBox>
                                         <Border Grid.Column="1" Classes="versionPill" Margin="12,0,0,0" VerticalAlignment="Center"

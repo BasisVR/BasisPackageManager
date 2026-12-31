@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using BasisPM.Core.Models;
 
 namespace BasisPM.Core.Services;
@@ -24,10 +22,10 @@ public sealed record MountResult(bool Ok, string? FolderPath, string? Error)
 public sealed class MountService
 {
     private readonly GitService _git;
-    private readonly UnityProjectService _projects;
+    private readonly ProjectService _projects;
     private readonly MountRegistry _registry;
 
-    public MountService(GitService git, UnityProjectService projects, MountRegistry registry)
+    public MountService(GitService git, ProjectService projects, MountRegistry registry)
     {
         _git = git;
         _projects = projects;
@@ -36,23 +34,39 @@ public sealed class MountService
 
     public static bool IsWorkingClone(string? folder) => !string.IsNullOrEmpty(folder) && Directory.Exists(Path.Combine(folder, ".git"));
 
-    public MountRecord? FindMount(string unityProjectPath, string packageId)
+    public MountRecord? FindMount(string projectPath, string packageId)
     {
-        var sidecar = BasisDevStore.Read(unityProjectPath, packageId) ?? BasisPackagesStore.SidecarFor(unityProjectPath, packageId);
-        if (sidecar is not null && BasisDevStore.ResolveFolder(unityProjectPath, sidecar) is { } folder)
-            return new MountRecord(unityProjectPath, packageId, folder, sidecar.Manifest.Original ?? _registry.Find(unityProjectPath, packageId)?.OriginalManifestValue ?? "");
-        return _registry.Find(unityProjectPath, packageId);
+        return FindMount(projectPath, _projects.Resolve(projectPath).Layout(projectPath), packageId);
     }
 
-    public IReadOnlyList<MountRecord> ListMounts(string unityProjectPath)
+    public MountRecord? FindMount(BasisInstall install, string packageId)
+        => FindMount(install.ProjectPath, install.Layout, packageId);
+
+    private MountRecord? FindMount(string projectPath, ProjectLayout layout, string packageId)
+    {
+        var sidecar = BasisDevStore.Read(layout, packageId) ?? BasisPackagesStore.SidecarFor(layout, packageId);
+        if (sidecar is not null && BasisDevStore.ResolveFolder(layout, sidecar.Folder) is { } folder)
+            return new MountRecord(projectPath, packageId, folder, sidecar.Manifest.Original ?? _registry.Find(projectPath, packageId)?.OriginalManifestValue ?? "");
+        return _registry.Find(projectPath, packageId);
+    }
+
+    public IReadOnlyList<MountRecord> ListMounts(string projectPath)
+    {
+        return ListMounts(projectPath, _projects.Resolve(projectPath).Layout(projectPath));
+    }
+
+    public IReadOnlyList<MountRecord> ListMounts(BasisInstall install)
+        => ListMounts(install.ProjectPath, install.Layout);
+
+    private IReadOnlyList<MountRecord> ListMounts(string projectPath, ProjectLayout layout)
     {
         var mounts = new Dictionary<string, MountRecord>(StringComparer.OrdinalIgnoreCase);
-        foreach (var record in _registry.ForInstall(unityProjectPath)) mounts[record.PackageId] = record;
-        foreach (var sidecar in BasisPackagesStore.Sidecars(unityProjectPath).Concat(BasisDevStore.List(unityProjectPath)))
+        foreach (var record in _registry.ForInstall(projectPath)) mounts[record.PackageId] = record;
+        foreach (var sidecar in BasisPackagesStore.Sidecars(layout).Concat(BasisDevStore.List(layout)))
         {
-            if (BasisDevStore.ResolveFolder(unityProjectPath, sidecar) is not { } folder) continue;
+            if (BasisDevStore.ResolveFolder(layout, sidecar.Folder) is not { } folder) continue;
             mounts.TryGetValue(sidecar.Package, out var record);
-            mounts[sidecar.Package] = new MountRecord(unityProjectPath, sidecar.Package, folder, sidecar.Manifest.Original ?? record?.OriginalManifestValue ?? "");
+            mounts[sidecar.Package] = new MountRecord(projectPath, sidecar.Package, folder, sidecar.Manifest.Original ?? record?.OriginalManifestValue ?? "");
         }
         return mounts.Values.OrderBy(m => m.PackageId, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -77,16 +91,16 @@ public sealed class MountService
                 Path = parsed?.Path,
                 Commit = await _git.ResolveCommitAsync(folder, "HEAD").ConfigureAwait(false),
             };
-            BasisDevStore.Write(install.UnityProjectPath, new BasisDevSidecar
+            BasisDevStore.Write(install.Layout, new BasisDevSidecar
             {
                 Package = packageId,
-                Folder = BasisDevStore.RelativeFolder(install.UnityProjectPath, folder),
+                Folder = Path.GetRelativePath(install.Layout.Root, folder).Replace('\\', '/'),
                 Upstream = upstream,
                 Manifest = new BasisDevManifestLine { Original = string.IsNullOrWhiteSpace(originalManifestValue) ? null : originalManifestValue, Mounted = mountedManifestValue },
                 Recorded = DateTimeOffset.UtcNow,
                 Tool = BasisDevStore.ToolName,
             });
-            GitExclude.Add(install.RepoRoot, BasisDevStore.Root(install.UnityProjectPath), _git.GetCommonGitDir);
+            GitExclude.Add(install.RepoRoot, BasisDevStore.Root(install.Layout), _git.GetCommonGitDir);
             ListClone(install, packageId, folder, upstream);
         }
         catch (Exception ex) { DiagnosticLog.Write($"Recording the {BasisDevStore.FolderName} sidecar for {packageId}", ex); }
@@ -94,8 +108,8 @@ public sealed class MountService
 
     public static void ListClone(BasisInstall install, string packageId, string folder, BasisDevUpstream upstream)
     {
-        if (!BasisDevStore.IsCloneFolder(install.UnityProjectPath, folder) || string.IsNullOrWhiteSpace(upstream.Url)) return;
-        try { BasisPackagesStore.Set(install.UnityProjectPath, packageId, BasisPackagesStore.EntryFor(upstream, BasisDevStore.PackageRoot(folder, upstream.Path))); }
+        if (!BasisDevStore.IsCloneFolder(install.Layout, folder) || string.IsNullOrWhiteSpace(upstream.Url)) return;
+        try { BasisPackagesStore.Set(install.Layout, packageId, BasisPackagesStore.EntryFor(upstream, BasisDevStore.PackageRoot(folder, upstream.Path))); }
         catch (Exception ex) { DiagnosticLog.Write($"Listing {packageId} in {BasisPackagesStore.FileName}", ex); }
     }
 
@@ -128,20 +142,19 @@ public sealed class MountService
         if (!BasisDevStore.IsValidId(packageId))
             return (null, MountResult.Fail($"\"{packageId}\" can't be used as a folder name."));
 
-        // Clone the whole repo into the Unity-ignored workspace (.basisdev/<id>) and point the manifest at the package
-        // folder with a Unity "file:" local dependency (editable in place). The full clone is what the PR flow commits and pushes from.
-        var folder = BasisDevStore.CloneFolder(install.UnityProjectPath, packageId);
+        // Keep an editable clone for the contribution workflow.
+        var folder = install.Layout.Clone(packageId);
         if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
             return (null, MountResult.Fail($"{folder} already exists and isn't empty."));
 
-        var clone = await _git.CloneAtAsync(parsed.CloneUrl, folder, parsed.Ref, onProgress, ct).ConfigureAwait(false);
+        var clone = await install.Engine.Checkouts.ClonePackageAsync(_git, parsed.CloneUrl, folder, parsed.Ref, parsed.Path, onProgress, ct).ConfigureAwait(false);
         if (!clone.Ok) { TryForceDelete(folder); return (null, MountResult.Fail($"Clone failed: {clone.Output}")); }
 
         var mountedValue = await PackageCheckoutAsync(folder, manifestGitValue, orDefaultBranch, ct).ConfigureAwait(false);
         if (mountedValue is null || BasisDevStore.PackageRoot(folder, parsed.Path) is not { } packageRoot)
         {
             TryForceDelete(folder);
-            return (null, MountResult.Fail(NotAPackageMessage(parsed, orDefaultBranch)) with { NotAPackage = true });
+            return (null, MountResult.Fail(NotAPackageMessage(install.Engine, parsed, orDefaultBranch)) with { NotAPackage = true });
         }
 
         if (review is not null)
@@ -164,8 +177,8 @@ public sealed class MountService
     }
 
     /// <summary>
-    /// The apply half of <see cref="MountAsync"/>: writes every clone's <c>file:</c> line with one save of <c>Packages/manifest.json</c>,
-    /// then records each mount. When the manifest can't be saved, every clone is deleted again.
+    /// The apply half of <see cref="MountAsync"/>: adds every clone to the engine's selected package set in one operation,
+    /// then records each mount. When the engine can't apply the selection, every clone is deleted again.
     /// </summary>
     public async Task ApplyClonesAsync(BasisInstall install, IReadOnlyList<FetchedClone> clones, CancellationToken ct = default)
     {
@@ -173,15 +186,15 @@ public sealed class MountService
         {
             return;
         }
-        UnityProjectInfo info;
+        ProjectInfo info;
         try
         {
-            info = await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false);
+            info = await _projects.LoadAsync(install.Engine, install.ProjectPath, ct).ConfigureAwait(false);
             foreach (var clone in clones)
             {
-                info.Manifest.Dependencies[clone.PackageId] = BasisDevStore.ManifestLine(install.UnityProjectPath, clone.PackageRoot);
+                info.Manifest.Dependencies[clone.PackageId] = BasisDevStore.ManifestLine(install.Layout, clone.PackageRoot);
             }
-            await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, info.Manifest, ct).ConfigureAwait(false);
+            await ApplySelectionAsync(install, info.Manifest, ct).ConfigureAwait(false);
         }
         catch
         {
@@ -193,11 +206,11 @@ public sealed class MountService
         }
         install.Manifest = info.Manifest;
 
-        GitExclude.Add(install.RepoRoot, BasisDevStore.Root(install.UnityProjectPath), _git.GetCommonGitDir);
+        GitExclude.Add(install.RepoRoot, BasisDevStore.Root(install.Layout), _git.GetCommonGitDir);
         foreach (var clone in clones)
         {
-            _registry.Add(new MountRecord(install.UnityProjectPath, clone.PackageId, clone.Folder, clone.MountedValue));
-            await RecordAsync(install, clone.PackageId, clone.Folder, clone.MountedValue, BasisDevStore.ManifestLine(install.UnityProjectPath, clone.PackageRoot)).ConfigureAwait(false);
+            _registry.Add(new MountRecord(install.ProjectPath, clone.PackageId, clone.Folder, clone.MountedValue));
+            await RecordAsync(install, clone.PackageId, clone.Folder, clone.MountedValue, BasisDevStore.ManifestLine(install.Layout, clone.PackageRoot)).ConfigureAwait(false);
         }
     }
 
@@ -213,31 +226,32 @@ public sealed class MountService
     /// <returns>True when the manifest now loads the package from the clone.</returns>
     public async Task<bool> ActivateCloneAsync(BasisInstall install, string packageId, CancellationToken ct = default)
     {
-        var project = install.UnityProjectPath;
-        if (FindMount(project, packageId)?.FolderPath is not { } folder || !IsWorkingClone(folder)) return false;
-        var embedded = Path.Combine(project, "Packages", packageId);
-        if (Directory.Exists(embedded) && !string.Equals(Path.GetFullPath(embedded).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+        var project = install.ProjectPath;
+        if (FindMount(install, packageId)?.FolderPath is not { } folder || !IsWorkingClone(folder)) return false;
+        var embedded = install.Layout.Package(packageId);
+        if (install.Engine.PackageMap(project).PreferEmbedded && Directory.Exists(embedded) && !string.Equals(Path.GetFullPath(embedded).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
             return false;
 
-        var sidecar = BasisDevStore.Read(project, packageId);
-        var subPath = sidecar?.Upstream.Path ?? UpmGitUrl.Parse(FindMount(project, packageId)?.OriginalManifestValue)?.Path;
+        var layout = install.Layout;
+        var sidecar = BasisDevStore.Read(layout, packageId);
+        var subPath = sidecar?.Upstream.Path ?? UpmGitUrl.Parse(FindMount(install, packageId)?.OriginalManifestValue)?.Path;
         if ((BasisDevStore.PackageRoot(folder, subPath) ?? BasisDevStore.PackageRoot(folder, null)) is not { } packageRoot) return false;
-        var line = BasisDevStore.ManifestLine(project, packageRoot);
+        var line = BasisDevStore.ManifestLine(install.Layout, packageRoot);
 
-        var info = await _projects.LoadAsync(project, ct).ConfigureAwait(false);
+        var info = await _projects.LoadAsync(install.Engine, project, ct).ConfigureAwait(false);
         var key = info.Manifest.Dependencies.Keys.FirstOrDefault(k => string.Equals(k, packageId, StringComparison.OrdinalIgnoreCase));
         if (key is null || !string.Equals(info.Manifest.Dependencies[key], line, StringComparison.Ordinal))
         {
             if (key is not null && key != packageId) info.Manifest.Dependencies.Remove(key);
             info.Manifest.Dependencies[packageId] = line;
-            await UnityProjectService.SaveManifestAsync(project, info.Manifest, ct).ConfigureAwait(false);
         }
+        await ApplySelectionAsync(install, info.Manifest, ct).ConfigureAwait(false);
         install.Manifest = info.Manifest;
 
         if (sidecar is not null && !string.Equals(sidecar.Manifest.Mounted, line, StringComparison.Ordinal))
         {
             sidecar.Manifest.Mounted = line;
-            try { BasisDevStore.Write(project, sidecar); }
+            try { BasisDevStore.Write(layout, sidecar); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Recording the {BasisDevStore.FolderName} sidecar for {packageId}", ex); }
         }
         return true;
@@ -259,22 +273,22 @@ public sealed class MountService
     private static bool HasPackageJson(string folder, string? subPath) =>
         File.Exists(Path.Combine(subPath is null ? folder : Path.Combine(folder, subPath.Replace('/', Path.DirectorySeparatorChar)), "package.json"));
 
-    private static string NotAPackageMessage(UpmGitUrl parsed, bool triedDefaultBranch)
+    private static string NotAPackageMessage(ProjectEngine engine, UpmGitUrl parsed, bool triedDefaultBranch)
     {
         var where = parsed.Path is null ? "package.json" : $"package.json at “{parsed.Path}”";
         var at = parsed.Ref is null ? "its default branch"
             : triedDefaultBranch ? $"{parsed.Ref} or its default branch"
             : parsed.Ref;
-        return $"{parsed.Slug} has no {where} at {at}, so Unity can't load it as a package.";
+        return $"{parsed.Slug} has no {where} at {at}, so {engine.Name} can't load it as a package.";
     }
 
     public async Task<MountResult> UnmountAsync(BasisInstall install, string packageId, bool restoreManifest, string? folder = null, string? restoreLine = null, CancellationToken ct = default)
     {
-        var record = FindMount(install.UnityProjectPath, packageId);
-        var dest = folder ?? record?.FolderPath ?? Path.Combine(install.UnityProjectPath, "Packages", packageId);
+        var record = FindMount(install, packageId);
+        var dest = folder ?? record?.FolderPath ?? Path.Combine(install.Layout.Packages, packageId);
         if (Directory.Exists(dest) && !IsWorkingClone(dest))
             return MountResult.Fail($"{dest} isn't a mounted git clone, so it was left untouched.");
-        if (await Task.Run(() => DeleteBlocker(install.UnityProjectPath, dest), ct).ConfigureAwait(false) is { } blocker)
+        if (await Task.Run(() => DeleteBlocker(install.ProjectPath, dest, install.Engine), ct).ConfigureAwait(false) is { } blocker)
             return MountResult.Fail($"Couldn't delete {dest}: {blocker}");
 
         if (restoreManifest)
@@ -289,9 +303,9 @@ public sealed class MountService
             if (string.IsNullOrEmpty(restore))
                 return MountResult.Fail("Couldn't determine the original git URL to restore.");
 
-            var info = await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false);
+            var info = await _projects.LoadAsync(install.Engine, install.ProjectPath, ct).ConfigureAwait(false);
             info.Manifest.Dependencies[packageId] = restore;
-            await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, info.Manifest, ct).ConfigureAwait(false);
+            await ApplySelectionAsync(install, info.Manifest, ct).ConfigureAwait(false);
             install.Manifest = info.Manifest;
         }
 
@@ -299,7 +313,7 @@ public sealed class MountService
         catch (Exception ex)
         {
             DiagnosticLog.Write($"Deleting mounted package directory {dest}", ex);
-            var reason = OperatingSystem.IsWindows() && UnityProjectService.IsOpenInUnity(install.UnityProjectPath) ? $"{ex.Message} Close Unity, then try again." : ex.Message;
+            var reason = OperatingSystem.IsWindows() && install.IsEditorOpen() ? $"{ex.Message} Close {install.Engine.Name}, then try again." : ex.Message;
             return MountResult.Fail(restoreManifest ? $"Restored the manifest, but couldn't delete {dest}: {reason}" : $"Couldn't delete {dest}: {reason}");
         }
 
@@ -309,76 +323,89 @@ public sealed class MountService
 
     public async Task<MountResult> RemoveAsync(BasisInstall install, string packageId, CancellationToken ct = default)
     {
-        var project = install.UnityProjectPath;
-        var folder = FindMount(project, packageId)?.FolderPath;
-        if (folder is null && IsWorkingClone(BasisDevStore.CloneFolder(project, packageId))) folder = BasisDevStore.CloneFolder(project, packageId);
+        var project = install.ProjectPath;
+        var folder = FindMount(install, packageId)?.FolderPath;
+        if (folder is null && IsWorkingClone(BasisDevStore.CloneFolder(install.Layout, packageId))) folder = BasisDevStore.CloneFolder(install.Layout, packageId);
+        if (folder is not null && Directory.Exists(folder) && !IsWorkingClone(folder))
+            return MountResult.Fail($"{folder} isn't a mounted git clone, so it was left untouched.");
+        var info = await _projects.LoadAsync(install.Engine, project, ct).ConfigureAwait(false);
+        var previous = info.Manifest;
+        var selection = new PackageManifest
+        {
+            Dependencies = new Dictionary<string, string>(info.Manifest.Dependencies, StringComparer.OrdinalIgnoreCase),
+            ScopedRegistries = info.Manifest.ScopedRegistries,
+            Extra = info.Manifest.Extra
+        };
+        var key = selection.Dependencies.Keys.FirstOrDefault(k => string.Equals(k, packageId, StringComparison.OrdinalIgnoreCase));
+        if (key is not null)
+        {
+            selection.Dependencies.Remove(key);
+            try { await ApplySelectionAsync(install, selection, ct).ConfigureAwait(false); }
+            catch (Exception ex) { return MountResult.Fail($"Couldn't remove {packageId}: {ex.Message}"); }
+        }
+
         if (folder is not null && Directory.Exists(folder))
         {
-            var unmounted = await UnmountAsync(install, packageId, restoreManifest: false, folder, ct: ct).ConfigureAwait(false);
-            if (!unmounted.Ok) return unmounted;
+            if (await Task.Run(() => DeleteBlocker(project, folder, install.Engine), ct).ConfigureAwait(false) is { } blocker)
+            {
+                if (key is not null) await ApplySelectionAsync(install, previous, ct).ConfigureAwait(false);
+                return MountResult.Fail($"Couldn't delete {folder}: {blocker}");
+            }
+            try { ForceDeleteDirectory(folder); }
+            catch (Exception ex)
+            {
+                if (key is not null) await ApplySelectionAsync(install, previous, ct).ConfigureAwait(false);
+                var reason = OperatingSystem.IsWindows() && install.IsEditorOpen() ? $"{ex.Message} Close {install.Engine.Name}, then try again." : ex.Message;
+                return MountResult.Fail($"Couldn't delete {folder}: {reason}");
+            }
         }
-        var info = await _projects.LoadAsync(project, ct).ConfigureAwait(false);
-        if (info.Manifest.Dependencies.Keys.FirstOrDefault(k => string.Equals(k, packageId, StringComparison.OrdinalIgnoreCase)) is { } key)
-        {
-            info.Manifest.Dependencies.Remove(key);
-            await UnityProjectService.SaveManifestAsync(project, info.Manifest, ct).ConfigureAwait(false);
-        }
-        install.Manifest = info.Manifest;
+        install.Manifest = selection;
         Forget(install, packageId, folder);
-        ForgetLocked(project, packageId);
-        return MountResult.Success(folder ?? BasisDevStore.CloneFolder(project, packageId));
+        install.Engine.PackageMap(project).ForgetLocked(packageId);
+        return MountResult.Success(folder ?? BasisDevStore.CloneFolder(install.Layout, packageId));
     }
 
-    private static void ForgetLocked(string unityProjectPath, string packageId)
+    private async Task ApplySelectionAsync(BasisInstall install, PackageManifest selection, CancellationToken ct)
     {
-        var path = Path.Combine(unityProjectPath, "Packages", "packages-lock.json");
-        try
-        {
-            if (!File.Exists(path)) return;
-            var text = File.ReadAllText(path);
-            if (JsonNode.Parse(text) is not JsonObject root || root["dependencies"] is not JsonObject locked) return;
-            if (locked.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, packageId, StringComparison.OrdinalIgnoreCase)) is not { } key) return;
-            locked.Remove(key);
-            var options = new JsonSerializerOptions(LockJson) { NewLine = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n" };
-            File.WriteAllText(path, root.ToJsonString(options) + (text.EndsWith('\n') ? options.NewLine : ""));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { DiagnosticLog.Write($"Removing {packageId} from {path}", ex); }
+        var settings = BpmStore.ReadManifest(install.Layout).Settings;
+        var result = await _projects.ApplySelectionAsync(install.Engine, install.Layout, selection, settings, ct).ConfigureAwait(false);
+        if (!result.Ok) throw new InvalidOperationException(string.Join(Environment.NewLine, result.Issues.Select(issue => issue.Message)));
     }
-
-    private static readonly JsonSerializerOptions LockJson = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     public void Forget(BasisInstall install, string packageId, string? folder)
     {
-        _registry.Remove(install.UnityProjectPath, packageId);
-        try { BasisDevStore.Delete(install.UnityProjectPath, packageId); }
+        _registry.Remove(install.ProjectPath, packageId);
+        try { BasisDevStore.Delete(install.Layout, packageId); }
         catch (Exception ex) { DiagnosticLog.Write($"Deleting the {BasisDevStore.FolderName} sidecar for {packageId}", ex); }
-        try { BasisPackagesStore.Remove(install.UnityProjectPath, packageId); }
+        try { BasisPackagesStore.Remove(install.Layout, packageId); }
         catch (Exception ex) { DiagnosticLog.Write($"Removing {packageId} from {BasisPackagesStore.FileName}", ex); }
         if (folder is not null) GitExclude.Remove(install.RepoRoot, folder, _git.GetCommonGitDir);
     }
 
-    public static string? DeleteBlocker(string unityProjectPath, string folder)
+    public static string? DeleteBlocker(string projectPath, string folder, ProjectEngine? engine = null)
     {
         if (!OperatingSystem.IsWindows() || !Directory.Exists(folder)) return null;
         var files = Directory.EnumerateFiles(folder).Concat(Directory.EnumerateDirectories(folder).Where(d => !IsGitDir(d)).SelectMany(d => Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)));
         if (files.FirstOrDefault(IsInUse) is not { } busy) return null;
-        var name = Path.GetFileName(busy);
-        return UnityProjectService.IsOpenInUnity(unityProjectPath)
-            ? $"Unity is using {name}. Close Unity, then try again."
-            : $"{name} is in use by another program, usually Unity. Close it, then try again.";
+        return FileInUse(engine ?? ProjectService.Default.Resolve(projectPath), projectPath, busy);
     }
 
-    public static string? WriteBlocker(string unityProjectPath, string folder, IEnumerable<string> relativePaths)
+    private static string FileInUse(ProjectEngine engine, string projectPath, string file)
+    {
+        var name = Path.GetFileName(file);
+        return engine.IsEditorOpen(projectPath)
+            ? $"{engine.Name} is using {name}. Close {engine.Name}, then try again."
+            : $"{name} is in use by another program, usually {engine.Name}. Close it, then try again.";
+    }
+
+    public static string? WriteBlocker(string projectPath, string folder, IEnumerable<string> relativePaths, ProjectEngine? engine = null)
     {
         if (!OperatingSystem.IsWindows() || !Directory.Exists(folder)) return null;
         foreach (var relative in relativePaths)
         {
             var path = Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar));
             if (!File.Exists(path) || !IsInUse(path)) continue;
-            var name = Path.GetFileName(path);
-            return UnityProjectService.IsOpenInUnity(unityProjectPath)
-                ? $"Unity is using {name}. Close Unity, then try again."
-                : $"{name} is in use by another program, usually Unity. Close it, then try again.";
+            return FileInUse(engine ?? ProjectService.Default.Resolve(projectPath), projectPath, path);
         }
         return null;
     }

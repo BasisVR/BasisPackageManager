@@ -1,12 +1,18 @@
+using Avalonia.Controls;
+using BasisPM.App.Views;
 using BasisPM.App.Localization;
 using BasisPM.App.ViewModels;
 using BasisPM.Core.Models;
+using BasisPM.Core.Services;
+using Avalonia.Headless.XUnit;
 using Xunit;
 
 namespace BasisPM.App.Tests;
 
 public sealed class NewProjectPackageListTests
 {
+
+
     private static PackageList List(string id, string name, bool preset, int count) => new()
     {
         Id = id,

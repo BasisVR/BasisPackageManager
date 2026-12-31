@@ -7,6 +7,50 @@ namespace BasisPM.Core.Services;
 
 public sealed partial class GitService
 {
+    public sealed record RemoteTreeStage(string Repository, string Revision, string Commit, string? Branch);
+
+    public async Task<RemoteTreeStage?> StageRemoteTreeAsync(string url, string revision, string repository, string? branch, CancellationToken ct = default)
+    {
+        var git = FindGit();
+        if (git is null || !IsFetchableUrl(url) || !GitUrlPolicy.IsSafeRef(revision) || Directory.Exists(repository)) return null;
+        var keepStage = false;
+        try
+        {
+            var init = await RunAsync(git, new[] { "init", "--bare", repository }, null, null, ct).ConfigureAwait(false);
+            if (init.Code != 0) return null;
+            var remote = await RunAsync(git, new[] { "remote", "add", "origin", url }, repository, null, ct).ConfigureAwait(false);
+            if (remote.Code != 0) return null;
+            foreach (var (key, value) in new[]
+            {
+                ("extensions.worktreeConfig", "true"),
+                ("remote.origin.fetch", "+refs/heads/*:refs/heads/*"),
+            })
+                if (!(await SetConfigAsync(repository, key, value, ct).ConfigureAwait(false)).Ok) return null;
+            var fetch = await RunAsync(git, new[] { "fetch", "--no-tags", "--depth=1", "--filter=blob:none", "--", "origin", revision }, repository, null, ct).ConfigureAwait(false);
+            if (fetch.Code != 0) return null;
+            var commit = await ResolveCommitAsync(repository, "FETCH_HEAD", ct).ConfigureAwait(false);
+            if (commit is null) return null;
+            if (branch is not null)
+            {
+                var update = await RunAsync(git, new[] { "update-ref", "refs/heads/" + branch, commit }, repository, null, ct).ConfigureAwait(false);
+                if (update.Code != 0) return null;
+            }
+            var tree = await ListTreeNamesAsync(repository, commit, ct).ConfigureAwait(false);
+            if (tree is null) return null;
+            keepStage = true;
+            return new RemoteTreeStage(repository, revision, commit, branch);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DiagnosticLog.Write($"Staging the tree at {revision} in {url}", ex);
+            return null;
+        }
+        finally
+        {
+            if (!keepStage && Directory.Exists(repository)) FileRetry.DeleteDirectory(repository);
+        }
+    }
+
     private static readonly string[] WindowsGitPaths =
     {
         @"C:\Program Files\Git\cmd\git.exe",
@@ -1510,6 +1554,42 @@ public sealed partial class GitService
         finally { DeleteIndexFile(index); }
     }
 
+    internal async Task ExportFilesAsync(string repository, string commit, string destination,
+        IReadOnlyCollection<string> selectedFiles, CancellationToken ct)
+    {
+        var tree = await ListTreeBlobsAsync(repository, commit, ct).ConfigureAwait(false);
+        if (tree is null) throw new IOException($"Cannot inspect the Basis game template at {commit}.");
+        var files = selectedFiles.Distinct(StringComparer.Ordinal).ToArray();
+        foreach (var name in files)
+            if (!tree.TryGetValue(name, out var blob) || !IsTreePath(name) || blob.Split(' ')[0] is not ("100644" or "100755"))
+                throw new IOException($"Expected a regular file in the Basis game template at {name}.");
+
+        Directory.CreateDirectory(destination);
+        var index = Path.Combine(Path.GetFullPath(repository), $"basispm-game-{Guid.NewGuid():N}.index");
+        var environment = new Dictionary<string, string>
+        {
+            ["GIT_DIR"] = Path.GetFullPath(repository),
+            ["GIT_WORK_TREE"] = Path.GetFullPath(destination),
+            ["GIT_INDEX_FILE"] = index,
+            ["GIT_LFS_SKIP_SMUDGE"] = "0",
+        };
+        try
+        {
+            var read = await RunGitAsync(destination, ["read-tree", commit], null, ct, null, environment).ConfigureAwait(false);
+            if (read.Code != 0) throw new IOException(Combine(read.Stdout, read.Stderr));
+            var export = await RunGitAsync(destination, ["checkout-index", "-z", "--stdin"], null, ct,
+                string.Join('\0', files) + "\0", environment).ConfigureAwait(false);
+            if (export.Code != 0) throw new IOException(Combine(export.Stdout, export.Stderr));
+            foreach (var name in files)
+            {
+                var file = new FileInfo(Path.Combine(destination, name));
+                if (file.Length <= 1024 && File.ReadAllText(file.FullName).StartsWith("version https://git-lfs.github.com/spec/v1", StringComparison.Ordinal))
+                    throw new IOException($"Cannot download {name}. Check Git LFS installation and access to the Basis LFS objects.");
+            }
+        }
+        finally { DeleteIndexFile(index); }
+    }
+
     public async Task<IReadOnlyList<GitTreeChange>?> DiffTreesAsync(string repoRoot, string from, string to, CancellationToken ct = default)
     {
         if (!IsObjectName(from) || !IsObjectName(to)) return null;
@@ -1700,6 +1780,40 @@ public sealed partial class GitService
             if (line.StartsWith("ref: refs/heads/", StringComparison.Ordinal) && line.EndsWith("HEAD", StringComparison.Ordinal))
                 return line["ref: refs/heads/".Length..line.LastIndexOf('\t')].Trim();
         return null;
+    }
+
+    public async Task<bool> IsRemoteBranchAsync(string url, string branch, CancellationToken ct = default)
+    {
+        var git = FindGit();
+        if (git is null || !IsFetchableUrl(url) || !GitUrlPolicy.IsSafeRef(branch)) return false;
+        var (code, output, _) = await RunAsync(git, new[] { "ls-remote", "--heads", url.Trim(), "refs/heads/" + branch }, null, null, ct).ConfigureAwait(false);
+        return code == 0 && output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length > 0;
+    }
+
+    /// <summary>Lists repository paths at a remote ref or commit without fetching its blob contents or history.</summary>
+    public async Task<IReadOnlyList<string>?> ListRemoteTreeNamesAsync(string url, string revision, CancellationToken ct = default)
+    {
+        var git = FindGit();
+        if (git is null || !IsFetchableUrl(url) || !GitUrlPolicy.IsSafeRef(revision)) return null;
+        var probe = Path.Combine(Path.GetTempPath(), "basispm-tree-probe-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var init = await RunAsync(git, new[] { "init", "--bare", probe }, null, null, ct).ConfigureAwait(false);
+            if (init.Code != 0) return null;
+            var fetch = await RunAsync(git, new[] { "fetch", "--no-tags", "--depth=1", "--filter=blob:none", "--", url, revision }, probe, null, ct).ConfigureAwait(false);
+            if (fetch.Code != 0) return null;
+            var tree = await RunAsync(git, new[] { "ls-tree", "-r", "-z", "--name-only", "FETCH_HEAD" }, probe, null, ct).ConfigureAwait(false);
+            return tree.Code == 0 ? SplitNul(tree.Stdout) : null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            DiagnosticLog.Write($"Inspecting the tree at {revision} in {url}", ex);
+            return null;
+        }
+        finally
+        {
+            FileRetry.DeleteDirectory(probe);
+        }
     }
 
     public async Task<GitResult> RemoveRemoteAsync(string repoRoot, string remote, CancellationToken ct = default)

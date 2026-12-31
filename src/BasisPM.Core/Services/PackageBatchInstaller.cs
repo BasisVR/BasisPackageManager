@@ -52,7 +52,7 @@ public sealed class PackageListPlan
 
 /// <summary>
 /// Installs many packages at once: every clone is fetched (and reviewed) in parallel, then all of them are applied to the
-/// project in one pass, with one save of <c>Packages/manifest.json</c>. A package that fails doesn't stop the others.
+/// project in one pass, applying the selected package set through the project's engine. A package that fails doesn't stop the others.
 /// </summary>
 public sealed class PackageBatchInstaller
 {
@@ -291,7 +291,7 @@ public sealed class PackageBatchInstaller
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {
-            DiagnosticLog.Write($"Adding {ready.Count} fetched packages to {install.UnityProjectPath}", ex);
+            DiagnosticLog.Write($"Adding {ready.Count} fetched packages to {install.ProjectPath}", ex);
             for (var i = 0; i < packages.Count; i++)
             {
                 if (fetched[i] is not null)
@@ -309,11 +309,11 @@ public sealed class PackageBatchInstaller
         {
             if (package.Direct)
             {
-                BasisPackagesStore.MarkDirect(install.UnityProjectPath, package.Id);
+                BasisPackagesStore.MarkDirect(install.Layout, package.Id);
             }
             foreach (var dependent in package.NeededBy.Where(addedIds.Contains))
             {
-                BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, package.Id, dependent, installedForIt: !package.Direct);
+                BasisPackagesStore.MarkNeededBy(install.Layout, package.Id, dependent, installedForIt: !package.Direct);
             }
             Report(package, BatchPhase.Applied);
         }
@@ -326,7 +326,7 @@ public sealed class PackageBatchInstaller
         var added = results.Where(r => r.Outcome == BatchOutcome.Added).Select(r => r.Package.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (id, neededBy) in plan.PresentDependencies.Where(d => added.Contains(d.NeededBy)))
         {
-            BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, id, neededBy, installedForIt: false);
+            BasisPackagesStore.MarkNeededBy(install.Layout, id, neededBy, installedForIt: false);
         }
     }
 }

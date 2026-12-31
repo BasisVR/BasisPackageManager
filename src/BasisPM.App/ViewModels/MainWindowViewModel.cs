@@ -15,7 +15,7 @@ public enum StatusKind { Info, Success, Error }
 public sealed class MainWindowViewModel : ObservableObject
 {
     private readonly UserSettingsService _settingsService;
-    private readonly UnityProjectService _projectService;
+    private readonly ProjectService _projectService;
     private readonly GitService _gitService;
     private readonly BasisInstallService _installService;
     private readonly CatalogService _catalogService;
@@ -90,7 +90,7 @@ public sealed class MainWindowViewModel : ObservableObject
         // Construct the object graph explicitly in dependency order. Field initializers run before
         // the constructor body and make order-sensitive changes easy to introduce accidentally.
         _settingsService = new UserSettingsService();
-        _projectService = new UnityProjectService();
+        _projectService = ProjectService.Default;
         _gitService = new GitService();
         _catalogService = new CatalogService();
         _announcementService = new AnnouncementService();
@@ -105,7 +105,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _installService = new BasisInstallService(_projectService, _gitService);
         _basisUpdates = new BasisUpdateService(_gitService);
         _basisContribute = new BasisContributeService(_gitService, _basisUpdates, _ghApi);
-        InstallsVM = new InstallsViewModel(_settingsService, _installService, _gitService, _basisUpdates, this);
+        InstallsVM = new InstallsViewModel(_settingsService, _installService, _gitService, _basisUpdates, this, _projectService);
         var mountService = new MountService(_gitService, _projectService, _mountRegistry);
         var contributeService = new ContributeService(_gitService, _ghApi);
         var cacheDriftService = new CacheDriftService(_gitService);
@@ -424,7 +424,7 @@ public sealed class MainWindowViewModel : ObservableObject
         InstallsVM.MarkActive(install);
         PackagesVM.SetActiveInstall(install);
         ServerVM.SetActiveInstall(install);
-        UnityVM.SetRequiredVersion(install.UnityVersion);
+        UnityVM.SetRequiredVersion(install.HasUnityProject ? install.EditorVersion : null);
     }
 
     public void ClearActiveInstall()
@@ -799,7 +799,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// </summary>
     public async Task<BasisInstall?> ChooseInstallTargetAsync(string label)
     {
-        var targets = InstallsVM.Installs.Select(r => r.Install).Where(i => i.HasUnityProject).ToList();
+        var targets = InstallsVM.Installs.Select(r => r.Install).Where(i => i.HasProject).ToList();
         if (targets.Count == 0)
         {
             NavigateTo("installs");
@@ -904,31 +904,31 @@ public sealed class MainWindowViewModel : ObservableObject
         {
             var settings = await _settingsService.LoadAsync();
             var manualEditors = settings.ManualEditors.Select(m => m.ToInstalledEditor());
-            if (await _hubService.OpenProjectAsync(install.UnityProjectPath, install.UnityVersion, settings.UnityHubPath, manualEditors))
+            if (await _hubService.OpenProjectAsync(install.ProjectPath, install.EditorVersion, settings.UnityHubPath, manualEditors))
             {
-                SetStatus(L.Tr("shell.status.openedInUnity", install.DisplayName, install.UnityVersion), StatusKind.Success);
+                SetStatus(L.Tr("shell.status.openedInUnity", install.DisplayName, install.EditorVersion), StatusKind.Success);
                 await InstallsVM.MarkOpenedAsync(install);
                 return;
             }
-            if (offerInstall && UnityVersion.TryParse(install.UnityVersion, out _) && _hubService.CanInstallEditors(settings.UnityHubPath))
+            if (offerInstall && UnityVersion.TryParse(install.EditorVersion, out _) && _hubService.CanInstallEditors(settings.UnityHubPath))
             {
-                if (!await BasisPM.App.Services.Dialogs.ConfirmAsync(L.Tr("shell.dialog.installUnityTitle", install.UnityVersion), L.Tr("shell.dialog.installUnityMessage", install.DisplayName, install.UnityVersion)))
+                if (!await BasisPM.App.Services.Dialogs.ConfirmAsync(L.Tr("shell.dialog.installUnityTitle", install.EditorVersion), L.Tr("shell.dialog.installUnityMessage", install.DisplayName, install.EditorVersion)))
                 {
-                    SetStatus(L.Tr("shell.status.unityNotInstalled", install.UnityVersion), StatusKind.Info);
+                    SetStatus(L.Tr("shell.status.unityNotInstalled", install.EditorVersion), StatusKind.Info);
                     return;
                 }
-                UnityVM.SetRequiredVersion(install.UnityVersion);
+                UnityVM.SetRequiredVersion(install.EditorVersion);
                 CurrentPage = NavPage.Unity;
-                if (await UnityVM.InstallRequiredEditorAsync(install.UnityVersion))
+                if (await UnityVM.InstallRequiredEditorAsync(install.EditorVersion))
                 {
                     await OpenProjectInUnityAsync(install, false);
                 }
                 return;
             }
             if (_hubService.OpenHub(settings.UnityHubPath))
-                SetStatus(L.Tr("shell.status.unityNotInstalledOpenedHub", install.UnityVersion), StatusKind.Error);
+                SetStatus(L.Tr("shell.status.unityNotInstalledOpenedHub", install.EditorVersion), StatusKind.Error);
             else
-                SetStatus(L.Tr("shell.status.unityNotInstalled", install.UnityVersion), StatusKind.Error);
+                SetStatus(L.Tr("shell.status.unityNotInstalled", install.EditorVersion), StatusKind.Error);
         }
         catch (Exception ex) { DiagnosticLog.Write("Opening the Basis project in Unity", ex); SetStatus(L.Tr("shell.status.openUnityFailed", ex.Message), StatusKind.Error, install.DisplayName, () => OpenProjectInUnityAsync(install), "openunity|" + install.RepoRoot); }
     }

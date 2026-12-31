@@ -38,6 +38,8 @@ internal sealed partial class ConsoleApplication
             _ => throw new UsageException($"--license takes mit, apache-2.0 or none, not '{licenseText}'."),
         };
         var install = await LoadInstallAsync();
+        if (!install.Engine.SupportsUnityPackageAuthoring)
+            throw new InvalidOperationException($"Unity package authoring isn't supported for the {install.Engine.Name} engine.");
         if (!_git.IsAvailable) throw new InvalidOperationException("Git was not found. Install Git and make sure it is on your PATH.");
         if (Scaffold.FindConflict(install, id) is { } conflict) throw new InvalidOperationException(conflict);
 
@@ -45,7 +47,7 @@ internal sealed partial class ConsoleApplication
         if (github)
             token = await TryGitHubTokenAsync() ?? throw new InvalidOperationException("Sign in to GitHub first: run 'gh auth login', or set GH_TOKEN to a token that can create repositories.");
 
-        var assemblies = PackageScaffoldService.FindBasisAssemblies(install.UnityProjectPath);
+        var assemblies = PackageScaffoldService.FindBasisAssemblies(install.Engine, install.ProjectPath);
         if (references.Count > 0)
         {
             var unknown = references.Where(r => !assemblies.Any(a => a.Name == r)).ToList();
@@ -61,7 +63,7 @@ internal sealed partial class ConsoleApplication
             Description = description,
             Author = author ?? await _git.GetConfigValueAsync(install.RepoRoot, "user.name") ?? Environment.UserName,
             License = license,
-            Unity = PackageScaffoldService.UnityMajorMinor(install.UnityVersion),
+            Unity = PackageScaffoldService.UnityMajorMinor(install.EditorVersion),
             BasisFrom = basis?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             References = references,
             Runtime = !noRuntime,
@@ -104,16 +106,18 @@ internal sealed partial class ConsoleApplication
         Expect(options, 1, 1, "a package id");
         if (version is not null && bumpText is not null) throw new UsageException("Use --version or --bump, not both.");
         var install = await LoadInstallAsync();
+        if (!install.Engine.SupportsUnityPackageAuthoring)
+            throw new InvalidOperationException($"Unity package publishing isn't supported for the {install.Engine.Name} engine.");
         var id = options[0];
         if (WorkingCloneMount(install, id) is not { } mount)
             throw new InvalidOperationException($"{id} isn't a development clone in this project, so there's nothing to publish from. Create one with '{Prefix}new-package' or install it first.");
-        var subPath = BasisDevStore.Read(install.UnityProjectPath, id)?.Upstream.Path ?? UpmGitUrl.Parse(mount.OriginalManifestValue)?.Path;
+        var subPath = BasisDevStore.Read(install.Layout, id)?.Upstream.Path ?? UpmGitUrl.Parse(mount.OriginalManifestValue)?.Path;
         PublishPlan? plan = null;
         IReadOnlyList<PackageIssue> issues = Array.Empty<PackageIssue>();
         await RunOperationAsync(async ct =>
         {
             plan = await Publisher.PlanAsync(mount.FolderPath, subPath, ct);
-            if (plan is not null) issues = await PackagePublishService.FullChecksAsync(install.UnityProjectPath, plan.PackageRoot, ct);
+            if (plan is not null) issues = await PackagePublishService.FullChecksAsync(install.ProjectPath, plan.PackageRoot, ct);
         }, $"Reading {id}" + Out.Ellipsis);
         if (plan is null) throw new InvalidOperationException($"{id} has no package.json in its clone, so it can't be published.");
 
@@ -169,7 +173,7 @@ internal sealed partial class ConsoleApplication
             Out.Hint("Nothing was changed (--dry-run).");
             return;
         }
-        if (plan.Branch is null) throw new InvalidOperationException($"{id} is on a detached commit. Check out a branch in {RelativeTo(install.UnityProjectPath, plan.Folder)} first.");
+        if (plan.Branch is null) throw new InvalidOperationException($"{id} is on a detached commit. Check out a branch in {RelativeTo(install.ProjectPath, plan.Folder)} first.");
         if (!plan.HasRemote) throw new InvalidOperationException($"{id} has no remote repository yet. Put it on GitHub with '{Prefix}new-package --github' for new packages, or add an 'origin' remote.");
         if (!plan.IsGitHub) throw new InvalidOperationException($"{id}'s repository isn't on GitHub, so it can't be published from here.");
 

@@ -59,14 +59,14 @@ public static class ApiUpgradeService
         return (from, to);
     }
 
-    public static IReadOnlyList<ApiUpgradeEdit> Plan(IEnumerable<CompileDiagnostic> diagnostics, string unityProjectPath)
+    public static IReadOnlyList<ApiUpgradeEdit> Plan(IEnumerable<CompileDiagnostic> diagnostics, string projectPath)
     {
-        var root = Path.GetFullPath(BasisDevStore.Root(unityProjectPath)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var root = Path.GetFullPath(BasisDevStore.Root(projectPath)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var edits = new List<ApiUpgradeEdit>();
         foreach (var diagnostic in diagnostics)
         {
             if (diagnostic.File is null || diagnostic.Line is not > 0 || diagnostic.Column is not > 0 || RuleFor(diagnostic) is not { } rule) continue;
-            var full = Path.GetFullPath(Path.IsPathRooted(diagnostic.File) ? diagnostic.File : Path.Combine(unityProjectPath, diagnostic.File));
+            var full = Path.GetFullPath(Path.IsPathRooted(diagnostic.File) ? diagnostic.File : Path.Combine(projectPath, diagnostic.File));
             if (!full.StartsWith(root + Path.DirectorySeparatorChar, Platform.PathComparison())) continue;
             var inside = full[(root.Length + 1)..];
             var cut = inside.IndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
@@ -109,11 +109,11 @@ public static class ApiUpgradeService
         return applied;
     }
 
-    public static IReadOnlyList<ApiUpgradeEdit> KeepWorking(IReadOnlyList<ApiUpgradeEdit> applied, string unityProjectPath, IEnumerable<CompileDiagnostic> diagnosticsAfter)
+    public static IReadOnlyList<ApiUpgradeEdit> KeepWorking(IReadOnlyList<ApiUpgradeEdit> applied, string projectPath, IEnumerable<CompileDiagnostic> diagnosticsAfter)
     {
         var failing = diagnosticsAfter
             .Where(d => d.Severity == IssueSeverity.Error && d.File is not null && d.Line is > 0)
-            .Select(d => (File: Path.GetFullPath(Path.IsPathRooted(d.File!) ? d.File! : Path.Combine(unityProjectPath, d.File!)), Line: d.Line!.Value))
+            .Select(d => (File: Path.GetFullPath(Path.IsPathRooted(d.File!) ? d.File! : Path.Combine(projectPath, d.File!)), Line: d.Line!.Value))
             .ToList();
         var broken = applied
             .Where(e => failing.Any(f => Platform.PathsEqual(f.File, Path.GetFullPath(Path.Combine(e.CloneFolder, e.File))) && f.Line == e.Line))

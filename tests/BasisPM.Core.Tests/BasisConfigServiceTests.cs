@@ -134,11 +134,11 @@ public sealed class BasisConfigServiceTests
     public void TemplateUpdatesKeepTheProjectsIdentity()
     {
         var upstream = Encoding.UTF8.GetBytes(Settings.Replace("AndroidBundleVersionCode: 221", "AndroidBundleVersionCode: 222"));
-        var bytes = BpmService.TemplateBytes(BasisConfigService.ProjectSettingsFile, upstream, MyApp);
+        var bytes = UnityProjectTemplates.TemplateBytes(BasisConfigService.ProjectSettingsFile, upstream, MyApp);
         var identity = BasisConfigService.ReadIdentity(Encoding.UTF8.GetString(bytes));
         Assert.Equal("MyApp", identity.ProductName);
         Assert.Equal("com.myapp.app", identity.Identifiers["Standalone"]);
         Assert.Contains("AndroidBundleVersionCode: 222", Encoding.UTF8.GetString(bytes));
-        Assert.Equal("org.Basis-Unity.Basis-Unity", BasisConfigService.ReadIdentity(Encoding.UTF8.GetString(BpmService.TemplateBytes(BasisConfigService.ProjectSettingsFile, upstream))).Identifiers["Standalone"]);
+        Assert.Equal("org.Basis-Unity.Basis-Unity", BasisConfigService.ReadIdentity(Encoding.UTF8.GetString(UnityProjectTemplates.TemplateBytes(BasisConfigService.ProjectSettingsFile, upstream))).Identifiers["Standalone"]);
     }
 }

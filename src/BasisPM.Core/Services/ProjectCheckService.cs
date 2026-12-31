@@ -47,8 +47,8 @@ public sealed class ProjectCheckService
     public static bool PackagesChanged(string project, ProjectInventory inventory)
     {
         static string Key(ProjectPackageRef p) => p.Id + "|" + Path.TrimEndingDirectorySeparator(p.Root);
-        var before = inventory.Packages.Where(p => p.Ref.Id != UnityPackageMap.AssetsId).Select(p => Key(p.Ref)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var after = UnityPackageMap.List(project, includeAssets: false).Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var before = inventory.Packages.Where(p => p.Ref.Origin != PackageOrigin.Project).Select(p => Key(p.Ref)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var after = ProjectPackageMap.For(project).List(includeProject: false).Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return !before.SetEquals(after);
     }
 
@@ -56,7 +56,7 @@ public sealed class ProjectCheckService
     {
         var started = DateTimeOffset.UtcNow;
         var project = Path.GetFullPath(request.UnityProjectPath);
-        var onDisk = UnityProjectService.ReadUnityVersion(project);
+        var onDisk = ProjectService.Default.ReadVersion(project);
         var unity = onDisk != "unknown" || string.IsNullOrWhiteSpace(request.UnityVersion) ? onDisk : request.UnityVersion!;
         var baseline = _store.Load(project)?.Last;
         var focus = request.Focus?.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

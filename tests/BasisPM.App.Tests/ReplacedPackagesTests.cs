@@ -57,12 +57,12 @@ public sealed class ReplacedPackagesTests
                 File.WriteAllText(Path.Combine(old, "mine.txt"), "work");
             }
             var git = new GitService();
-            var projects = new UnityProjectService();
+            var projects = ProjectService.Default;
             var api = new GitHubApiService();
             var registry = new MountRegistry(Path.Combine(root, "data"));
             var vm = new PackagesViewModel(new UserSettingsService(), new CatalogService(), projects, registry, new MountService(git, projects, registry), new ContributeService(git, api),
                 new CacheDriftService(git), new GitHubAuthService(), api, git, new BasisUpdateService(git), new MainWindowViewModel());
-            var install = new BasisInstall { RepoRoot = root, UnityProjectPath = unity, Name = "Proj", HasUnityProject = true };
+            var install = new BasisInstall { RepoRoot = root, ProjectPath = unity, Name = "Proj", HasProject = true };
 
             await (Task)typeof(PackagesViewModel).GetMethod("RemoveReplacedAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, new object[] { install, new[] { "com.new" } })!;
 

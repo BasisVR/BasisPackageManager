@@ -2,33 +2,28 @@ using System.IO.Compression;
 
 namespace BasisPM.Core.Services;
 
-/// <summary>
-/// Backs up a Unity project by zipping the folders that can't be regenerated —
-/// <c>Assets</c>, <c>Packages</c>, <c>ProjectSettings</c>, <c>UserSettings</c>. Everything else
-/// (Library, Temp, obj, Logs, Build) is a cache Unity rebuilds on open, so it's intentionally
-/// excluded (that's what keeps a backup small).
-/// </summary>
+/// <summary>Writes the files selected by the project's layout into an atomic ZIP backup.</summary>
 public sealed class BackupService
 {
-    private static readonly string[] BackupFolders = { "Assets", "Packages", "ProjectSettings", "UserSettings" };
-
-    /// <summary>A folder is a Unity project if it has both Assets/ and ProjectSettings/.</summary>
-    public static bool LooksLikeUnityProject(string projectPath) =>
-        !string.IsNullOrWhiteSpace(projectPath) &&
-        Directory.Exists(Path.Combine(projectPath, "Assets")) &&
-        Directory.Exists(Path.Combine(projectPath, "ProjectSettings"));
+    public static bool CanBackUp(string projectPath) =>
+        !string.IsNullOrWhiteSpace(projectPath) && ProjectLayout.For(projectPath).CanBackUp;
 
     /// <summary>
     /// Zips the backup-worthy folders of <paramref name="projectPath"/> into
     /// <paramref name="destDir"/> and returns the created .zip path. <paramref name="timestamp"/>
     /// names the file (pass e.g. <c>DateTime.Now.ToString("yyyyMMdd-HHmmss")</c>).
     /// </summary>
-    public static async Task<string> CreateBackupAsync(
+    public static Task<string> CreateBackupAsync(
         string projectPath, string destDir, string timestamp,
+        Action<string>? onProgress = null, CancellationToken ct = default) =>
+        CreateBackupAsync(ProjectLayout.For(projectPath), destDir, timestamp, onProgress, ct);
+
+    public static async Task<string> CreateBackupAsync(
+        ProjectLayout layout, string destDir, string timestamp,
         Action<string>? onProgress = null, CancellationToken ct = default)
     {
-        if (!LooksLikeUnityProject(projectPath))
-            throw new InvalidOperationException("That folder is not a Unity project (no Assets/ + ProjectSettings/).");
+        var projectPath = layout.Root;
+        if (!layout.CanBackUp) throw new InvalidOperationException("That folder has no project to back up.");
 
         Directory.CreateDirectory(destDir);
         var name = new DirectoryInfo(projectPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)).Name;
@@ -41,14 +36,15 @@ public sealed class BackupService
             {
                 using (var zip = ZipFile.Open(partialPath, ZipArchiveMode.Create))
                 {
-                    foreach (var folder in BackupFolders)
+                    foreach (var folder in layout.BackupFolders)
                     {
                         var src = Path.Combine(projectPath, folder);
-                        if (!Directory.Exists(src)) continue;
+                        if (!Directory.Exists(src) || (File.GetAttributes(src) & FileAttributes.ReparsePoint) != 0) continue;
                         onProgress?.Invoke($"Backing up {folder}…");
-                        foreach (var file in EnumerateFilesWithoutLinks(src))
+                        foreach (var file in EnumerateFilesWithoutLinks(src, layout))
                         {
                             ct.ThrowIfCancellationRequested();
+                            if (Platform.PathsEqual(file, zipPath) || Platform.PathsEqual(file, partialPath)) continue;
                             var rel = Path.GetRelativePath(projectPath, file).Replace('\\', '/');
                             try { zip.CreateEntryFromFile(file, rel, CompressionLevel.Fastest); }
                             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Skipping unreadable backup file {file}", ex); }
@@ -83,7 +79,7 @@ public sealed class BackupService
         }
     }
 
-    private static IEnumerable<string> EnumerateFilesWithoutLinks(string root)
+    private static IEnumerable<string> EnumerateFilesWithoutLinks(string root, ProjectLayout layout)
     {
         var pending = new Stack<string>();
         pending.Push(root);
@@ -95,8 +91,9 @@ public sealed class BackupService
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Skipping unreadable backup folder {dir}", ex); continue; }
             foreach (var entry in entries)
             {
-                if (entry is not DirectoryInfo) yield return entry.FullName;
-                else if ((entry.Attributes & FileAttributes.ReparsePoint) == 0) pending.Push(entry.FullName);
+                if ((entry.Attributes & FileAttributes.ReparsePoint) != 0 || !layout.IncludeInBackup(entry)) continue;
+                if (entry is DirectoryInfo) pending.Push(entry.FullName);
+                else yield return entry.FullName;
             }
         }
     }

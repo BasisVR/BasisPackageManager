@@ -123,7 +123,7 @@
                                 </StackPanel>
                             </Grid>
                         </RadioButton>
-                        <RadioButton GroupName="bpmKind" IsChecked="{Binding SetupContent}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupContent}">
+                        <RadioButton GroupName="bpmKind" IsVisible="{Binding SetupAllowsContent}" IsChecked="{Binding SetupContent}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupContent}">
                             <Grid ColumnDefinitions="Auto,*">
                                 <PathIcon Width="18" Height="18" Margin="0,1,12,0" VerticalAlignment="Top" Data="{StaticResource IconPerson}" Foreground="{StaticResource BasisAccentBrush}"/>
                                 <StackPanel Grid.Column="1" Spacing="2">
@@ -150,9 +150,11 @@
                                 </StackPanel>
                             </Grid>
                         </RadioButton>
-                        <CheckBox IsChecked="{Binding SetupFollowsBasis}" IsVisible="{Binding SetupFork}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFollowsBasis}">
+                        <CheckBox IsChecked="{Binding SetupFollowsBasis}" IsVisible="{Binding ShowSetupTracking}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFollowsBasis}">
                             <TextBlock Text="{loc:Tr bpm.setup.followsBasis}" TextWrapping="Wrap"/>
                         </CheckBox>
+                        <CheckBox IsVisible="{Binding ShowSetupAdvanced}" IsChecked="{Binding SetupAdvanced}"
+                                  Content="{loc:Tr shell.button.advanced}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupBasisUrl}"/>
                         <TextBlock Text="{loc:Tr bpm.setup.packages}" FontSize="12" IsVisible="{Binding ShowSetupPackages}"/>
                         <TextBox Text="{Binding SetupPackages}" Watermark="{loc:Tr bpm.setup.packagesAll}" IsVisible="{Binding ShowSetupPackages}"
                                  ToolTip.Tip="{loc:Tr bpm.tooltip.setupPackages}"/>
@@ -283,6 +285,26 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander Header="{loc:Tr bpm.source.heading}" ToolTip.Tip="{loc:Tr bpm.tooltip.sourceHeading}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{loc:Tr bpm.source.intro}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
+                            <TextBlock Text="{loc:Tr bpm.source.name}" FontSize="12"/>
+                            <TextBox Text="{Binding SourceName}" ToolTip.Tip="{loc:Tr bpm.tooltip.treeName}"/>
+                            <TextBlock Text="{loc:Tr bpm.source.url}" FontSize="12"/>
+                            <TextBox Text="{Binding SourceUrl}" Watermark="https://github.com/you/packages.git" ToolTip.Tip="{loc:Tr bpm.tooltip.sourceUrl}"/>
+                            <TextBlock Text="{loc:Tr bpm.source.packages}" FontSize="12"/>
+                            <TextBox Text="{Binding SourcePackages}" Watermark="com.example.package" ToolTip.Tip="{loc:Tr bpm.tooltip.sourcePackages}"/>
+                            <TextBlock Text="{loc:Tr bpm.source.revision}" FontSize="12"/>
+                            <TextBox Text="{Binding SourceRevision}" ToolTip.Tip="{loc:Tr bpm.tooltip.sourceRevision}"/>
+                            <Button Classes="primary" HorizontalAlignment="Left" Command="{Binding AddSourceCommand}" ToolTip.Tip="{loc:Tr bpm.tooltip.addSource}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <PathIcon Classes="leadingIcon" Data="{StaticResource IconAdd}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{loc:Tr bpm.button.addSource}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Expander>
 

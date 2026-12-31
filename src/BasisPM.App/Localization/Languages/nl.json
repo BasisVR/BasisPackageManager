@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "Wissel dit project naar een andere eigen git-branch, of zet het over op een andere Basis-branch. Je niet-gecommitte bewerkingen gaan mee, en je kunt eerst een back-up maken. Sluit Unity voordat je wisselt."
+      "value": "Wissel dit project naar een andere eigen git-branch, of zet het over op een andere Basis-branch. Je niet-gecommitte bewerkingen gaan mee, en je kunt eerst een back-up maken. Sluit {0} voordat je wisselt."
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "Sluit Unity voordat je {0} naar een andere branch wisselt, zodat het halverwege geen bestanden vergrendelt of opnieuw genereert."
+      "value": "Sluit {1} voordat je {0} naar een andere branch wisselt, zodat het halverwege geen bestanden vergrendelt of opnieuw genereert."
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "Haalt eerst de nieuwe commits van je team op van de eigen remote van dit project en controleert daarna github.com/BasisVR/Basis op nieuwe commits in de Basis-branch die dit project volgt. Je bekijkt de Basis-wijzigingen voordat er iets wordt samengevoegd, en je eigen wijzigingen blijven behouden. Sluit Unity voor het bijwerken."
+      "value": "Haalt eerst de nieuwe commits van je team op van de eigen remote van dit project en controleert daarna github.com/BasisVR/Basis op nieuwe commits in de Basis-branch die dit project volgt. Je bekijkt de Basis-wijzigingen voordat er iets wordt samengevoegd, en je eigen wijzigingen blijven behouden. Sluit {0} voor het bijwerken."
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "geopend in Unity"
+      "value": "geopend in {0}"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "Sluit Unity voordat je {0} bijwerkt. Unity heeft het project open en zou tijdens de update bestanden vergrendelen of opnieuw genereren."
+      "value": "Sluit {1} voordat je {0} bijwerkt. {1} heeft het project open en zou tijdens de update bestanden vergrendelen of opnieuw genereren."
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} valt niet onder een .gitignore, dus git zou de Library-cache van Unity vastleggen. Voeg eerst een Unity-.gitignore toe."
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "{0} valt niet onder een .gitignore, dus git zou gegenereerde projectbestanden vastleggen. Voeg eerst een negeerregel voor het toe."
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "Unity heeft dit project open. Sluit Unity voordat je bijwerkt, zodat het tijdens de update geen bestanden vergrendelt of opnieuw genereert."
+      "value": "{0} heeft dit project open. Sluit {0} voordat je bijwerkt, zodat het tijdens de update geen bestanden vergrendelt of opnieuw genereert."
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "Basis is gekloond, maar het Unity-project van Basis is niet gevonden in de checkout."
+      "value": "Basis is gekloond, maar het project van Basis is niet gevonden in de checkout."
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "Dat lijkt geen git-URL die BPM kan ophalen. Gebruik een https- of ssh-adres."
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "Deze repository lijkt geen {0}-Basisproject te zijn. Controleer de enginekeuze of de repository-URL."
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "Een branch, tag of commit bevat tekens die git niet toestaat."
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "Fork van Basis en Basis-bijdrager tonen of verbergen, voor wie Basis zelf aanpast. Je keuze wordt onthouden."
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "De Basis-engine automatisch detecteren (Unity is de terugvaloptie). Kies hieronder een engine om de detectie te overschrijven."
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7719,6 +7731,14 @@
       "value": "Voor content gemaakt met de Basis SDK. Als de pin verschuift, laat BPM zien wat er in Assets en ProjectSettings verandert en vraagt het eerst om toestemming."
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "URL van de Basis-repository"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "De Git-repository met de Basis-engine en pakketten voor dit project."
+    },
+    {
       "key": "bpm.setup.packagesAll",
       "value": "Alle Basis-pakketten"
     },
@@ -7859,6 +7879,54 @@
       "value": "Maak de working tree in .basisdev aan op die branch, met alleen die pakketten, en leg daarna vast, herstel en koppel."
     },
     {
+      "key": "bpm.source.heading",
+      "value": "Pakketten uit een andere repository vastzetten"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "Voeg een sparse checkout toe vanuit een aparte pakketrepository zonder de hoofdversie van Basis te verplaatsen."
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "De genoemde pakketten komen uit deze repository op de geselecteerde revisie. De hoofdcheckout van Basis blijft op de huidige revisie staan."
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "Checkoutnaam"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "Repo-URL"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "Pakket-IDs (kommascheiden)"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "Revisie (optioneel; standaard: HEAD)"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "Vaste bron toevoegen"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "Git-URL van de repository die deze pakketten bevat."
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "Pakketten die uit deze repository moeten komen. Ze mogen al niet ingebouwd of in het project vermeld zijn."
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "Een branch, tag of commit. Laat leeg om de huidige HEAD van de repository vast te zetten."
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "Maakt de sparse checkout, vergrendelt de pakketten en monteert ze met de engine van dit project."
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "In plaats daarvan een map gebruiken"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "{0} toevoegen…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "Bron {0} toevoegen…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Zet dit project over naar een andere Basis-branch, op de nieuwste commit. Bestanden die je in Assets en ProjectSettings hebt aangepast blijven behouden. Sluit eerst Unity."
+      "value": "Zet dit project over naar een andere Basis-branch, op de nieuwste commit. Bestanden die je in Assets en ProjectSettings hebt aangepast blijven behouden. Sluit eerst {0}."
     },
     {
       "key": "dialog.branchPicker.bpmHint",

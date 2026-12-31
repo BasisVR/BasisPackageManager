@@ -10,7 +10,7 @@ public sealed record DiskSpaceInfo(long FreeBytes, long TotalBytes, string Drive
 /// </summary>
 public static class DiskSpace
 {
-    /// <summary>Free space a new project should have: the Basis clone plus the Unity Library its first open builds.</summary>
+    /// <summary>Conservative free-space estimate for a new Basis project and its first editor import.</summary>
     public const long NewProjectBytes = 10L * 1024 * 1024 * 1024;
 
     public static DiskSpaceInfo? ForPath(string? path)

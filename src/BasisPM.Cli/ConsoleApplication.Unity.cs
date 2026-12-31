@@ -78,7 +78,7 @@ internal sealed partial class ConsoleApplication
         var hub = _unityHub.FindHubPath(settings.UnityHubPath);
         var editors = await ListAllEditorsAsync(settings);
         var install = await TryLoadInstallAsync();
-        var required = install?.UnityVersion is { } v && v != "unknown" ? v : null;
+        var required = install is { HasUnityProject: true, EditorVersion: var v } && v != "unknown" ? v : null;
         if (Out.JsonMode)
         {
             Out.Json(new { hub, cli = _unityHub.FindCliPath(), required, editors = editors.Select(e => new { version = e.Version, path = e.Path, architecture = e.Architecture, manual = e.IsManual, needed = e.Version == required }) });
@@ -109,7 +109,7 @@ internal sealed partial class ConsoleApplication
         var settings = await _settings.LoadAsync();
         var installed = settings.ManualEditors.Select(m => m.Version).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var editor in await _unityHub.ListInstalledAsync(settings.UnityHubPath)) installed.Add(editor.Version);
-        var required = (await TryLoadInstallAsync())?.UnityVersion;
+        var required = await TryLoadInstallAsync() is { HasUnityProject: true } install ? install.EditorVersion : null;
         var shown = releases.Where(r => stream is null || r.Stream.Equals(stream, StringComparison.OrdinalIgnoreCase))
             .Where(r => search is null || r.Version.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
         if (Out.JsonMode)
@@ -135,7 +135,7 @@ internal sealed partial class ConsoleApplication
     private async Task InstallUnityAsync(string? version, List<string> modules)
     {
         var settings = await _settings.LoadAsync();
-        var wanted = version ?? (await LoadInstallAsync()).UnityVersion;
+        var wanted = version ?? (await LoadInstallAsync() is { HasUnityProject: true } install ? install.EditorVersion : null);
         if (string.IsNullOrWhiteSpace(wanted) || wanted == "unknown") throw new InvalidOperationException("This project's Unity version is unknown, so name the version to install.");
         if (!_unityHub.CanInstallEditors(settings.UnityHubPath))
             throw new InvalidOperationException($"Neither the Unity CLI nor Unity Hub was found. Install the Unity CLI from {UnityCliDownload}, or point at Unity Hub with '{Prefix}config set unity-hub-path <path>'.");
@@ -208,15 +208,15 @@ internal sealed partial class ConsoleApplication
         var settings = await _settings.LoadAsync();
         var extraEditors = settings.ManualEditors.Select(x => x.ToInstalledEditor());
         var opened = false;
-        await RunOperationAsync(async ct => opened = await _unityHub.OpenProjectAsync(install.UnityProjectPath, install.UnityVersion, settings.UnityHubPath, extraEditors, ct), "Starting Unity" + Out.Ellipsis);
+        await RunOperationAsync(async ct => opened = await _unityHub.OpenProjectAsync(install.ProjectPath, install.EditorVersion, settings.UnityHubPath, extraEditors, ct), "Starting Unity" + Out.Ellipsis);
         if (opened)
         {
-            Out.Success($"Opening {install.DisplayName} in Unity {install.UnityVersion}.");
+            Out.Success($"Opening {install.DisplayName} in Unity {install.EditorVersion}.");
             return;
         }
         _exitCode = 1;
-        if (_unityHub.FindCliPath() is not null) Out.Error($"Unity {install.UnityVersion} isn't installed. '{Prefix}unity install' installs it.");
-        else if (_unityHub.OpenHub(settings.UnityHubPath)) Out.Warning($"Unity {install.UnityVersion} isn't installed, so Unity Hub was opened instead. '{Prefix}unity install' installs it.");
-        else Out.Error($"Unity {install.UnityVersion} isn't installed and neither the Unity CLI nor Unity Hub was found. Install the Unity CLI from {UnityCliDownload}, or add an editor with '{Prefix}unity add <folder>'.");
+        if (_unityHub.FindCliPath() is not null) Out.Error($"Unity {install.EditorVersion} isn't installed. '{Prefix}unity install' installs it.");
+        else if (_unityHub.OpenHub(settings.UnityHubPath)) Out.Warning($"Unity {install.EditorVersion} isn't installed, so Unity Hub was opened instead. '{Prefix}unity install' installs it.");
+        else Out.Error($"Unity {install.EditorVersion} isn't installed and neither the Unity CLI nor Unity Hub was found. Install the Unity CLI from {UnityCliDownload}, or add an editor with '{Prefix}unity add <folder>'.");
     }
 }

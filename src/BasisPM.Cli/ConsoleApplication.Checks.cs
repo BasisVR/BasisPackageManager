@@ -21,15 +21,15 @@ internal sealed partial class ConsoleApplication
         var install = await LoadInstallAsync();
         if (!install.HasUnityProject) throw new InvalidOperationException($"{install.DisplayName} has no Unity project to check.");
         var focus = options.Count == 0 ? null : options.Select(o => CanonicalPackageId(install, o)).ToList();
-        var editors = await EditorsForAsync(await _settings.LoadAsync(), install.UnityProjectPath, askHub: !noCompile);
+        var editors = await EditorsForAsync(await _settings.LoadAsync(), install.ProjectPath, askHub: !noCompile);
         ProjectCheckReport? report = null;
         await RunOperationAsync(async ct =>
         {
             report = await Checks.RunAsync(new ProjectCheckRequest
             {
-                UnityProjectPath = install.UnityProjectPath,
+                UnityProjectPath = install.ProjectPath,
                 RepoRoot = install.RepoRoot,
-                UnityVersion = install.UnityVersion,
+                UnityVersion = install.EditorVersion,
                 Editors = editors,
                 Focus = focus,
                 Reason = focus is null ? "verify" : "verify " + string.Join(", ", focus),
@@ -58,16 +58,16 @@ internal sealed partial class ConsoleApplication
         var install = await TryLoadInstallAsync();
         IReadOnlyList<PackageIssue> issues = Array.Empty<PackageIssue>();
         var analyzer = new PackageAnalyzer();
-        var id = UnityPackageMap.ReadName(folder) ?? Path.GetFileName(folder);
+        var id = ProjectPackageMap.ReadName(folder) ?? Path.GetFileName(folder);
         var leftovers = BasisLeftoverCleanup.None;
         await RunOperationAsync(async ct =>
         {
             if (install is { HasUnityProject: true, IsGitRepo: true })
             {
-                leftovers = await new BasisLeftoverService(_git).TryCleanAsync(install.RepoRoot, null, ct);
+                leftovers = await new BasisLeftoverService(_git, _projects).TryCleanAsync(install.RepoRoot, null, ct);
             }
             issues = install is { HasUnityProject: true }
-                ? await analyzer.CheckPackageAsync(install.UnityProjectPath, folder, id, null, ct)
+                ? await analyzer.CheckPackageAsync(install.ProjectPath, folder, id, null, ct)
                 : analyzer.Analyze(new ProjectInventory { UnityProjectPath = folder }.With(analyzer.InspectPackage(new ProjectPackageRef(id, folder, PackageOrigin.Local), ct)), new PackageAnalyzerOptions { Focus = new[] { id } });
         }, "Checking " + id + Out.Ellipsis);
         if (issues.Any(i => i.Severity == IssueSeverity.Error)) _exitCode = 1;
@@ -96,9 +96,9 @@ internal sealed partial class ConsoleApplication
         var entries = options.Count == 0 ? latest
             : options.Select(id => latest.FirstOrDefault(p => p.Name.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? throw new UsageException(NotFound(id, catalog, install))).ToList();
         if (!assumeYes && !Confirm($"This installs {Plural(entries.Count, "registry package")} into {install.DisplayName} one at a time, checks each one, and puts the project's package files back afterwards. Use a spare copy of Basis. Go ahead?")) return;
-        var editors = await EditorsForAsync(await _settings.LoadAsync(), install.UnityProjectPath, askHub: !noCompile);
+        var editors = await EditorsForAsync(await _settings.LoadAsync(), install.ProjectPath, askHub: !noCompile);
         var snapshot = CheckSnapshot.Take(install);
-        var mountsBefore = _mounts.ListMounts(install.UnityProjectPath).Select(m => m.PackageId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var mountsBefore = _mounts.ListMounts(install).Select(m => m.PackageId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var results = new List<(CatalogPackageVersion Entry, PackageCheckState? State, string? Problem)>();
         foreach (var entry in entries)
         {
@@ -111,9 +111,9 @@ internal sealed partial class ConsoleApplication
                 ProjectCheckReport? report = null;
                 await RunOperationAsync(async ct => report = await Checks.RunAsync(new ProjectCheckRequest
                 {
-                    UnityProjectPath = install.UnityProjectPath,
+                    UnityProjectPath = install.ProjectPath,
                     RepoRoot = install.RepoRoot,
-                    UnityVersion = install.UnityVersion,
+                    UnityVersion = install.EditorVersion,
                     Editors = editors,
                     Focus = new[] { entry.Name },
                     Reason = "registry " + entry.Name,
@@ -136,7 +136,7 @@ internal sealed partial class ConsoleApplication
             {
                 if (!present)
                 {
-                    foreach (var mount in _mounts.ListMounts(install.UnityProjectPath).Where(m => !mountsBefore.Contains(m.PackageId)))
+                    foreach (var mount in _mounts.ListMounts(install).Where(m => !mountsBefore.Contains(m.PackageId)))
                         _mounts.Forget(install, mount.PackageId, mount.FolderPath);
                     snapshot.Restore();
                     install = await _installs.LoadAsync(install.RepoRoot, install.Alias);
@@ -156,11 +156,11 @@ internal sealed partial class ConsoleApplication
         public static CheckSnapshot Take(BasisInstall install)
         {
             var snapshot = new CheckSnapshot();
-            var packages = Path.Combine(install.UnityProjectPath, "Packages");
-            foreach (var file in new[] { Path.Combine(packages, "manifest.json"), Path.Combine(packages, "packages-lock.json"), BasisPackagesStore.FilePath(install.UnityProjectPath),
+            var packages = install.Layout.Packages;
+            foreach (var file in new[] { Path.Combine(packages, "manifest.json"), Path.Combine(packages, "packages-lock.json"), BasisPackagesStore.FilePath(install.ProjectPath),
                 ServerPackageService.ManifestPath(install.RepoRoot), ServerPackageService.LockPath(install.RepoRoot), ServerPackageService.LocalPath(install.RepoRoot) })
                 snapshot._files[file] = File.Exists(file) ? File.ReadAllBytes(file) : null;
-            foreach (var folder in new[] { BasisDevStore.Root(install.UnityProjectPath), ServerPackageService.PackagesDirectory(install.RepoRoot), packages })
+            foreach (var folder in new[] { BasisDevStore.Root(install.Layout), ServerPackageService.PackagesDirectory(install.RepoRoot), packages })
                 snapshot._folders[folder] = Directory.Exists(folder) ? Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase) : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             return snapshot;
         }
@@ -199,7 +199,7 @@ internal sealed partial class ConsoleApplication
 
     private async Task<List<InstalledEditor>> EditorsForAsync(UserSettings settings, string unityProjectPath, bool askHub)
     {
-        var version = UnityProjectService.ReadUnityVersion(unityProjectPath);
+        var version = ProjectService.Default.ReadVersion(unityProjectPath);
         var editors = settings.ManualEditors.Where(m => !string.IsNullOrWhiteSpace(m.Path)).Select(m => m.ToInstalledEditor()).ToList();
         editors.AddRange(UnityEditorLocator.FindInstalled(version));
         return UnityCompileCheckService.FindEditor(editors, version) is not null || !askHub ? editors : await ListAllEditorsAsync(settings);
@@ -219,7 +219,7 @@ internal sealed partial class ConsoleApplication
         if (shown.Count > 0)
         {
             Out.Say();
-            WriteIssues(shown, install.UnityProjectPath, report);
+            WriteIssues(shown, install.ProjectPath, report);
         }
         var states = report.Packages.Where(p => focus is null ? p.Value.Verdict is PackageVerdict.Breaks or PackageVerdict.Warnings : true).OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToList();
         if (states.Count > 0)
@@ -243,7 +243,7 @@ internal sealed partial class ConsoleApplication
             case CompileCheckStatus.Passed: Out.Success($"Compiles{took}{how}."); break;
             case CompileCheckStatus.Failed: Out.Say(new Span(Out.Cross + " ", Tone.Bad), new Span($"Doesn't compile: {Plural(compile.ErrorCount, "error")}{took}{how}.")); break;
             case CompileCheckStatus.PackagesFailed: Out.Say(new Span(Out.Cross + " ", Tone.Bad), new Span($"Unity couldn't load the packages{took}, so nothing was compiled.")); break;
-            case CompileCheckStatus.EditorMissing: Out.Warning($"Not compiled: Unity {install.UnityVersion} isn't installed. '{Prefix}unity install {install.UnityVersion}' gets it."); break;
+            case CompileCheckStatus.EditorMissing: Out.Warning($"Not compiled: Unity {install.EditorVersion} isn't installed. '{Prefix}unity install {install.EditorVersion}' gets it."); break;
             case CompileCheckStatus.ProjectOpen: Out.Warning("Not compiled: another Unity editor has the project open. Close it, or run again with --open-editor."); break;
             case CompileCheckStatus.Waiting: Out.Warning("Not compiled yet: Unity has the project open but hasn't recompiled. Switch to Unity, then run the check again."); break;
             default: Out.Warning($"Not compiled: {compile.Detail ?? compile.Status.ToString()}"); break;
@@ -298,7 +298,7 @@ internal sealed partial class ConsoleApplication
 
     private static string CanonicalPackageId(BasisInstall install, string id)
     {
-        var known = UnityPackageMap.List(install.UnityProjectPath, includeAssets: false).Select(p => p.Id).Concat(install.Manifest.Dependencies.Keys);
+        var known = install.Engine.PackageMap(install.ProjectPath).List(includeProject: false).Select(p => p.Id).Concat(install.Manifest.Dependencies.Keys);
         return known.FirstOrDefault(k => k.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? throw new UsageException($"{id} isn't in {install.DisplayName}." + (Suggest(id, known) is { Count: > 0 } s ? $" Did you mean '{s[0]}'?" : ""));
     }
 

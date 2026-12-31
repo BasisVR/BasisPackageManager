@@ -16,13 +16,15 @@ public sealed record PackageDependent(string Id, string DisplayName, string Root
 public static class PackageDependencies
 {
     /// <summary>The packages the project has, and the ones an installed package replaces, which nothing should install again.</summary>
-    public static IReadOnlySet<string> PresentIds(string unityProjectPath, Catalog? catalog = null)
+    public static IReadOnlySet<string> PresentIds(string projectPath, Catalog? catalog = null)
+        => PresentIds(ProjectService.Default.Resolve(projectPath), projectPath, catalog);
+
+    public static IReadOnlySet<string> PresentIds(ProjectEngine engine, string projectPath, Catalog? catalog = null)
     {
-        var packages = Path.Combine(unityProjectPath, "Packages");
-        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        ids.UnionWith(UnityPackageMap.ReadDependencies(Path.Combine(packages, "manifest.json")).Keys);
-        ids.UnionWith(UnityPackageMap.ReadDependencies(Path.Combine(packages, "packages-lock.json")).Keys);
-        var installed = UnityPackageMap.List(unityProjectPath, includeAssets: false);
+        var map = engine.PackageMap(projectPath);
+        var ids = new HashSet<string>(map.Dependencies.Keys, StringComparer.OrdinalIgnoreCase);
+        ids.UnionWith(map.LockedIds);
+        var installed = map.List(includeProject: false);
         ids.UnionWith(installed.Select(p => p.Id));
         ids.UnionWith(PackageReplacements.InProject(installed, catalog).Keys);
         return ids;
@@ -64,15 +66,23 @@ public static class PackageDependencies
         return result.OrderBy(d => d.State).ThenBy(d => d.Id, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public static IReadOnlyList<PackageDependency> AnalyzeInstalled(string unityProjectPath, string packageRoot, PackageManifest? manifest, Catalog? catalog) =>
+    public static IReadOnlyList<PackageDependency> AnalyzeInstalled(string projectPath, string packageRoot, PackageManifest? manifest, Catalog? catalog) =>
         PackageJsonFile.Read(packageRoot) is { } package
-            ? Analyze(package, PresentIds(unityProjectPath, catalog), RegistryScopes(manifest), catalog)
+            ? Analyze(package, PresentIds(projectPath, catalog), RegistryScopes(manifest), catalog)
             : Array.Empty<PackageDependency>();
 
-    public static IReadOnlyList<PackageDependent> FindDependents(string unityProjectPath, string packageId, Catalog? catalog = null)
+    public static IReadOnlyList<PackageDependency> AnalyzeInstalled(ProjectEngine engine, string projectPath, string packageRoot, PackageManifest? manifest, Catalog? catalog) =>
+        PackageJsonFile.Read(packageRoot) is { } package
+            ? Analyze(package, PresentIds(engine, projectPath, catalog), RegistryScopes(manifest), catalog)
+            : Array.Empty<PackageDependency>();
+
+    public static IReadOnlyList<PackageDependent> FindDependents(string projectPath, string packageId, Catalog? catalog = null)
+        => FindDependents(ProjectService.Default.Resolve(projectPath), projectPath, packageId, catalog);
+
+    public static IReadOnlyList<PackageDependent> FindDependents(ProjectEngine engine, string projectPath, string packageId, Catalog? catalog = null)
     {
         var dependents = new Dictionary<string, PackageDependent>(StringComparer.OrdinalIgnoreCase);
-        var installed = UnityPackageMap.List(unityProjectPath, includeAssets: false);
+        var installed = engine.PackageMap(projectPath).List(includeProject: false);
         foreach (var reference in installed)
         {
             if (string.Equals(reference.Id, packageId, StringComparison.OrdinalIgnoreCase)) continue;

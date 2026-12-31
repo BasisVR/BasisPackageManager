@@ -18,7 +18,7 @@ public sealed partial class PackagesViewModel
     private Func<string, CancellationToken, Task<IReadOnlyList<PackageIssue>>>? _prePublishCheck;
     public Func<string, CancellationToken, Task<IReadOnlyList<PackageIssue>>> PrePublishCheck
     {
-        get => _prePublishCheck ??= (root, ct) => PackagePublishService.FullChecksAsync(_install?.UnityProjectPath, root, ct);
+        get => _prePublishCheck ??= (root, ct) => PackagePublishService.FullChecksAsync(_install?.ProjectPath, root, ct);
         set => _prePublishCheck = value;
     }
 
@@ -27,19 +27,19 @@ public sealed partial class PackagesViewModel
 
     public RelayCommand NewPackageCommand => _newPackageCommand ??= new RelayCommand(NewPackageAsync);
     public RelayCommand<PackageRow> PublishCommand => _publishCommand ??= new RelayCommand<PackageRow>(row =>
-        row is null || _install is not { HasUnityProject: true } target ? Task.CompletedTask : PublishPackageAsync(target, row.Name, row.DisplayName));
+        row is null || _install is not { } target || !target.Engine.SupportsUnityPackageAuthoring ? Task.CompletedTask : PublishPackageAsync(target, row.Name, row.DisplayName));
 
     private async Task NewPackageAsync()
     {
-        if (_install is not { HasUnityProject: true } target) { SetStatus(L.Tr("packages.status.chooseProject"), StatusKind.Error); return; }
+        if (_install is not { } target || !target.Engine.SupportsUnityPackageAuthoring) { SetStatus(L.Tr("packages.status.chooseProject"), StatusKind.Error); return; }
         if (!_gitService.IsAvailable) { SetStatus(L.Tr("develop.status.gitRequired"), StatusKind.Error); return; }
         NewPackageDraft? draft;
         try
         {
             var author = await DefaultAuthorAsync(target);
             var basis = await Scaffold.ResolveBasisDateAsync(_basisUpdates, target);
-            var assemblies = await Task.Run(() => PackageScaffoldService.FindBasisAssemblies(target.UnityProjectPath));
-            var model = new NewPackageViewModel(target.DisplayName, author, PackageScaffoldService.UnityMajorMinor(target.UnityVersion), FormatDate(basis), assemblies,
+            var assemblies = await Task.Run(() => PackageScaffoldService.FindBasisAssemblies(target.Engine, target.ProjectPath));
+            var model = new NewPackageViewModel(target.DisplayName, author, PackageScaffoldService.UnityMajorMinor(target.EditorVersion), FormatDate(basis), assemblies,
                 ServerPackageService.HasServer(target.RepoRoot), id => Scaffold.FindConflict(target, id))
             {
                 Host = new PublishHost(_ghAuth, _ghApi, PrePublishCheck),
@@ -104,7 +104,7 @@ public sealed partial class PackagesViewModel
         PublishDraft? draft;
         try
         {
-            var subPath = BasisDevStore.Read(target.UnityProjectPath, id)?.Upstream.Path ?? UpmGitUrl.Parse(mount.OriginalManifestValue)?.Path;
+            var subPath = BasisDevStore.Read(target.Layout, id)?.Upstream.Path ?? UpmGitUrl.Parse(mount.OriginalManifestValue)?.Path;
             plan = await Publisher.PlanAsync(mount.FolderPath, subPath);
             if (plan is null) { SetStatus(L.Tr("authoring.status.notAPackage", displayName), StatusKind.Error, target.DisplayName); return; }
             var tags = await _gitService.ListTagsAsync(mount.FolderPath);

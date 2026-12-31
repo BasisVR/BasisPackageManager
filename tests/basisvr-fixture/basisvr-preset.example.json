@@ -1,0 +1,7 @@
+{
+  "id": "demo",
+  "name": "Demo",
+  "packages": [
+    {"id": "com.example.demo", "version": "checkout:Basis"}
+  ]
+}

@@ -7,7 +7,7 @@ internal sealed partial class ConsoleApplication
 {
     private const string BpmGroup = "Project files (bpm-manifest.json)";
 
-    private BpmService Bpm => new(_git) { PackageLists = RegistryPackageListsAsync, Catalogs = async _ => await LoadCatalogAsync() };
+    private BpmService Bpm => new(_git, _projects) { PackageLists = RegistryPackageListsAsync, Catalogs = async _ => await LoadCatalogAsync() };
 
     private async Task<IReadOnlyList<PackageList>?> RegistryPackageListsAsync(CancellationToken ct) => await _packageLists.TryLoadAsync((await _settings.LoadAsync()).CatalogUrl, ct);
 
@@ -16,20 +16,21 @@ internal sealed partial class ConsoleApplication
         new()
         {
             Name = "init-project", Group = BpmGroup, Aliases = new[] { "init", "create-project" },
-            Summary = "Start a project that takes Basis from .basisdev",
-            Usage = new[] { "init-project <folder> [--content|--game] [--at <commit|branch>] [--packages <id>[,<id>]] [--preset <id>] [--copy-template] [--basis <git-url>]", "init-project <folder> --fork <git-url> --branch <branch> --edit <id>[,<id>] [--content|--game] [--at <rev>]", "init-project <folder> --contributor [--at <branch>] [--basis <git-url>]" },
-            Details = "Writes bpm-manifest.json with Basis pinned to a commit hash, clones Basis into .basisdev as a bare repository with a sparse worktree, locks the packages and mounts them "
-                + "with file: lines in Packages/manifest.json. --content (avatars, worlds, props) copies the Basis Assets and ProjectSettings and keeps them following Basis; every Basis package is listed. "
-                + "--game (or --app, for application developers) leaves Assets and ProjectSettings to you: list the Basis packages you want with --packages and their dependencies come along. In an existing project it says which layers and tags "
-                + "Basis expects instead of touching ProjectSettings. --copy-template copies the template once for a new game. --fork carries a fork of Basis: the packages named with --edit come from a working tree of your fork on --branch, rebased onto the pin, and the rest from the pin. "
+            Summary = "Start an engine project that takes Basis from BPM",
+            Usage = new[] { "init-project <folder> [--content|--game] [--engine <name>] [--at <commit|branch>] [--packages <id>[,<id>]] [--preset <id>] [--copy-template] [--basis <git-url>]", "init-project <folder> --fork <git-url> --branch <branch> --edit <id>[,<id>] [--content|--game] [--engine <name>] [--at <rev>]", "init-project <folder> --contributor [--engine <name>] [--at <branch>] [--basis <git-url>]" },
+            Details = "Writes bpm-manifest.json with Basis pinned to a commit hash, stores its sparse checkout in the selected engine's workspace, locks the packages and mounts them using the engine's project format. "
+                + "Unity uses .basisdev and Packages/manifest.json. --content (Unity avatars, worlds, props) copies the Basis Assets and ProjectSettings and keeps them following Basis; every Basis package is listed. "
+                + "--game (or --app, for application developers) leaves project files to you: list the Basis packages you want with --packages and their dependencies come along. In an existing Unity project it says which layers and tags "
+                + "Basis expects instead of touching ProjectSettings. --copy-template copies the Unity template once for a new game. --fork carries a fork of Basis: the packages named with --edit come from a working tree of your fork on --branch, rebased onto the pin, and the rest from the pin. "
                 + "--contributor makes a full clone of Basis (or your fork) instead, the project you send PRs from; "
                 + "in an existing clone it writes a manifest for additional packages and leaves the Basis packages embedded. --preset adds a preset, such as basis-labs, once the project is set up. "
-                + "Commit bpm-manifest.json, bpm-lock.json and Packages/manifest.json. A project without a .gitignore gets Basis's Unity one, even outside git, so it's ready if you start using git. .basisdev goes in that .gitignore, or in Plastic's ignore.conf or .p4ignore.",
+                + "Commit bpm-manifest.json, bpm-lock.json and the engine's project manifest. A project without a .gitignore gets the engine's ignore rules, even outside git, so it's ready if you start using git.",
             Options = new[]
             {
-                new CliOption("--content", "Assets, ProjectSettings and the Unity version follow Basis"), new CliOption("--game", "Application developer: the project owns Assets and ProjectSettings (the default)"), new CliOption("--app", "The same as --game"),
+                new CliOption("--content", "Unity: Assets, ProjectSettings and editor version follow Basis"), new CliOption("--game", "Keep project files owned by this project (the default)"), new CliOption("--app", "The same as --game"),
                 new CliOption("--at", "Basis commit or branch to pin (developer by default)", "<rev>"), new CliOption("--packages", "Basis packages to use", "<ids>"),
-                new CliOption("--copy-template", "Copy the Basis Assets and ProjectSettings once"), new CliOption("--basis", "Basis repository to use", "<git-url>"),
+                new CliOption("--copy-template", "Unity: copy Basis Assets and ProjectSettings once"), new CliOption("--basis", "Basis repository to use", "<git-url>"),
+                new CliOption("--engine", "Override engine auto-detection (Unity is the fallback)", "<name>", ValueKind: ArgKind.Engine),
                 new CliOption("--contributor", "Clone all of Basis to work on Basis itself"),
                 new CliOption("--fork", "Your fork of Basis, held as a working tree", "<git-url>"),
                 new CliOption("--branch", "Branch of the working tree", "<branch>"), new CliOption("--edit", "Basis packages to take from the working tree", "<ids>"),
@@ -52,13 +53,13 @@ internal sealed partial class ConsoleApplication
             Name = "add-working-tree", Group = BpmGroup, Aliases = new[] { "fork-packages" }, Summary = "Take some packages from a branch you edit",
             Usage = new[] { "add-working-tree <name> --branch <branch> --packages <id>[,<id>] [--url <git-url>]", "add-working-tree <name> --path <folder> --packages <id>[,<id>]" },
             Details = "Adds a checkout held as a working tree to bpm-manifest.json and points the named packages at it, so they replace the upstream copies of the same name. "
-                + "Without --path it's a second worktree of the default checkout's repository in .basisdev, holding only those packages, on --branch of --url (the default checkout's url when left out). "
+                + "Without --path it's a second worktree of the default checkout's repository in the engine workspace, holding only those packages, on --branch of --url (the default checkout's url when left out). "
                 + "A branch that isn't on the remote yet starts at the pin; push it before you commit the lock. With --path it mounts a checkout you keep elsewhere, which BPM only reads. "
                 + "Two working trees of one repository need a branch each.",
             Options = new[]
             {
                 new CliOption("--branch", "Branch to check out", "<branch>"), new CliOption("--packages", "Packages to take from it", "<ids>"),
-                new CliOption("--url", "Repository of the branch", "<git-url>"), new CliOption("--path", "A checkout outside .basisdev", "<folder>"),
+                new CliOption("--url", "Repository of the branch", "<git-url>"), new CliOption("--path", "A checkout you keep outside the engine workspace", "<folder>"),
             },
             Examples = new[] { new CliExample("add-working-tree Edits --branch fix-ik --packages com.basis.eerie", "Edit com.basis.eerie on a topic branch") },
             SeeAlso = new[] { "remove-working-tree", "manifest", "contribute" },
@@ -71,6 +72,20 @@ internal sealed partial class ConsoleApplication
             Details = "Takes the checkout out of bpm-manifest.json, points its packages back at the default checkout, locks and mounts again. The folder stays on disk, since it can hold commits that were never pushed; delete it yourself.",
             SeeAlso = new[] { "add-working-tree" },
             Run = RemoveWorkingTreeAsync,
+        },
+        new()
+        {
+            Name = "add-source", Group = BpmGroup, Summary = "Pin packages from another repository",
+            Usage = new[] { "add-source <name> --url <git-url> --packages <id>[,<id>] [--at <commit|branch|tag>]" },
+            Details = "Adds a sparse, pinned checkout of another Basis-compatible repository without moving the main Basis pin. The named packages must not already be embedded or listed. The selected engine validates package contents and mounts them using its project format.",
+            Options = new[]
+            {
+                new CliOption("--url", "Repository that contains the packages", "<git-url>"),
+                new CliOption("--packages", "Packages to take from this source", "<ids>"),
+                new CliOption("--at", "Commit, branch or tag to pin (HEAD by default)", "<rev>"),
+            },
+            SeeAlso = new[] { "lock", "restore", "add-working-tree", "manifest" },
+            Run = AddSourceAsync,
         },
         new()
         {
@@ -115,10 +130,10 @@ internal sealed partial class ConsoleApplication
         },
         new()
         {
-            Name = "mount", Group = BpmGroup, Summary = "Point Packages/manifest.json at the locked packages",
+            Name = "mount", Group = BpmGroup, Summary = "Apply the engine's mount plan",
             Usage = new[] { "mount" },
-            Details = "Writes a file: line in Packages/manifest.json for every package in bpm-lock.json, relative to Packages, however deep the project is. Local overrides win on this machine. "
-                + "Lines BPM wrote for packages that are no longer locked are removed; lines BPM didn't write are left alone. Mount lines are never symlinks.",
+            Details = "Applies every package in bpm-lock.json using the selected engine's project format. Unity writes file: entries in Packages/manifest.json. "
+                + "Local overrides win on this machine. BPM removes mount entries for packages that are no longer locked and leaves entries it didn't write alone.",
             SeeAlso = new[] { "lock", "override" },
             Run = MountAsync,
         },
@@ -127,8 +142,8 @@ internal sealed partial class ConsoleApplication
             Name = "pin", Group = BpmGroup, Aliases = new[] { "update-project" }, Summary = "Move a pinned checkout to another commit",
             Usage = new[] { "pin [checkout] <commit|branch|tag> [--yes]" },
             Details = "Fetches the checkout's repository, pins bpm-manifest.json to the commit hash, locks, restores and mounts, and lists which packages changed so you know what to retest. "
-                + "When Assets and ProjectSettings follow the checkout, it shows what changes in them first and asks: files you haven't touched are updated, added or removed, files you changed are left for you. "
-                + "Without a checkout name it moves the default one (Basis). Afterwards it checks the Assets for duplicate GUIDs and orphaned .meta files. For a fork held as a working tree, rebase each fork branch onto the new pin yourself; 'manifest' says which fork is behind.",
+                + "For Unity projects whose Assets and ProjectSettings follow the checkout, it shows incoming file changes before applying them and preserves local edits. "
+                + "Without a checkout name it moves the default one (Basis). For a fork held as a working tree, rebase each fork branch onto the new pin yourself; 'manifest' says which fork is behind.",
             Options = new[] { Yes },
             Examples = new[] { new CliExample("pin Basis developer", "Move Basis to the newest developer commit"), new CliExample("pin developer", "The same, for the default checkout") },
             SeeAlso = new[] { "manifest", "lock" },
@@ -138,8 +153,9 @@ internal sealed partial class ConsoleApplication
         {
             Name = "override", Group = BpmGroup, Json = true, Summary = "Load a package from a local folder on this machine",
             Usage = new[] { "override", "override <folder>", "override <package-id> <folder>", "override <package-id> --clear" },
-            Details = "A local override mounts a package from a folder on this computer, such as your own clone of an add-on, instead of what bpm-lock.json says. It's kept in .basisdev/bpm-local.json "
-                + "and never committed, the Unity side of server-link. With only a folder, the package is named by its package.json and mounted even when the project doesn't list it, which is how an add-on you're developing is loaded. Packages/manifest.json does change on this machine, so don't commit those lines. Before a release, install the add-on into a clean project from its git URL.",
+            Details = "A local override mounts a package from a folder on this computer, such as your own clone of an add-on, instead of what bpm-lock.json says. It's kept in engine-local state "
+                + "and never committed. With only a folder, the package is named by its package.json and mounted even when the project doesn't list it, which is how an add-on you're developing is loaded. "
+                + "The engine's local mount state may change, so don't commit machine-specific overrides. Before a release, install the add-on into a clean project from its git URL.",
             Options = new[] { new CliOption("--clear", "Remove the override") },
             Args = new[] { ArgKind.Package, ArgKind.Path },
             SeeAlso = new[] { "mount", "server-link" },
@@ -162,16 +178,16 @@ internal sealed partial class ConsoleApplication
         },
         new()
         {
-            Name = "embed-package", Group = BpmGroup, Aliases = new[] { "patch-package" }, Summary = "Copy a locked package into Packages/ to patch it",
+            Name = "embed-package", Group = BpmGroup, Aliases = new[] { "patch-package" }, Summary = "Copy a locked package into the project to patch it",
             Usage = new[] { "embed-package <package-id>" },
-            Details = "For a short-lived patch to a Basis package in a project that owns its Packages folder. Copies the package from its checkout into Packages/, where your version control records it, "
+            Details = "For a short-lived patch to a Basis package in a project that owns its package folder. Copies the package from its checkout into the engine's package folder, where your version control records it, "
                 + "points bpm-manifest.json at that folder and notes the commit it was copied from, so the copy can be diffed against upstream later and sent back. Its mount line is removed. "
                 + "Edits made in a pinned checkout never reach a teammate, so patch a copy instead. For long-lived patches, use a fork held as a working tree.",
             Args = new[] { ArgKind.Package }, SeeAlso = new[] { "lock", "contribute" }, Run = EmbedAsync,
         },
         new()
         {
-            Name = "app-config", Group = BpmGroup, Json = true, Aliases = new[] { "app" }, Summary = "App name, id and Basis features (basis.config.json)",
+            Name = "app-config", Group = BpmGroup, Json = true, Aliases = new[] { "app" }, Summary = "Unity app name, id and Basis features",
             Usage = new[] { "app-config", "app-config init [--name <name>] [--company <name>] [--identifier <id>] [--version <x.y.z>]", "app-config get <key>", "app-config set <key> <value>", "app-config unset <key>", "app-config apply" },
             Details = "basis.config.json sits next to bpm-manifest.json and holds what makes the project its own app: productName, companyName, identifier (one reverse-domain id for every platform) and version, "
                 + "plus features (Basis parts to turn on or off, such as \"mainMenu\": false) and settings (the starting value of a Basis setting, by its key). Commit it. "
@@ -197,7 +213,7 @@ internal sealed partial class ConsoleApplication
         {
             Name = "manifest", Group = BpmGroup, Json = true, Summary = "Show checkouts, mounts and what's out of date",
             Usage = new[] { "manifest" },
-            Details = "Lists the checkouts in .basisdev with how each is held (pinned, working tree or inline) and where it is, the line each locked package is mounted with and the preset that brought it in, and anything that needs doing: "
+            Details = "Lists the checkouts in the engine workspace with how each is held (pinned, working tree or inline) and where it is, the mount each locked package uses and the preset that brought it in, and anything that needs doing: "
                 + "a stale lock, a checkout off its pin, edits in a pinned checkout, a fork that isn't rebased onto the pin, a client and Basis Server lock that disagree, or active local overrides.",
             SeeAlso = new[] { "lock", "restore", "mount" },
             Run = ManifestStatusAsync,
@@ -206,28 +222,26 @@ internal sealed partial class ConsoleApplication
 
     private async Task<string> BpmProjectAsync()
     {
-        if (_commandProject is { } raw && Directory.Exists(FullPath(raw))) return UnityFolderOf(FullPath(raw));
+        if (_commandProject is { } raw && Directory.Exists(FullPath(raw))) return ProjectFolderOf(FullPath(raw));
         if (_commandProject is null && _sessionProject is null && Environment.GetEnvironmentVariable("BASISPM_PROJECT") is not { Length: > 0 })
             for (var folder = new DirectoryInfo(Environment.CurrentDirectory); folder is not null; folder = folder.Parent)
                 if (File.Exists(Path.Combine(folder.FullName, BpmStore.ManifestFileName))) return folder.FullName;
-        return (await LoadInstallAsync()).UnityProjectPath;
+        return (await LoadInstallAsync()).ProjectPath;
     }
 
-    private static string UnityFolderOf(string folder) =>
-        File.Exists(Path.Combine(folder, BpmStore.ManifestFileName)) || File.Exists(Path.Combine(folder, "Packages", "manifest.json")) || !Directory.Exists(Path.Combine(folder, "Basis", "Packages"))
-            ? folder : Path.Combine(folder, "Basis");
+    private string ProjectFolderOf(string folder) => _projects.ResolveProjectFolder(folder);
 
-    private Task<BasisInstall?> BpmInstallAsync(string project)
+    private BasisInstall? ListedPackageInstall(string project)
     {
-        var path = Path.Combine(project, "Packages", "manifest.json");
-        if (!File.Exists(path)) return Task.FromResult<BasisInstall?>(null);
-        PackageManifest? manifest;
-        try { manifest = System.Text.Json.JsonSerializer.Deserialize<PackageManifest>(File.ReadAllText(path), new System.Text.Json.JsonSerializerOptions { ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true }); }
-        catch (System.Text.Json.JsonException) { return Task.FromResult<BasisInstall?>(null); }
-        if (manifest is null) return Task.FromResult<BasisInstall?>(null);
-        manifest.Dependencies ??= new Dictionary<string, string>();
+        var engine = _projects.Resolve(project);
+        if (engine.Mounts.ReadListedPackages(engine.Layout(project)) is not { } manifest)
+            return null;
         var repo = FindRepoRoot(project, project);
-        return Task.FromResult<BasisInstall?>(new BasisInstall { RepoRoot = repo, UnityProjectPath = project, Name = Path.GetFileName(project), IsGitRepo = _git.IsGitRepo(repo), HasUnityProject = true, Manifest = manifest });
+        return new BasisInstall
+        {
+            RepoRoot = repo, ProjectPath = project, Name = Path.GetFileName(project),
+            IsGitRepo = _git.IsGitRepo(repo), HasProject = true, Engine = engine, Manifest = manifest,
+        };
     }
 
     private static void Report(BpmResult result)
@@ -260,8 +274,10 @@ internal sealed partial class ConsoleApplication
         var content = TakeFlag(options, "--content");
         var game = TakeFlag(options, "--game") | TakeFlag(options, "--app");
         var copy = TakeFlag(options, "--copy-template");
+        var engineName = TakeValue(options, "--engine");
+        var engine = engineName is null ? null : _projects.Find(engineName) ?? throw new UsageException($"Unknown project engine '{engineName}'.");
         var at = TakeValue(options, "--at");
-        var url = TakeValue(options, "--basis") ?? BpmService.BasisUrl;
+        var url = TakeValue(options, "--basis");
         var packages = TakeValue(options, "--packages")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var contributor = TakeFlag(options, "--contributor") | TakeFlag(options, "--framework-developer");
         var fork = TakeValue(options, "--fork");
@@ -271,48 +287,42 @@ internal sealed partial class ConsoleApplication
         Expect(options, 1, 1, "the project folder");
         if (contributor)
         {
-            if (content || game || copy || packages is not null || fork is not null || branch is not null || edit is not null) throw new UsageException("--contributor clones all of Basis, so it takes only --at, --basis and --preset.");
-            var existing = FullPath(options[0]);
-            if (Directory.Exists(Path.Combine(existing, "Basis", "Packages")) && !Directory.Exists(Path.Combine(existing, "Packages")))
+            if (content || game || copy || packages is not null || fork is not null || branch is not null || edit is not null) throw new UsageException("--contributor clones all of Basis, so it takes only --engine, --at, --basis and --preset.");
+            var existing = _projects.ResolveProjectFolder(FullPath(options[0]));
+            if (Bpm.BasisCloneRoot(existing) is not null)
             {
-                existing = Path.Combine(existing, "Basis");
-            }
-            if (BpmService.BasisCloneRoot(existing) is not null)
-            {
-                var written = BpmService.InitContributor(existing);
+                if (engine != null && _projects.Resolve(existing) != engine) throw new UsageException($"Expected a {engine.Name} project.");
+                var written = Bpm.InitContributor(existing);
                 Report(written);
                 ThrowIfFailed(written);
                 if (preset is not null) await ApplyPresetAsync(existing, preset);
-                Out.Hint($"Commit {BpmStore.ManifestFileName}. Packages you add go in it, and {BasisDevStore.FolderName} stays ignored.");
+                Out.Hint($"Commit {BpmStore.ManifestFileName}. Packages you add go in it, and {_projects.Layout(existing).WorkspaceName} stays ignored.");
                 return;
             }
             if (preset is not null) throw new UsageException("--preset needs a manifest to go in. Clone Basis first, then run init-project --contributor --preset in the clone, or add-preset there.");
             var clone = new List<string> { options[0] };
             if (at is not null) clone.Add(at);
-            if (url != BpmService.BasisUrl) clone.AddRange(new[] { "--basis", url });
-            await CloneBasisAsync(clone);
+            if (url is not null) clone.AddRange(new[] { "--basis", url });
+            await CloneBasisAsync(clone, engine);
             return;
         }
         if (content && game) throw new UsageException("Pick --content or --game, not both.");
         if (content && copy) throw new UsageException("--content already copies the template.");
-        if (fork is not null && (branch is null || edit is null)) throw new UsageException("--fork needs --branch and --edit: which branch of the fork, and which packages it changes.");
+        if (fork is not null && (branch is null || edit is not { Length: > 0 })) throw new UsageException("--fork needs --branch and --edit: which branch of the fork, and which packages it changes.");
         if (edit is not null && branch is null) throw new UsageException("--edit needs --branch, the branch the edits go on.");
         if (fork is null && (branch is not null || edit is not null)) throw new UsageException("--branch and --edit go with --fork.");
         var project = FullPath(options[0]);
         BpmResult result = null!;
-        await RunOperationAsync(async ct => result = await Bpm.InitAsync(project, content, url, at, packages, copy, Out.Progress, ct), "Setting up the project" + Out.Ellipsis);
+        var initialization = ProjectInitialization.Create(project, engine, url, at, packages, content, copy,
+            fork: fork is null ? null : new ProjectFork(fork, branch, edit!));
+        await RunOperationAsync(async ct => result = await Bpm.InitAsync(initialization, Out.Progress, ct), "Setting up the project" + Out.Ellipsis);
         Report(result);
         ThrowIfFailed(result);
-        if (edit is { Length: > 0 })
-        {
-            const string name = "Fork";
-            BpmResult tree = null!;
-            await RunOperationAsync(async ct => tree = await Bpm.AddWorkingTreeAsync(project, name, fork, branch, edit, null, Out.Progress, ct), $"Creating working tree {name}" + Out.Ellipsis);
-            Report(tree);
-            ThrowIfFailed(tree);
-        }
         if (preset is not null) await ApplyPresetAsync(project, preset);
-        Out.Hint($"Commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName}{(BasisConfigService.Exists(project) ? ", " + BasisConfigService.FileName : "")} and Packages/manifest.json. Never commit {BasisDevStore.FolderName}.");
+        var selectedEngine = _projects.Resolve(project);
+        var layout = selectedEngine.Layout(project);
+        var projectManifest = Path.GetRelativePath(project, Path.Combine(project, selectedEngine.ManifestRelativePath));
+        Out.Hint($"Commit {BpmStore.ManifestFileName}, {BpmStore.LockFileName}{(BasisConfigService.Exists(project) ? ", " + BasisConfigService.FileName : "")} and {projectManifest}. Never commit {layout.WorkspaceName}.");
     }
 
     private async Task LockAsync(List<string> values)
@@ -341,7 +351,8 @@ internal sealed partial class ConsoleApplication
     private async Task RestoreProjectAsync(bool noSwitch, bool assumeYes)
     {
         var project = await BpmProjectAsync();
-        var hasManifest = BpmStore.Exists(project);
+        var layout = _projects.Layout(project);
+        var hasManifest = BpmStore.Exists(layout);
         var steps = new List<BpmResult>();
         if (hasManifest)
         {
@@ -350,7 +361,7 @@ internal sealed partial class ConsoleApplication
             Report(checkouts);
             steps.Add(checkouts);
         }
-        if (await BpmInstallAsync(project) is { } install)
+        if (ListedPackageInstall(project) is { } install)
         {
             var catalog = await LoadCatalogAsync();
             BasisDevResult clones = null!;
@@ -361,7 +372,7 @@ internal sealed partial class ConsoleApplication
             else Out.Error(clones.Message);
             steps.Add(new BpmResult(clones.Ok, Array.Empty<BpmIssue>(), Array.Empty<string>()));
         }
-        if (hasManifest && File.Exists(Path.Combine(project, "Packages", "manifest.json")))
+        if (hasManifest && Bpm.CanMount(project))
         {
             BpmResult mounted = null!;
             await RunOperationAsync(async ct => mounted = await Bpm.MountAsync(project, ct));
@@ -377,15 +388,16 @@ internal sealed partial class ConsoleApplication
         var assumeYes = TakeFlag(options, "--yes") | TakeFlag(options, "-y");
         Expect(options, 1, 2, "a commit, branch or tag");
         var project = await BpmProjectAsync();
+        var layout = _projects.Layout(project);
         var (name, rev) = options.Count == 2 ? (options[0], options[1])
-            : (BpmService.DefaultCheckout(BpmStore.ReadManifest(project)) ?? throw new UsageException($"{BpmStore.ManifestFileName} has no default checkout; name the checkout to move."), options[0]);
+            : (BpmService.DefaultCheckout(BpmStore.ReadManifest(layout)) ?? throw new UsageException($"{BpmStore.ManifestFileName} has no default checkout; name the checkout to move."), options[0]);
         if (!GitUrlPolicy.IsSafeRef(rev)) throw new UsageException($"'{rev}' isn't a valid git ref.");
-        var before = BpmStore.ReadManifest(project).Checkouts?.GetValueOrDefault(name)?.Commit;
+        var before = BpmStore.ReadManifest(layout).Checkouts?.GetValueOrDefault(name)?.Commit;
         BpmResult moved = null!;
         await RunOperationAsync(async ct => moved = await Bpm.MovePinAsync(project, name, rev, Out.Progress, ct), $"Moving {name}" + Out.Ellipsis);
         Report(moved);
         ThrowIfFailed(moved);
-        var after = BpmStore.ReadManifest(project).Checkouts![name].Commit!;
+        var after = BpmStore.ReadManifest(layout).Checkouts![name].Commit!;
         BpmTemplatePlan plan = BpmTemplatePlan.None;
         await RunOperationAsync(async ct => plan = await Bpm.PlanTemplateAsync(project, name, after, ct), "Comparing the template" + Out.Ellipsis);
         if (!plan.IsEmpty)
@@ -396,12 +408,12 @@ internal sealed partial class ConsoleApplication
             try { apply = assumeYes || Confirm("Apply these changes?"); }
             catch
             {
-                BpmStore.Update(project, (manifest, _) => manifest.Checkouts![name].Commit = before);
+                BpmStore.Update(layout, (manifest, _) => manifest.Checkouts![name].Commit = before);
                 throw;
             }
             if (!apply)
             {
-                BpmStore.Update(project, (manifest, _) => manifest.Checkouts![name].Commit = before);
+                BpmStore.Update(layout, (manifest, _) => manifest.Checkouts![name].Commit = before);
                 Out.Hint($"Nothing changed; {name} stays at {BpmService.Short(before)}.");
                 return;
             }
@@ -416,11 +428,7 @@ internal sealed partial class ConsoleApplication
         ThrowIfFailed(restored);
         if (!plan.IsEmpty)
         {
-            var manifest = BpmStore.ReadManifest(project);
-            var checkout = manifest.Checkouts![name];
-            var folder = BpmService.CheckoutFolder(project, name, checkout);
-            var projectFolder = BpmService.TemplateFolders(checkout)[0] is var assets && assets.Contains('/') ? assets[..assets.LastIndexOf('/')] : "";
-            var applied = BpmService.ApplyTemplate(project, plan, folder, projectFolder);
+            var applied = Bpm.ApplyTemplate(project, plan);
             Report(applied);
         }
         await RunOperationAsync(async ct => mounted = await Bpm.MountAsync(project, ct));
@@ -433,10 +441,10 @@ internal sealed partial class ConsoleApplication
         var options = values.ToList();
         var clear = TakeFlag(options, "--clear");
         var project = await BpmProjectAsync();
+        var layout = _projects.Layout(project);
         if (options.Count == 0 && !clear)
         {
-            var root = BpmService.BasisDevRoot(project);
-            var overrides = BpmStore.LocalProject(BpmStore.ReadLocal(root), root, project).Overrides ?? new Dictionary<string, string>();
+            var overrides = BpmStore.ReadLocal(layout).Overrides ?? new Dictionary<string, string>();
             if (Out.JsonMode) { Out.Json(overrides); return; }
             if (overrides.Count == 0) { Out.Say(new Span("No local overrides.", Tone.Dim)); return; }
             Out.Table(overrides.Select(o => new[] { new Span(o.Key, Tone.Bold), new Span(o.Value) }).ToList());
@@ -490,34 +498,39 @@ internal sealed partial class ConsoleApplication
         ThrowIfFailed(result);
     }
 
+    private async Task AddSourceAsync(List<string> values)
+    {
+        var options = values.ToList();
+        var url = TakeValue(options, "--url") ?? throw new UsageException("Name the source repository with --url.");
+        var revision = TakeValue(options, "--at");
+        var packages = TakeValue(options, "--packages")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            ?? throw new UsageException("Name the packages with --packages.");
+        Expect(options, 1, 1, "a checkout name");
+        var project = await BpmProjectAsync();
+        BpmResult result = null!;
+        await RunOperationAsync(async ct => result = await Bpm.AddPinnedSourceAsync(project, options[0], url, revision, packages, Out.Progress, ct), $"Adding {options[0]}" + Out.Ellipsis);
+        Report(result);
+        ThrowIfFailed(result);
+    }
+
     private async Task SetEnabledAsync(List<string> values, bool enabled)
     {
         Expect(values, 1, 1, "a package id");
         var project = await BpmProjectAsync();
-        BpmService.SetEnabled(project, values[0], enabled);
-        Out.Success($"{values[0]} is turned {(enabled ? "on" : "off")} in {BpmStore.ManifestFileName}.");
         var catalog = await LoadCatalogAsync();
-        BpmResult locked = null!, mounted = null!;
-        await RunOperationAsync(async ct => locked = await Bpm.ResolveAsync(project, catalog, false, Out.Progress, ct), "Locking" + Out.Ellipsis);
-        Report(locked);
-        ThrowIfFailed(locked);
-        if (enabled)
-        {
-            BpmResult restored = null!;
-            await RunOperationAsync(async ct => restored = await Bpm.RestoreAsync(project, Out.Progress, ct), "Restoring" + Out.Ellipsis);
-            Report(restored);
-            ThrowIfFailed(restored);
-        }
-        await RunOperationAsync(async ct => mounted = await Bpm.MountAsync(project, ct));
-        Report(mounted);
-        ThrowIfFailed(mounted);
+        BpmResult result = null!;
+        await RunOperationAsync(async ct => result = await Bpm.ApplyEnabledAsync(project, values[0], enabled, catalog, Out.Progress, ct),
+            "Locking" + Out.Ellipsis);
+        Report(result);
+        ThrowIfFailed(result);
+        Out.Success($"{values[0]} is turned {(enabled ? "on" : "off")} in {BpmStore.ManifestFileName}.");
     }
 
     private async Task EmbedAsync(List<string> values)
     {
         Expect(values, 1, 1, "a package id");
         var project = await BpmProjectAsync();
-        var embedded = BpmService.Embed(project, values[0]);
+        var embedded = Bpm.Embed(project, values[0]);
         Report(embedded);
         ThrowIfFailed(embedded);
         var catalog = await LoadCatalogAsync();
@@ -537,9 +550,10 @@ internal sealed partial class ConsoleApplication
     {
         Expect(values, 0, 0, "");
         var project = await BpmProjectAsync();
+        var layout = _projects.Layout(project);
         IReadOnlyList<BpmPreset> presets = null!;
         await RunOperationAsync(async ct => presets = await Bpm.ListPresetsAsync(project, true, ct), "Looking for presets" + Out.Ellipsis);
-        var manifest = BpmStore.Exists(project) ? BpmStore.ReadManifest(project) : new BpmManifest();
+        var manifest = BpmStore.Exists(layout) ? BpmStore.ReadManifest(layout) : new BpmManifest();
         bool InUse(BpmPreset preset) => BpmService.FindPresetEntry(project, manifest, preset.Reference) is not null;
         if (Out.JsonMode)
         {
@@ -580,7 +594,7 @@ internal sealed partial class ConsoleApplication
     {
         Expect(values, 1, 1, "a preset id or .json file");
         var project = await BpmProjectAsync();
-        var removed = BpmService.RemovePreset(project, BpmService.IsPresetFile(values[0]) ? FullPath(values[0]) : values[0]);
+        var removed = Bpm.RemovePresetForEngine(project, BpmService.IsPresetFile(values[0]) ? FullPath(values[0]) : values[0]);
         Report(removed);
         ThrowIfFailed(removed);
         await RelockAsync(project, false);
@@ -624,7 +638,7 @@ internal sealed partial class ConsoleApplication
             });
             return;
         }
-        Out.Heading($"{report.ProjectPath}  ({BasisDevStore.FolderName}: {report.BasisDevRoot})");
+        Out.Heading($"{report.ProjectPath}  ({_projects.Layout(report.ProjectPath).WorkspaceName}: {report.BasisDevRoot})");
         if (report.Checkouts.Count > 0)
         {
             Out.Heading("Checkouts");
@@ -656,6 +670,9 @@ internal sealed partial class ConsoleApplication
         var verb = options.Count == 0 ? "show" : options[0].ToLowerInvariant();
         if (verb != "init" && (name ?? company ?? identifier ?? version) is not null) throw new UsageException("--name, --company, --identifier and --version go with 'app-config init'; use 'app-config set' to change one value.");
         var project = await BpmProjectAsync();
+        var engine = _projects.Resolve(project);
+        if (!engine.SupportsUnityProjectSettings)
+            throw new UsageException($"app-config applies Unity ProjectSettings and isn't supported for {engine.Name} projects.");
         switch (verb)
         {
             case "show":

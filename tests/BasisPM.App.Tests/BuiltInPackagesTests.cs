@@ -160,7 +160,7 @@ public sealed class BuiltInPackagesTests
     private static PackagesViewModel Standalone(MountRegistry registry)
     {
         var git = new GitService();
-        var projects = new UnityProjectService();
+        var projects = ProjectService.Default;
         var api = new GitHubApiService();
         return new PackagesViewModel(new UserSettingsService(), new CatalogService(), projects, registry, new MountService(git, projects, registry),
             new ContributeService(git, api), new CacheDriftService(git), new GitHubAuthService(), api, git, new BasisUpdateService(git), new MainWindowViewModel());
@@ -177,7 +177,7 @@ public sealed class BuiltInPackagesTests
     {
         var manifest = new PackageManifest();
         foreach (var (id, value) in dependencies) manifest.Dependencies[id] = value;
-        return new BasisInstall { RepoRoot = root, UnityProjectPath = root, Name = "Game", HasUnityProject = true, Manifest = manifest };
+        return new BasisInstall { RepoRoot = root, ProjectPath = root, Name = "Game", HasProject = true, Manifest = manifest };
     }
 
     private static void Write(string root, string relative, string content)

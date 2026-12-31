@@ -30,32 +30,32 @@ public sealed class PackageCheckStore
 
     public string Root { get; }
 
-    public string PathFor(string unityProjectPath) => Path.Combine(Root, KeyFor(unityProjectPath) + ".json");
+    public string PathFor(string projectPath) => Path.Combine(Root, KeyFor(projectPath) + ".json");
 
-    public static string KeyFor(string unityProjectPath)
+    public static string KeyFor(string projectPath)
     {
-        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(unityProjectPath)).Replace('\\', '/');
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectPath)).Replace('\\', '/');
         if (Platform.PathComparison() == StringComparison.OrdinalIgnoreCase) full = full.ToLowerInvariant();
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(full)))[..16].ToLowerInvariant();
     }
 
-    public ProjectCheckHistory? Load(string unityProjectPath)
+    public ProjectCheckHistory? Load(string projectPath)
     {
-        var path = PathFor(unityProjectPath);
+        var path = PathFor(projectPath);
         lock (_gate)
         {
             if (!File.Exists(path)) return null;
             try { return JsonSerializer.Deserialize<ProjectCheckHistory>(File.ReadAllText(path), Json); }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                DiagnosticLog.Write($"Reading the package checks for {unityProjectPath}", ex);
+                DiagnosticLog.Write($"Reading the package checks for {projectPath}", ex);
                 AtomicFile.KeepUnreadableCopy(path);
                 return null;
             }
         }
     }
 
-    public PackageCheckState? Find(string unityProjectPath, string packageId) => Load(unityProjectPath)?.Packages.GetValueOrDefault(packageId);
+    public PackageCheckState? Find(string projectPath, string packageId) => Load(projectPath)?.Packages.GetValueOrDefault(packageId);
 
     public ProjectCheckHistory Save(ProjectCheckReport report)
     {
@@ -70,11 +70,11 @@ public sealed class PackageCheckStore
         }
     }
 
-    public void Forget(string unityProjectPath, string packageId)
+    public void Forget(string projectPath, string packageId)
     {
         lock (_gate)
         {
-            if (Load(unityProjectPath) is not { } history || !history.Packages.Remove(packageId)) return;
+            if (Load(projectPath) is not { } history || !history.Packages.Remove(packageId)) return;
             Write(history);
         }
     }

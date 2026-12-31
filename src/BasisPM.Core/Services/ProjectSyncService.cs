@@ -22,9 +22,9 @@ public sealed class ProjectSyncService
 {
     private readonly GitService _git;
     private readonly BasisDevService _basisDev;
-    private readonly UnityProjectService _projects;
+    private readonly ProjectService _projects;
 
-    public ProjectSyncService(GitService git, BasisDevService basisDev, UnityProjectService projects)
+    public ProjectSyncService(GitService git, BasisDevService basisDev, ProjectService projects)
     {
         _git = git;
         _basisDev = basisDev;
@@ -66,8 +66,8 @@ public sealed class ProjectSyncService
             }
         }
 
-        try { install.Manifest = (await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false)).Manifest; }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Text.Json.JsonException) { DiagnosticLog.Write($"Reloading {install.UnityProjectPath} after a pull", ex); }
+        try { install.Manifest = (await _projects.LoadAsync(install.Engine, install.ProjectPath, ct).ConfigureAwait(false)).Manifest; }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or System.Text.Json.JsonException) { DiagnosticLog.Write($"Reloading {install.ProjectPath} after a pull", ex); }
 
         var packages = await _basisDev.RestoreAllAsync(install, switchListed: true, onProgress, ct).ConfigureAwait(false);
         var pullText = pulled ? $"Pulled {commits} commit{(commits == 1 ? "" : "s")}." : pullNote ?? "Already up to date with the remote.";

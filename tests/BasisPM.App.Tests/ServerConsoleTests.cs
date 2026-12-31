@@ -138,7 +138,7 @@ public sealed class ServerConsoleTests
             var git = new GitService();
             var vm = new ServerViewModel(service, new ServerPackageService(git), new CatalogService(), new UserSettingsService(Path.Combine(root, "settings.json")),
                 new VersionService(null, git), new BasisPartsService(git), new MainWindowViewModel());
-            vm.SetActiveInstall(new BasisInstall { RepoRoot = root, UnityProjectPath = root, Name = "Console Test" });
+            vm.SetActiveInstall(new BasisInstall { RepoRoot = root, ProjectPath = root, Name = "Console Test" });
             await vm.RefreshAsync();
             Assert.True(vm.IsFirstRun);
             Assert.False(vm.ServerConsole.IsVisible);
@@ -168,8 +168,11 @@ public sealed class ServerConsoleTests
             await Until(() => vm.IsServerRunning && vm.ServerConsole.Lines.SkipWhile(l => l.Text != L.Tr("server.console.notice.restarting")).Any(l => l.Text.StartsWith("admin:", StringComparison.Ordinal)));
             Assert.Contains(vm.ServerConsole.Lines, l => l.Text == L.Tr("server.console.notice.stopped"));
 
+            // The restart already logged a stop. The process can exit before the UI observes this stop.
+            var previousLines = vm.ServerConsole.Lines.Count;
             vm.StopCommand.Execute(null);
-            await Until(() => !vm.IsServerRunning && vm.ServerConsole.Lines.Any(l => l.Text == L.Tr("server.console.notice.stopped")));
+            await Until(() => vm.CanRunServer && !vm.ServerConsole.IsRunning &&
+                vm.ServerConsole.Lines.Skip(previousLines).Any(l => l.Text == L.Tr("server.console.notice.stopped")));
             Assert.Equal(L.Tr("server.console.status.stopped"), vm.ServerConsole.Status);
             Assert.True(vm.CanRunServer);
 
@@ -177,7 +180,7 @@ public sealed class ServerConsoleTests
             await Until(() => vm.IsServerRunning && vm.ServerConsole.Lines.Count(l => l.Text.StartsWith("admin:", StringComparison.Ordinal)) == 1);
             vm.ServerConsole.Input = "/crash";
             vm.ServerConsole.SendCommand.Execute(null);
-            await Until(() => !vm.IsServerRunning && vm.ServerConsole.Lines.Any(l => l.Text == L.Tr("server.console.notice.exitCrashed", 70)));
+            await Until(() => !vm.IsServerRunning && !vm.ServerConsole.IsRunning && vm.ServerConsole.Lines.Any(l => l.Text == L.Tr("server.console.notice.exitCrashed", 70)));
             Assert.Equal(L.Tr("server.console.status.exited", 70), vm.ServerConsole.Status);
             Assert.Equal(ServerConsoleLevel.Error, vm.ServerConsole.Lines.Last().Level);
         }
@@ -199,7 +202,7 @@ public sealed class ServerConsoleTests
             File.WriteAllText(Path.Combine(root, "Basis Server", "BasisServerConsole", "BasisNetworkConsole.csproj"), "<Project />");
             var shell = new MainWindowViewModel();
             var vm = shell.ServerVM;
-            vm.SetActiveInstall(new BasisInstall { RepoRoot = root, UnityProjectPath = root, Name = "Unbuilt" });
+            vm.SetActiveInstall(new BasisInstall { RepoRoot = root, ProjectPath = root, Name = "Unbuilt" });
 
             vm.RunCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();

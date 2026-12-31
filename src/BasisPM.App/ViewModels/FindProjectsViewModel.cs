@@ -77,7 +77,7 @@ public sealed class FindProjectsViewModel : ObservableObject
 
     private void Add(FoundProject project)
     {
-        var added = _existing.Any(i => Platform.PathsEqual(i.RepoRoot, project.RepoRoot) || Platform.PathsEqual(i.UnityProjectPath, project.UnityProjectPath));
+        var added = _existing.Any(i => Platform.PathsEqual(i.RepoRoot, project.RepoRoot) || Platform.PathsEqual(i.ProjectPath, project.ProjectPath));
         var row = new FoundProjectRow(project, added);
         row.SelectionChanged += () => OnPropertyChanged(nameof(CanAdd));
         Results.Add(row);
@@ -110,7 +110,7 @@ public sealed class FoundProjectRow : ObservableObject
     public bool CanSelect => !AlreadyAdded;
     public string Name => Project.Name;
     public string Location => Project.RepoRoot;
-    public string UnityLabel => L.Tr("dialog.findProjects.unity", Project.UnityVersion);
+    public string EditorLabel => $"{Project.Engine.Name} {Project.EditorVersion}";
 
     public bool IsSelected
     {

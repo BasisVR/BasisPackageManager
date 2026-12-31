@@ -159,7 +159,7 @@ public sealed class PackageReviewTests : IDisposable
     {
         Localizer.Instance.SetLanguage("en");
         var vm = new MainWindowViewModel().PackagesVM;
-        var target = new BasisInstall { RepoRoot = _root, UnityProjectPath = _root, Name = "Project", HasUnityProject = true };
+        var target = new BasisInstall { RepoRoot = _root, ProjectPath = _root, Name = "Project", HasProject = true };
         var review = Review();
 
         Assert.True(await vm.ReviewGate(target, InstallOrigin.Registry)(review));
@@ -186,8 +186,8 @@ public sealed class PackageReviewTests : IDisposable
         Directory.CreateDirectory(Path.Combine(project, "ProjectSettings"));
         File.WriteAllText(Path.Combine(project, "ProjectSettings", "ProjectVersion.txt"), "m_EditorVersion: 6000.0.0f1\n");
         File.WriteAllText(Path.Combine(project, "Packages", "manifest.json"), $$"""{ "dependencies": { "{{Id}}": "https://github.com/example/tool.git#v1.2.0", "com.example.fine": "https://github.com/example/fine.git" } }""");
-        var info = await new UnityProjectService().LoadAsync(project);
-        var install = new BasisInstall { RepoRoot = project, UnityProjectPath = project, Name = "Proj", HasUnityProject = true, Manifest = info.Manifest };
+        var info = await ProjectService.Default.LoadAsync(project);
+        var install = new BasisInstall { RepoRoot = project, ProjectPath = project, Name = "Proj", HasProject = true, Manifest = info.Manifest };
         var vm = new MainWindowViewModel().PackagesVM;
         vm.SetActiveInstall(install);
 

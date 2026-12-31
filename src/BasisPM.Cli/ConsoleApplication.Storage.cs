@@ -66,7 +66,7 @@ internal sealed partial class ConsoleApplication
             Out.Table(report.Clones.Select(c =>
             {
                 var state = unused.FirstOrDefault(u => string.Equals(u.Id, c.Name, StringComparison.OrdinalIgnoreCase));
-                var note = state is null ? new Span("loaded by Unity", Tone.Dim)
+                var note = state is null ? new Span("loaded by the editor", Tone.Dim)
                     : state.Removable ? new Span("not used ('clean clones' removes it)", Tone.Warn)
                     : new Span("not used, kept: " + ProjectStorageService.Describe(state.Reason), Tone.Dim);
                 return new[] { new Span(c.Name ?? c.Path, Tone.Accent), new Span(DiskSpace.Human(c.Bytes), Tone.Bold), note };
@@ -107,19 +107,28 @@ internal sealed partial class ConsoleApplication
             await CleanClonesAsync(install, assumeYes);
             return;
         }
-        var (folder, label, question, clean) = what switch
+        var (area, label, clean) = what switch
         {
-            "library" => (ProjectStorageService.LibraryPath(install), "Library", "Unity rebuilds it the next time it opens the project, which can take a long time.", (Func<Task<StorageCleanResult>>)(() => ProjectStorageService.CleanLibraryAsync(install))),
-            "temp" => (ProjectStorageService.TempPath(install), "Temp", "Unity makes it again when it needs it.", () => ProjectStorageService.ClearTempAsync(install)),
-            _ => (ProjectStorageService.LogsPath(install), "Logs", "Log files in use are left.", (Func<Task<StorageCleanResult>>)(() => ProjectStorageService.ClearLogsAsync(install))),
+            "library" => (StorageArea.Library, "Library", (Func<Task<StorageCleanResult>>)(() => ProjectStorageService.CleanLibraryAsync(install))),
+            "temp" => (StorageArea.Temp, "Temp", () => ProjectStorageService.ClearTempAsync(install)),
+            _ => (StorageArea.Logs, "Logs", (Func<Task<StorageCleanResult>>)(() => ProjectStorageService.ClearLogsAsync(install))),
+        };
+        var rule = install.Engine.StorageFolders.FirstOrDefault(item => item.Area == area && item.Cleanable);
+        if (rule is null) throw new UsageException($"Cleaning {label} isn't supported by {install.Engine.Name}.");
+        var folder = Path.Combine(install.ProjectPath, rule.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+        var question = area switch
+        {
+            StorageArea.Library => "The editor rebuilds this cache the next time it opens the project.",
+            StorageArea.Temp => "The editor recreates temporary files when it needs them.",
+            _ => "Log files in use are left.",
         };
         if (!Directory.Exists(folder))
         {
             Out.Success($"{label} is already empty.");
             return;
         }
-        if (what != "logs" && UnityProjectService.IsOpenInUnity(install.UnityProjectPath))
-            throw new InvalidOperationException($"Unity has {install.DisplayName} open. Close Unity, then clean {label} again.");
+        if (rule.RequiresEditorClosed && install.IsEditorOpen())
+            throw new InvalidOperationException($"{install.Engine.Name} has {install.DisplayName} open. Close {install.Engine.Name}, then clean {label} again.");
         var size = await Task.Run(() => ProjectStorageService.FolderBytes(folder));
         if (!assumeYes && !Confirm($"Delete {label} ({DiskSpace.Human(size)}) from {install.DisplayName}? {question}"))
         {
@@ -137,7 +146,7 @@ internal sealed partial class ConsoleApplication
         {
             throw new InvalidOperationException($"{install.DisplayName} isn't in git, so there's no Basis history to compare its files with.");
         }
-        var leftovers = new BasisLeftoverService(_git);
+        var leftovers = new BasisLeftoverService(_git, _projects);
         BasisLeftovers found = null!;
         await RunOperationAsync(async ct => found = await leftovers.FindAsync(install.RepoRoot, ct), "Looking for files Basis no longer ships" + Out.Ellipsis);
         if (found.IsEmpty)
@@ -247,7 +256,7 @@ internal sealed partial class ConsoleApplication
         Expect(options, 0, 0, "");
         var install = await LoadInstallAsync();
         LicenseReport report = null!;
-        await RunOperationAsync(async ct => report = await LicenseReportService.BuildAsync(install.UnityProjectPath, install.DisplayName, includeUnity, ct), "Reading package licenses" + Out.Ellipsis);
+        await RunOperationAsync(async ct => report = await LicenseReportService.BuildAsync(install.ProjectPath, install.DisplayName, includeUnity, ct), "Reading package licenses" + Out.Ellipsis);
         string? written = null;
         if (output is not null)
         {

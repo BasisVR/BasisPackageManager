@@ -126,9 +126,9 @@ public sealed class RetryTests
             vm.SetActiveInstall(new BasisInstall
             {
                 RepoRoot = project,
-                UnityProjectPath = project,
+                ProjectPath = project,
                 Name = "Proj",
-                HasUnityProject = true,
+                HasProject = true,
                 Manifest = new PackageManifest { Dependencies = { ["com.example.toon"] = line } },
             });
             var row = vm.Available.Single(r => r.Name == "com.example.toon");

@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "このプロジェクトを自身の別の git ブランチに切り替えるか、別の Basis ブランチに移行します。未コミットの編集内容も引き継がれ、事前にバックアップすることもできます。切り替える前に Unity を閉じてください。"
+      "value": "このプロジェクトを自身の別の git ブランチに切り替えるか、別の Basis ブランチに移行します。未コミットの編集内容も引き継がれ、事前にバックアップすることもできます。切り替える前に {0} を閉じてください。"
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "{0} を別のブランチに切り替える前に Unity を閉じてください。途中でファイルがロックされたり再生成されたりするのを防ぐためです。"
+      "value": "{0} を別のブランチに切り替える前に {1} を閉じてください。途中でファイルがロックされたり再生成されたりするのを防ぐためです。"
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "まずこのプロジェクト自身のリモートからチームの新しいコミットを取り込み、その後このプロジェクトが追従する Basis ブランチの新しいコミットを github.com/BasisVR/Basis で確認します。Basis の変更はマージ前に確認でき、あなたの編集は保持されます。更新前に Unity を閉じてください。"
+      "value": "まずこのプロジェクト自身のリモートからチームの新しいコミットを取り込み、その後このプロジェクトが追従する Basis ブランチの新しいコミットを github.com/BasisVR/Basis で確認します。Basis の変更はマージ前に確認でき、あなたの編集は保持されます。更新前に {0} を閉じてください。"
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "Unity で開かれている"
+      "value": "{0} で開かれている"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "{0} を更新する前に Unity を閉じてください。Unity がプロジェクトを開いているため、更新中にファイルがロックされたり再生成されたりする可能性があります。"
+      "value": "{0} を更新する前に {1} を閉じてください。{1} がプロジェクトを開いているため、更新中にファイルがロックされたり再生成されたりする可能性があります。"
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} は .gitignore の対象になっていないため、git が Unity の Library キャッシュを記録してしまいます。先に Unity 用の .gitignore を追加してください。"
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "{0} は .gitignore の対象になっていないため、git が生成されたプロジェクトファイルを記録してしまいます。先にそのための無視ルールを追加してください。"
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "Unity がこのプロジェクトを開いています。更新中にファイルがロックされたり再生成されたりしないよう、更新する前に Unity を閉じてください。"
+      "value": "{0} がこのプロジェクトを開いています。更新中にファイルがロックされたり再生成されたりしないよう、更新する前に {0} を閉じてください。"
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "Basis をクローンしましたが、チェックアウト内に Basis の Unity プロジェクトが見つかりませんでした。"
+      "value": "Basis をクローンしましたが、チェックアウト内に Basis のプロジェクトが見つかりませんでした。"
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "BPM が取得できる git URL ではないようです。https または ssh のアドレスを使ってください。"
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "このリポジトリは {0} Basis プロジェクトではないようです。エンジンの選択またはリポジトリ URL を確認してください。"
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "ブランチ、タグ、コミットに git で使えない文字が含まれています。"
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "Basis 自体を変更する人向けの「Basis のフォーク」と「Basis のコントリビューター」を表示または非表示にします。選択は記憶されます。"
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "Basis エンジンを自動検出します（検出できない場合は Unity を使用）。検出結果を変更するには、下からエンジンを選択してください。"
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7719,6 +7731,14 @@
       "value": "Basis SDK で作るコンテンツ向けです。ピンが動くと、BPM は Assets と ProjectSettings で何が変わるかを示し、先に確認を求めます。"
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "Basis リポジトリ URL"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "このプロジェクトで使用する Basis エンジンとパッケージを含む Git リポジトリです。"
+    },
+    {
       "key": "bpm.setup.packagesAll",
       "value": "すべての Basis パッケージ"
     },
@@ -7859,6 +7879,54 @@
       "value": "そのブランチで .basisdev にそれらのパッケージだけを含むワーキングツリーを作成し、ロック、復元、マウントを行います。"
     },
     {
+      "key": "bpm.source.heading",
+      "value": "別のリポジトリからパッケージを固定"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "メインの Basis の固定先を変更せずに、別のパッケージリポジトリから sparse checkout を追加します。"
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "指定したパッケージは、選択したリビジョンのこのリポジトリから取得されます。メインの Basis checkout は現在の固定先のままです。"
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "Checkout 名"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "リポジトリURL"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "パッケージID（カンマ区切り）"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "リビジョン（省略可；既定: HEAD）"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "ピン留め済みソースを追加"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "これらのパッケージを含むリポジトリの Git URL。"
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "このリポジトリから取得するパッケージ。すでに埋め込まれているか、プロジェクトにリストされているものは指定できません。"
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "ブランチ、タグ、またはコミット。空欄にすると、リポジトリの現在の HEAD がピン留めされます。"
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "スパースチェックアウトを作成し、そのパッケージを固定して、このプロジェクトのエンジンでマウントします。"
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "代わりにフォルダーを使う"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "{0} を追加中…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "ソース {0} を追加中…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "このプロジェクトを別の Basis ブランチの最新コミットに切り替えます。Assets と ProjectSettings で変更したファイルは保持されます。先に Unity を閉じてください。"
+      "value": "このプロジェクトを別の Basis ブランチの最新コミットに切り替えます。Assets と ProjectSettings で変更したファイルは保持されます。先に {0} を閉じてください。"
     },
     {
       "key": "dialog.branchPicker.bpmHint",

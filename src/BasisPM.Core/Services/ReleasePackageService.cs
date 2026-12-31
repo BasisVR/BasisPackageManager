@@ -135,13 +135,19 @@ public sealed class ReleasePackageService
 
     /// <summary>Downloads the zip, checks its digest and that its package.json names <see cref="ReleasePackage.PackageId"/>,
     /// and unpacks it into a hidden folder in Packages/. Nothing Unity loads changes until <see cref="Commit"/>.</summary>
-    public async Task<StagedRelease> StageAsync(string unityProjectPath, ReleasePackage release, Action<string>? progress = null, CancellationToken ct = default)
+    public async Task<StagedRelease> StageAsync(string projectPath, ReleasePackage release, Action<string>? progress = null, CancellationToken ct = default)
+        => await StageAsync(ProjectLayout.For(projectPath), release, progress, ct).ConfigureAwait(false);
+
+    public Task<StagedRelease> StageAsync(BasisInstall install, ReleasePackage release, Action<string>? progress = null, CancellationToken ct = default)
+        => StageAsync(install.Layout, release, progress, ct);
+
+    public async Task<StagedRelease> StageAsync(ProjectLayout layout, ReleasePackage release, Action<string>? progress = null, CancellationToken ct = default)
     {
         if (!BasisDevStore.IsValidId(release.PackageId))
         {
             throw new InvalidOperationException($"\"{release.PackageId}\" isn't a valid package name.");
         }
-        var packages = Path.Combine(unityProjectPath, "Packages");
+        var packages = layout.Packages;
         Directory.CreateDirectory(packages);
         var staging = Path.Combine(packages, $".{release.PackageId}.bpm-staging");
         var download = staging + ".zip";
@@ -247,9 +253,12 @@ public sealed class ReleasePackageService
 
     /// <summary>The folder a release zip of <paramref name="packageId"/> was installed into, or null when Packages/&lt;id&gt;
     /// is missing or wasn't installed from a release (a package the project keeps itself, which is never replaced).</summary>
-    public static ReleaseInstallRecord? ReadMarker(string unityProjectPath, string packageId)
+    public static ReleaseInstallRecord? ReadMarker(string projectPath, string packageId)
+        => ReadMarker(ProjectLayout.For(projectPath), packageId);
+
+    public static ReleaseInstallRecord? ReadMarker(ProjectLayout layout, string packageId)
     {
-        var marker = Path.Combine(unityProjectPath, "Packages", packageId, MarkerName);
+        var marker = Path.Combine(layout.Packages, packageId, MarkerName);
         try
         {
             return File.Exists(marker) ? JsonSerializer.Deserialize<ReleaseInstallRecord>(File.ReadAllText(marker)) : null;
@@ -262,10 +271,13 @@ public sealed class ReleasePackageService
     }
 
     /// <summary>Why Packages/&lt;id&gt; can't take a release install, or null when it's free or an earlier release install.</summary>
-    public static string? Blocker(string unityProjectPath, string packageId)
+    public static string? Blocker(string projectPath, string packageId)
+        => Blocker(ProjectLayout.For(projectPath), packageId);
+
+    public static string? Blocker(ProjectLayout layout, string packageId)
     {
-        var folder = Path.Combine(unityProjectPath, "Packages", packageId);
-        return Directory.Exists(folder) && ReadMarker(unityProjectPath, packageId) is null
+        var folder = Path.Combine(layout.Packages, packageId);
+        return Directory.Exists(folder) && ReadMarker(layout, packageId) is null
             ? $"Packages/{packageId} already holds a copy of {packageId} that this project keeps itself, so it was left alone. Remove that folder to install the release."
             : null;
     }
@@ -274,9 +286,10 @@ public sealed class ReleasePackageService
     /// came from, and drops the manifest.json and bpm-manifest.json lines for it, since the folder now provides it.</summary>
     public async Task<string> CommitAsync(BasisInstall install, StagedRelease staged, CancellationToken ct = default)
     {
-        var project = install.UnityProjectPath;
+        var project = install.ProjectPath;
         var id = staged.Release.PackageId;
-        if (Blocker(project, id) is { } blocker)
+        var layout = install.Layout;
+        if (Blocker(layout, id) is { } blocker)
         {
             Discard(staged.Folder);
             throw new InvalidOperationException(blocker);
@@ -291,8 +304,8 @@ public sealed class ReleasePackageService
         };
         File.WriteAllText(Path.Combine(staged.Folder, MarkerName), JsonSerializer.Serialize(record, Indented));
 
-        var folder = Path.Combine(project, "Packages", id);
-        var old = Path.Combine(project, "Packages", $".{id}.bpm-old");
+        var folder = Path.Combine(layout.Packages, id);
+        var old = Path.Combine(layout.Packages, $".{id}.bpm-old");
         Discard(old);
         if (Directory.Exists(folder))
         {
@@ -310,17 +323,28 @@ public sealed class ReleasePackageService
             }
             throw;
         }
-        Discard(old);
-
-        var projects = new UnityProjectService();
-        var info = await projects.LoadAsync(project, ct).ConfigureAwait(false);
-        if (info.Manifest.Dependencies.Keys.FirstOrDefault(k => k.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } key)
+        var previous = await install.Engine.Manifest.ReadAsync(project, ct).ConfigureAwait(false);
+        var manifest = new PackageManifest { Dependencies = new Dictionary<string, string>(previous.Dependencies, StringComparer.OrdinalIgnoreCase) };
+        if (manifest.Dependencies.Keys.FirstOrDefault(k => k.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } key)
         {
-            info.Manifest.Dependencies.Remove(key);
-            await UnityProjectService.SaveManifestAsync(project, info.Manifest, ct).ConfigureAwait(false);
+            manifest.Dependencies.Remove(key);
+            var applied = await install.Engine.Mounts.ApplySelectionAsync(layout, previous, manifest,
+                BpmStore.ReadManifest(layout).Settings, ct).ConfigureAwait(false);
+            if (!applied.Ok)
+            {
+                try
+                {
+                    FileRetry.Run(() => Directory.Move(folder, staged.Folder));
+                    if (Directory.Exists(old)) FileRetry.Run(() => Directory.Move(old, folder));
+                }
+                catch (Exception rollback) when (rollback is IOException or UnauthorizedAccessException)
+                { DiagnosticLog.Write($"Restoring {folder} after release mount failed", rollback); }
+                throw new InvalidOperationException(string.Join(Environment.NewLine, applied.Issues.Select(issue => issue.Message)));
+            }
         }
-        install.Manifest = info.Manifest;
-        BasisPackagesStore.Remove(project, id);
+        Discard(old);
+        install.Manifest = manifest;
+        BasisPackagesStore.Remove(layout, id);
         return folder;
     }
 

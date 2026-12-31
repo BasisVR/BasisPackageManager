@@ -24,17 +24,18 @@ public sealed class ProjectStorageServiceTests
         t.WriteFile("Repo/Basis Server/BasisServerConsole/bin/Release/net10.0/server.dll", new string('b', 400));
         t.WriteFile("Repo/Basis Server/BasisNetworkCore/obj/project.assets.json", new string('j', 80));
         t.WriteFile("Repo/README.md", new string('r', 10));
-        return new BasisInstall { RepoRoot = t.Combine("Repo"), UnityProjectPath = t.Combine("Repo", "Basis"), Name = "Repo", HasUnityProject = true };
+        return new BasisInstall { RepoRoot = t.Combine("Repo"), ProjectPath = t.Combine("Repo", "Basis"), Name = "Repo", HasProject = true, Engine = new UnityProjectEngine() };
     }
 
     private static ProjectStorageService Service(GitService? git = null, string? dataDir = null)
     {
         git ??= new GitService();
-        var projects = new UnityProjectService();
+        var projects = ProjectService.Default;
         var registry = new MountRegistry(dataDir ?? Path.Combine(Path.GetTempPath(), "basispm-tests", "storage-" + Guid.NewGuid().ToString("N")));
         var mounts = new MountService(git, projects, registry);
         return new ProjectStorageService(new BasisDevService(git, projects, registry, mounts), mounts);
     }
+
 
     [Fact]
     public async Task Measure_splits_the_project_into_areas()
@@ -115,6 +116,7 @@ public sealed class ProjectStorageServiceTests
         Assert.True(File.Exists(t.Combine("Repo/Basis/Temp/temp.bin")));
     }
 
+
     [WindowsFact]
     public async Task Logs_in_use_are_skipped()
     {
@@ -148,7 +150,7 @@ public sealed class ProjectStorageServiceTests
         }
         GitSandbox.Write(Path.Combine(unity, ".basisdev", "com.test.edited"), "package.json", "{ \"name\": \"com.test.pkg\", \"version\": \"1.0.1\" }\n");
         BasisPackagesStore.Set(unity, "com.test.listed", new BasisPackageEntry { Url = "https://github.com/test/listed.git", Commit = "abc" });
-        var install = new BasisInstall { RepoRoot = unity, UnityProjectPath = unity, Name = "Project", HasUnityProject = true };
+        var install = new BasisInstall { RepoRoot = unity, ProjectPath = unity, Name = "Project", HasProject = true };
         var service = Service(new GitService(allowLocalRemotes: true, GitRetryPolicy.None), sandbox.Combine("data"));
 
         var unused = await service.FindUnusedClonesAsync(install);

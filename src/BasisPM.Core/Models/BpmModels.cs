@@ -49,6 +49,17 @@ public sealed class BpmCheckout
     };
 
     [JsonIgnore] public string PackagesFolder => string.IsNullOrWhiteSpace(Packages) ? "Basis/Packages" : Packages.Replace('\\', '/').Trim('/');
+
+    [JsonIgnore]
+    public string ProjectFolder
+    {
+        get
+        {
+            var packages = PackagesFolder;
+            var slash = packages.LastIndexOf('/');
+            return slash < 0 ? "" : packages[..slash];
+        }
+    }
 }
 
 public sealed class BpmManifestPackage
@@ -96,6 +107,10 @@ public sealed class BpmLockPackage
     public string? PackageVersion { get; set; }
     public string? ForkOf { get; set; }
     public string? Folder { get; set; }
+    /// <summary>Additional build inputs from this checkout that do not have their own package manifest.</summary>
+    public List<string>? BuildFolders { get; set; }
+    /// <summary>Individual build files from this checkout that do not have their own package manifest.</summary>
+    public List<string>? BuildFiles { get; set; }
     public int Depth { get; set; }
     /// <summary>The preset in bpm-manifest.json that brought this package in, when the manifest doesn't list it itself.</summary>
     public string? Preset { get; set; }

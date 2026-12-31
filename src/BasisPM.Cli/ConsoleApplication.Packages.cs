@@ -99,8 +99,8 @@ internal sealed partial class ConsoleApplication
         var packageId = entry?.Name ?? local?.Id ?? id;
         var hasEdits = mount is not null && await _mounts.HasLocalWorkAsync(mount.FolderPath);
         var state = install is null ? null : shipped!.IsIncluded(packageId) ? "yes, it ships with Basis"
-            : mount is not null ? $"yes, as an editable working copy in {RelativeTo(install.UnityProjectPath, mount.FolderPath)}" + (hasEdits ? " (has local edits)" : "")
-            : local is not null ? $"yes, as the local folder {RelativeTo(install.UnityProjectPath, local.FolderPath)}"
+            : mount is not null ? $"yes, as an editable working copy in {RelativeTo(install.ProjectPath, mount.FolderPath)}" + (hasEdits ? " (has local edits)" : "")
+            : local is not null ? $"yes, as the local folder {RelativeTo(install.ProjectPath, local.FolderPath)}"
             : manifestValue is not null ? $"yes, manifest.json has {manifestValue}" : "no";
         if (Out.JsonMode)
         {
@@ -132,10 +132,10 @@ internal sealed partial class ConsoleApplication
         if (install is not null)
         {
             var root = MountedPackageRoot(install, packageId) ?? local?.FolderPath;
-            var gaps = root is null ? Array.Empty<PackageDependency>() : PackageDependencies.AnalyzeInstalled(install.UnityProjectPath, root, install.Manifest, catalog);
+            var gaps = root is null ? Array.Empty<PackageDependency>() : PackageDependencies.AnalyzeInstalled(install.Engine, install.ProjectPath, root, install.Manifest, catalog);
             Row("Missing", gaps.Any(g => g.State != DependencyState.Present && g.State != DependencyState.UnityResolves)
                 ? string.Join(", ", gaps.Where(g => g.State != DependencyState.Present && g.State != DependencyState.UnityResolves).Select(g => g.Id)) : null, Tone.Warn);
-            Row("Needed by", PackageDependencies.FindDependents(install.UnityProjectPath, packageId, catalog) is { Count: > 0 } dependents ? string.Join(", ", dependents.Select(d => d.Id)) : null);
+            Row("Needed by", PackageDependencies.FindDependents(install.Engine, install.ProjectPath, packageId, catalog) is { Count: > 0 } dependents ? string.Join(", ", dependents.Select(d => d.Id)) : null);
         }
         Row("Server", entry?.Server == true ? "also adds a Basis Server side, installed with it" : null);
         if (install is not null) Row("Installed", state, state == "no" ? Tone.Dim : Tone.Good);
@@ -257,7 +257,7 @@ internal sealed partial class ConsoleApplication
             {
                 if (await InstallCatalogPackageAsync(install, catalog, entry, version, assumeYes, shipped))
                 {
-                    BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                    BasisPackagesStore.MarkDirect(install.Layout, entry.Name);
                     if (!noDeps)
                     {
                         await InstallMissingDependenciesAsync(install, catalog, entry.Name, assumeYes, shipped, 0);
@@ -335,7 +335,7 @@ internal sealed partial class ConsoleApplication
             return false;
         }
         if (shipped.Local(entry.Name) is { } local && !shipped.Mounted.Contains(entry.Name))
-            throw new InvalidOperationException($"{entry.DisplayName} is already in {RelativeTo(install.UnityProjectPath, local.FolderPath)} as a local folder. Move that folder away first if you want the registry version.");
+            throw new InvalidOperationException($"{entry.DisplayName} is already in {RelativeTo(install.ProjectPath, local.FolderPath)} as a local folder. Move that folder away first if you want the registry version.");
         var existing = WorkingCloneMount(install, entry.Name);
 
         await ReloadManifestAsync(install);
@@ -355,7 +355,7 @@ internal sealed partial class ConsoleApplication
             await RefuseAdvisedAsync(name, resolved.Url, resolved.DisplayName);
         }
         var added = 0;
-        var replaced = PackageReplacements.InProject(install.UnityProjectPath, catalog);
+        var replaced = PackageReplacements.InProject(install.Engine, install.ProjectPath, catalog);
         foreach (var (name, resolved) in resolution.Resolved)
         {
             await ReloadManifestAsync(install);
@@ -365,13 +365,13 @@ internal sealed partial class ConsoleApplication
             }
             if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name) || replaced.ContainsKey(name))
             {
-                BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, entry.Name, installedForIt: false);
+                BasisPackagesStore.MarkNeededBy(install.Layout, name, entry.Name, installedForIt: false);
                 continue;
             }
             Out.Say(new Span($"{entry.DisplayName} needs {resolved.DisplayName}; installing it first.", Tone.Dim));
             if (await InstallCatalogPackageAsync(install, catalog, resolved, null, assumeYes, shipped, installing))
             {
-                BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, entry.Name, installedForIt: true);
+                BasisPackagesStore.MarkNeededBy(install.Layout, name, entry.Name, installedForIt: true);
                 added++;
             }
         }
@@ -381,7 +381,7 @@ internal sealed partial class ConsoleApplication
         if (string.IsNullOrWhiteSpace(url))
         {
             install.Manifest.Dependencies[entry.Name] = main?.Version ?? entry.Version;
-            await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, install.Manifest);
+            await ApplySelectionAsync(install);
             Out.Success($"Installed {entry.DisplayName} {main?.Version ?? entry.Version}{dependencyNote} into {install.DisplayName}.");
         }
         else
@@ -514,7 +514,7 @@ internal sealed partial class ConsoleApplication
         else if (reviewRequired) throw new InvalidOperationException($"Git was not found on PATH, so {packageId} can't be downloaded and checked before Unity loads it. Install Git, then try again.");
         await ReloadManifestAsync(install);
         install.Manifest.Dependencies[packageId] = gitUrl;
-        await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, install.Manifest);
+        await ApplySelectionAsync(install);
         return (false, gitUrl);
     }
 
@@ -546,7 +546,7 @@ internal sealed partial class ConsoleApplication
         id = line ?? shipped.Mounted.FirstOrDefault(m => m.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? id;
         if (shipped.IsIncluded(id)) throw new InvalidOperationException($"{id} ships with Basis, so it stays. ('{Prefix}basisdev' manages development clones of Basis packages.)");
         if (shipped.Local(id) is { } local && !shipped.Mounted.Contains(id))
-            throw new InvalidOperationException($"{id} is the folder {RelativeTo(install.UnityProjectPath, local.FolderPath)} inside the project, not something installed. Delete that folder yourself if you want it gone.");
+            throw new InvalidOperationException($"{id} is the folder {RelativeTo(install.ProjectPath, local.FolderPath)} inside the project, not something installed. Delete that folder yourself if you want it gone.");
         var mount = WorkingCloneMount(install, id);
         if (!ConfirmDependents(install, id, force))
         {
@@ -557,14 +557,14 @@ internal sealed partial class ConsoleApplication
             throw new InvalidOperationException($"This project's git history can't show which packages Basis itself needs, so removing {id} from manifest.json could break it. Add --force if you're sure it's one you added.");
         var mountedRoot = MountedPackageRoot(install, id);
         if (mount is not null && await HasUnsavedWorkAsync(mount)
-            && !assumeYes && !Confirm($"{id} has local edits or commits in {RelativeTo(install.UnityProjectPath, mount.FolderPath)} that would be lost. Remove it anyway?"))
+            && !assumeYes && !Confirm($"{id} has local edits or commits in {RelativeTo(install.ProjectPath, mount.FolderPath)} that would be lost. Remove it anyway?"))
         {
             Out.Warning($"Kept {id}.");
             return;
         }
         await ReloadManifestAsync(install);
         var key = install.Manifest.Dependencies.Keys.FirstOrDefault(k => k.Equals(id, StringComparison.OrdinalIgnoreCase));
-        if (mount is null && key is null && BasisPackagesStore.Find(install.UnityProjectPath, id) is null && BasisDevStore.Read(install.UnityProjectPath, id) is null)
+        if (mount is null && key is null && BasisPackagesStore.Find(install.Layout, id) is null && BasisDevStore.Read(install.Layout, id) is null)
         {
             var suggestions = Suggest(id, install.Manifest.Dependencies.Keys);
             throw new InvalidOperationException($"{id} isn't installed in {install.DisplayName}." + (suggestions.Count > 0 ? $" Did you mean {JoinOr(suggestions.Select(s => $"'{s}'"))}?" : ""));
@@ -583,15 +583,15 @@ internal sealed partial class ConsoleApplication
         foreach (var id in installed.Distinct(StringComparer.OrdinalIgnoreCase).ToList())
         {
             var changed = false;
-            foreach (var (replaced, by, embedded) in PackageReplacements.Find(install.UnityProjectPath, id, catalog))
+            foreach (var (replaced, by, embedded) in PackageReplacements.Find(install.Engine, install.ProjectPath, id, catalog))
             {
                 // Removing an earlier one can take this one along, when only that one needed it.
-                if (!PackageReplacements.Find(install.UnityProjectPath, id, catalog).Any(r => r.Id.Equals(replaced, StringComparison.OrdinalIgnoreCase)))
+                if (!PackageReplacements.Find(install.Engine, install.ProjectPath, id, catalog).Any(r => r.Id.Equals(replaced, StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
                 }
                 // Removing also deletes a clone that has no mount record, so look at the folder itself.
-                var clone = WorkingCloneMount(install, replaced)?.FolderPath ?? BasisDevStore.CloneFolder(install.UnityProjectPath, replaced);
+                var clone = WorkingCloneMount(install, replaced)?.FolderPath ?? BasisDevStore.CloneFolder(install.Layout, replaced);
                 var cloned = MountService.IsWorkingClone(clone);
                 if (embedded || shipped.IsIncluded(replaced) || !shipped.Known && !cloned)
                 {
@@ -600,7 +600,7 @@ internal sealed partial class ConsoleApplication
                 }
                 if (cloned && await HasUnsavedWorkAsync(clone))
                 {
-                    Out.Warning($"{by} replaces {replaced}, but {replaced} has local edits in {RelativeTo(install.UnityProjectPath, clone)}, so it was kept. Run '{Prefix}remove-package {replaced}' when you're done with them.");
+                    Out.Warning($"{by} replaces {replaced}, but {replaced} has local edits in {RelativeTo(install.ProjectPath, clone)}, so it was kept. Run '{Prefix}remove-package {replaced}' when you're done with them.");
                     continue;
                 }
                 var root = MountedPackageRoot(install, replaced);
@@ -630,14 +630,14 @@ internal sealed partial class ConsoleApplication
     /// edits stays and counts as added directly from then on.</summary>
     private async Task RemoveUnneededAsync(BasisInstall install, string removedId)
     {
-        var pending = new Queue<(string Id, string For)>(BasisPackagesStore.ReleaseNeededBy(install.UnityProjectPath, removedId).Select(u => (u, removedId)));
+        var pending = new Queue<(string Id, string For)>(BasisPackagesStore.ReleaseNeededBy(install.Layout, removedId).Select(u => (u, removedId)));
         while (pending.TryDequeue(out var next))
         {
             var (id, neededFor) = next;
             if (WorkingCloneMount(install, id) is { } mount && await HasUnsavedWorkAsync(mount))
             {
-                BasisPackagesStore.MarkDirect(install.UnityProjectPath, id);
-                Out.Warning($"Kept {id}: only {neededFor} needed it, but it has local edits in {RelativeTo(install.UnityProjectPath, mount.FolderPath)}. It now counts as added directly.");
+                BasisPackagesStore.MarkDirect(install.Layout, id);
+                Out.Warning($"Kept {id}: only {neededFor} needed it, but it has local edits in {RelativeTo(install.ProjectPath, mount.FolderPath)}. It now counts as added directly.");
                 continue;
             }
             var root = MountedPackageRoot(install, id);
@@ -651,7 +651,7 @@ internal sealed partial class ConsoleApplication
             var serverProblem = await RemoveServerSideAsync(install, id, root);
             Out.Success($"Removed {id}, which only {neededFor} needed.");
             if (serverProblem is not null) Out.Warning($"Its Basis Server side couldn't be removed: {serverProblem}");
-            foreach (var unneeded in BasisPackagesStore.ReleaseNeededBy(install.UnityProjectPath, id))
+            foreach (var unneeded in BasisPackagesStore.ReleaseNeededBy(install.Layout, id))
             {
                 pending.Enqueue((unneeded, id));
             }
@@ -704,7 +704,7 @@ internal sealed partial class ConsoleApplication
         if (!shipped.Known && HasDependency(install, id) && !force)
             throw new InvalidOperationException($"manifest.json already has {id}, and this project's git history can't show whether Basis itself needs that line. Add --force to replace it.");
         if (WorkingCloneMount(install, id) is { } mount)
-            throw new InvalidOperationException($"{id} is installed as an editable working copy in {RelativeTo(install.UnityProjectPath, mount.FolderPath)}. Remove it first with '{Prefix}remove-package {id}'.");
+            throw new InvalidOperationException($"{id} is installed as an editable working copy in {RelativeTo(install.ProjectPath, mount.FolderPath)}. Remove it first with '{Prefix}remove-package {id}'.");
         var existed = HasDependency(install, id);
         var label = string.IsNullOrWhiteSpace(package.DisplayName) ? package.Name : package.DisplayName;
         if (!BasisDevStore.IsValidId(id)) throw new InvalidOperationException($"\"{id}\" isn't a valid package name.");
@@ -718,24 +718,24 @@ internal sealed partial class ConsoleApplication
             Out.Warning($"Left {label} uninstalled.");
             return;
         }
-        BasisPackagesStore.MarkDirect(install.UnityProjectPath, id);
+        BasisPackagesStore.MarkDirect(install.Layout, id);
         await ReloadManifestAsync(install);
         var added = 0;
         if (package.Dependencies is { Count: > 0 } dependencies)
         {
             var installing = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { id };
-            var replaced = PackageReplacements.InProject(install.UnityProjectPath, catalog);
+            var replaced = PackageReplacements.InProject(install.Engine, install.ProjectPath, catalog);
             foreach (var (name, resolved) in new DependencyResolver(_catalogs).Resolve(catalog, dependencies.Select(d => (d.Key, SemVer.TryParse(d.Value, out _) ? ">=" + d.Value.Trim() : d.Value))).Resolved)
             {
                 await ReloadManifestAsync(install);
                 if (installing.Contains(name) || HasDependency(install, name) || IsPresentInSource(install, shipped, name) || shipped.IsIncluded(name) || replaced.ContainsKey(name))
                 {
-                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, id, installedForIt: false);
+                    BasisPackagesStore.MarkNeededBy(install.Layout, name, id, installedForIt: false);
                     continue;
                 }
                 if (await InstallCatalogPackageAsync(install, catalog, resolved, null, assumeYes, shipped, installing))
                 {
-                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, name, id, installedForIt: true);
+                    BasisPackagesStore.MarkNeededBy(install.Layout, name, id, installedForIt: true);
                     added++;
                 }
             }
@@ -827,7 +827,7 @@ internal sealed partial class ConsoleApplication
         var advisories = await LoadAdvisoriesAsync();
         await ReloadManifestAsync(install);
         PackageAdvisory? Advised(string id, string? url) => AdvisoryService.Match(advisories, id, url, null, unknownCommitMatches: false) is { Blocks: true } advisory ? advisory : null;
-        var replaced = PackageReplacements.InProject(install.UnityProjectPath, catalog);
+        var replaced = PackageReplacements.InProject(install.Engine, install.ProjectPath, catalog);
         // A list doesn't bring back a package that an installed one replaces; naming that package in install-package does.
         var plan = PackageBatchInstaller.Plan(catalog, _catalogs, list.Packages, install.Manifest,
             id => IsPresentInSource(install, shipped, id) || shipped.IsIncluded(id) || HasDependency(install, id) || isList && replaced.ContainsKey(id), (id, url) => Advised(id, url) is not null, replaced.ContainsKey);
@@ -952,18 +952,18 @@ internal sealed partial class ConsoleApplication
                 }
                 if (package.Direct)
                 {
-                    BasisPackagesStore.MarkDirect(install.UnityProjectPath, entry.Name);
+                    BasisPackagesStore.MarkDirect(install.Layout, entry.Name);
                 }
                 foreach (var dependent in package.NeededBy)
                 {
-                    BasisPackagesStore.MarkNeededBy(install.UnityProjectPath, entry.Name, dependent, installedForIt: !package.Direct);
+                    BasisPackagesStore.MarkNeededBy(install.Layout, entry.Name, dependent, installedForIt: !package.Direct);
                 }
                 return true;
             }
             await CloneInstallAsync(install, package.Id, url ?? package.GitUrl ?? "", false, package.Review, reviewRequired: true);
             if (package.Direct)
             {
-                BasisPackagesStore.MarkDirect(install.UnityProjectPath, package.Id);
+                BasisPackagesStore.MarkDirect(install.Layout, package.Id);
             }
             return true;
         }
@@ -997,7 +997,7 @@ internal sealed partial class ConsoleApplication
             if (string.IsNullOrWhiteSpace(value) || (isVersion && id.StartsWith("com.unity", StringComparison.OrdinalIgnoreCase)) || shipped.IsBuiltIn(id, sources.GetValueOrDefault(id)) || value.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) continue;
             entries.Add(new PackageListEntry { Id = id, GitUrl = isVersion ? null : value, Version = isVersion ? value : null });
         }
-        foreach (var mount in _mounts.ListMounts(install.UnityProjectPath).Where(m => MountService.IsWorkingClone(m.FolderPath)))
+        foreach (var mount in _mounts.ListMounts(install).Where(m => MountService.IsWorkingClone(m.FolderPath)))
             if (!entries.Any(e => e.Id.Equals(mount.PackageId, StringComparison.OrdinalIgnoreCase)) && !shipped.IsBuiltIn(mount.PackageId, sources.GetValueOrDefault(mount.PackageId)) && UpmGitUrl.Parse(mount.OriginalManifestValue) is not null)
                 entries.Add(new PackageListEntry { Id = mount.PackageId, GitUrl = mount.OriginalManifestValue });
         if (entries.Count == 0) throw new InvalidOperationException($"{install.DisplayName} has no packages on top of Basis to put in a list.");
@@ -1006,7 +1006,7 @@ internal sealed partial class ConsoleApplication
         var list = new PackageList
         {
             Id = Slugify(listName), Name = listName, Description = description ?? "", Author = Environment.UserName,
-            BasisBranch = git?.Branch, BasisCommit = git?.ShortCommit, Unity = install.UnityVersion, Icon = "🧩",
+            BasisBranch = git?.Branch, BasisCommit = git?.ShortCommit, Unity = install.EditorVersion, Icon = "🧩",
             Packages = entries.OrderByDescending(e => e.GitUrl is not null).ThenBy(e => e.Id, StringComparer.OrdinalIgnoreCase).ToList(),
         };
         var json = JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
@@ -1031,17 +1031,27 @@ internal sealed partial class ConsoleApplication
     }
 
     private async Task ReloadManifestAsync(BasisInstall install) =>
-        install.Manifest = (await _projects.LoadAsync(install.UnityProjectPath)).Manifest;
+        install.Manifest = (await _projects.LoadAsync(install.Engine, install.ProjectPath)).Manifest;
+
+    private async Task ApplySelectionAsync(BasisInstall install)
+    {
+        var previous = await install.Engine.Manifest.ReadAsync(install.ProjectPath, CancellationToken.None);
+        var result = await install.Engine.Mounts.ApplySelectionAsync(install.Layout, previous, install.Manifest,
+            BpmStore.ReadManifest(install.Layout).Settings, CancellationToken.None);
+        if (result.Ok) return;
+        install.Manifest = previous;
+        throw new InvalidOperationException(string.Join(Environment.NewLine, result.Issues.Select(issue => issue.Message)));
+    }
 
     private bool IsPresentInSource(BasisInstall install, ShippedPackages shipped, string id) =>
         shipped.Mounted.Contains(id) || shipped.Local(id) is not null
-        || _mounts.FindMount(install.UnityProjectPath, id) is { } mount && Directory.Exists(mount.FolderPath);
+        || _mounts.FindMount(install, id) is { } mount && Directory.Exists(mount.FolderPath);
 
     private MountRecord? WorkingCloneMount(BasisInstall install, string id) =>
-        _mounts.FindMount(install.UnityProjectPath, id) is { } mount && MountService.IsWorkingClone(mount.FolderPath) ? mount : null;
+        _mounts.FindMount(install, id) is { } mount && MountService.IsWorkingClone(mount.FolderPath) ? mount : null;
 
     private IReadOnlyDictionary<string, MountRecord> WorkingCloneMounts(BasisInstall install) =>
-        _mounts.ListMounts(install.UnityProjectPath).Where(m => MountService.IsWorkingClone(m.FolderPath))
+        _mounts.ListMounts(install).Where(m => MountService.IsWorkingClone(m.FolderPath))
             .GroupBy(m => m.PackageId, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
     private string? MountedPackageRoot(BasisInstall install, string id)
@@ -1133,13 +1143,13 @@ internal sealed partial class ConsoleApplication
 
     private async Task<ShippedPackages> LoadShippedPackagesAsync(BasisInstall install)
     {
-        var mounted = _mounts.ListMounts(install.UnityProjectPath).Where(m => MountService.IsWorkingClone(m.FolderPath))
+        var mounted = _mounts.ListMounts(install).Where(m => MountService.IsWorkingClone(m.FolderPath))
             .Select(m => m.PackageId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var basis = _git.IsAvailable ? await _updates.GetBasisPackagesAsync(install.UnityProjectPath) : new BasisPackages(new HashSet<string>(), null);
+        var basis = _git.IsAvailable ? await _updates.GetBasisPackagesAsync(install.ProjectPath) : new BasisPackages(new HashSet<string>(), null);
         var embedded = new Dictionary<string, LocalPackage>(StringComparer.OrdinalIgnoreCase);
         var own = new Dictionary<string, LocalPackage>(StringComparer.OrdinalIgnoreCase);
         var shadowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var package in _projects.ListEmbeddedPackages(install.UnityProjectPath))
+        foreach (var package in _projects.ListEmbeddedPackages(install.ProjectPath))
         {
             var fromBasis = basis.EmbeddedFolders?.Contains(package.FolderName) ?? true;
             if (!mounted.Contains(package.Id)) (fromBasis ? embedded : own)[package.Id] = package;

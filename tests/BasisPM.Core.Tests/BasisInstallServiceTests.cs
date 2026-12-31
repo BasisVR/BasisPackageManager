@@ -6,7 +6,7 @@ namespace BasisPM.Core.Tests;
 
 public sealed class BasisInstallServiceTests
 {
-    private readonly BasisInstallService _svc = new(new UnityProjectService(), new GitService());
+    private readonly BasisInstallService _svc = new(ProjectService.Default, new GitService());
 
     private static string MakeProject(TempDir t, string name, string version = "6000.0.25f1")
     {
@@ -27,9 +27,9 @@ public sealed class BasisInstallServiceTests
         var install = await _svc.LoadAsync(root);
 
         Assert.Equal("Basis", install.Name);
-        Assert.True(install.HasUnityProject);
-        Assert.Equal("6000.0.25f1", install.UnityVersion);
-        Assert.Equal(root, install.UnityProjectPath);
+        Assert.True(install.HasProject);
+        Assert.Equal("6000.0.25f1", install.EditorVersion);
+        Assert.Equal(root, install.ProjectPath);
         Assert.False(install.IsGitRepo);
         Assert.Equal("1.0.0", install.Manifest.Dependencies["com.x"]);
     }
@@ -42,9 +42,9 @@ public sealed class BasisInstallServiceTests
 
         var install = await _svc.LoadAsync(plain);
 
-        Assert.False(install.HasUnityProject);
-        Assert.Equal("unknown", install.UnityVersion);
-        Assert.Equal(plain, install.UnityProjectPath);
+        Assert.False(install.HasProject);
+        Assert.Equal("unknown", install.EditorVersion);
+        Assert.Equal(plain, install.ProjectPath);
     }
 
     [Fact]
@@ -119,9 +119,9 @@ public sealed class BasisInstallServiceTests
 
         var info = _svc.ToProjectInfo(install);
 
-        Assert.Equal(install.UnityProjectPath, info.Path);
+        Assert.Equal(install.ProjectPath, info.Path);
         Assert.Equal(install.Name, info.Name);
-        Assert.Equal(install.UnityVersion, info.UnityVersion);
+        Assert.Equal(install.EditorVersion, info.EditorVersion);
         Assert.Same(install.Manifest, info.Manifest);
     }
 }

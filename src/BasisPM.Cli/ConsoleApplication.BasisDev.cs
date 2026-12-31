@@ -151,5 +151,5 @@ internal sealed partial class ConsoleApplication
     }
 
     private static string Relative(BasisInstall install, string folder) =>
-        Path.GetRelativePath(install.UnityProjectPath, folder).Replace('\\', '/');
+        Path.GetRelativePath(install.ProjectPath, folder).Replace('\\', '/');
 }

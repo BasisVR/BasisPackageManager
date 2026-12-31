@@ -52,10 +52,10 @@ public sealed class PackageScaffoldService
     };
 
     private readonly GitService _git;
-    private readonly UnityProjectService _projects;
+    private readonly ProjectService _projects;
     private readonly MountService _mounts;
 
-    public PackageScaffoldService(GitService git, UnityProjectService projects, MountService mounts)
+    public PackageScaffoldService(GitService git, ProjectService projects, MountService mounts)
     {
         _git = git;
         _projects = projects;
@@ -121,10 +121,13 @@ public sealed class PackageScaffoldService
     public static string? UnityMajorMinor(string? unityVersion) =>
         UnityVersion.TryParse(unityVersion, out var version) ? $"{version.Major}.{version.Minor}" : null;
 
-    public static IReadOnlyList<BasisAssembly> FindBasisAssemblies(string unityProjectPath)
+    public static IReadOnlyList<BasisAssembly> FindBasisAssemblies(string projectPath)
+        => FindBasisAssemblies(ProjectService.Default.Resolve(projectPath), projectPath);
+
+    public static IReadOnlyList<BasisAssembly> FindBasisAssemblies(ProjectEngine engine, string projectPath)
     {
         var found = new Dictionary<string, BasisAssembly>(StringComparer.Ordinal);
-        foreach (var package in UnityPackageMap.List(unityProjectPath, includeAssets: false))
+        foreach (var package in engine.PackageMap(projectPath).List(includeProject: false))
         {
             if (!package.Id.StartsWith("com.basis.", StringComparison.OrdinalIgnoreCase)) continue;
             foreach (var asmdef in AssemblyDefinitions(package.Root))
@@ -327,63 +330,97 @@ public sealed class PackageScaffoldService
 
     public string? FindConflict(BasisInstall install, string id)
     {
-        var folder = BasisDevStore.CloneFolder(install.UnityProjectPath, id);
-        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) return $"{BasisDevStore.FolderName}/{id} already exists.";
-        if (Directory.Exists(Path.Combine(install.UnityProjectPath, "Packages", id))) return $"Packages/{id} already exists.";
-        if (UnityPackageMap.ReadDependencies(Path.Combine(install.UnityProjectPath, "Packages", "manifest.json")).ContainsKey(id)) return $"manifest.json already has {id}.";
-        return _projects.ListEmbeddedPackages(install.UnityProjectPath).Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase))
+        var layout = install.Layout;
+        var folder = BasisDevStore.CloneFolder(layout, id);
+        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any()) return $"{layout.WorkspaceName}/{id} already exists.";
+        if (Directory.Exists(Path.Combine(install.Layout.Packages, id))) return $"Packages/{id} already exists.";
+        if (install.Engine.Manifest.ReadDependencies(install.ProjectPath).ContainsKey(id)) return $"manifest.json already has {id}.";
+        return _projects.ListEmbeddedPackages(install.ProjectPath).Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase))
             ? $"The project already has a package called {id}."
             : null;
     }
 
     public async Task<PackageScaffoldResult> CreateAsync(BasisInstall install, PackageScaffoldRequest request, CancellationToken ct = default)
     {
+        if (!install.Engine.SupportsUnityPackageAuthoring)
+            return PackageScaffoldResult.Fail($"Unity package scaffolding isn't supported for the {install.Engine.Name} engine.");
         var problem = ValidateId(request.Id);
         if (problem != PackageIdProblem.None) return PackageScaffoldResult.Fail(DescribeIdProblem(problem, request.Id));
         if (string.IsNullOrWhiteSpace(request.DisplayName)) return PackageScaffoldResult.Fail("A package needs a display name.");
         if (FindConflict(install, request.Id) is { } conflict) return PackageScaffoldResult.Fail(conflict);
 
-        var folder = BasisDevStore.CloneFolder(install.UnityProjectPath, request.Id);
+        var layout = install.Layout;
+        var folder = BasisDevStore.CloneFolder(layout, request.Id);
+        var stage = Path.Combine(layout.Workspace, $".{request.Id}.scaffold-{Guid.NewGuid():N}");
         try
         {
+            Directory.CreateDirectory(layout.Workspace);
+            Directory.CreateDirectory(stage);
             foreach (var (relative, content) in CreateFiles(request))
             {
-                var path = Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar));
+                var path = Path.Combine(stage, relative.Replace('/', Path.DirectorySeparatorChar));
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 await File.WriteAllTextAsync(path, content, new UTF8Encoding(false), ct).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DiagnosticLog.Write($"Writing the files of {request.Id}", ex);
-            TryDelete(folder);
-            return PackageScaffoldResult.Fail($"Couldn't write {folder}: {ex.Message}");
+            DiagnosticLog.Write($"Staging the files of {request.Id}", ex);
+            TryDelete(stage);
+            return PackageScaffoldResult.Fail($"Couldn't stage {layout.WorkspaceName}/{request.Id}: {ex.Message}");
+        }
+        catch (OperationCanceledException)
+        {
+            TryDelete(stage);
+            throw;
         }
 
         var gitNote = "";
-        if (_git.IsAvailable)
-        {
-            var init = await _git.InitAsync(folder, "main", ct).ConfigureAwait(false);
-            var commit = init.Ok ? await _git.CommitAllAsync(folder, $"Create {request.Id}", ct).ConfigureAwait(false) : init;
-            if (!commit.Ok) gitNote = $" Git couldn't record the first commit: {commit.Output}";
-        }
-        else gitNote = " Git wasn't found, so the folder isn't a git repository yet.";
-
-        var line = BasisDevStore.ManifestLine(install.UnityProjectPath, folder);
         try
         {
-            var info = await _projects.LoadAsync(install.UnityProjectPath, ct).ConfigureAwait(false);
+            if (_git.IsAvailable)
+            {
+                var init = await _git.InitAsync(stage, "main", ct).ConfigureAwait(false);
+                var commit = init.Ok ? await _git.CommitAllAsync(stage, $"Create {request.Id}", ct).ConfigureAwait(false) : init;
+                if (!commit.Ok) gitNote = $" Git couldn't record the first commit: {commit.Output}";
+            }
+            else gitNote = " Git wasn't found, so the folder isn't a git repository yet.";
+
+            if (Directory.Exists(folder))
+            {
+                if (Directory.EnumerateFileSystemEntries(folder).Any())
+                    return PackageScaffoldResult.Fail($"{layout.WorkspaceName}/{request.Id} already exists.");
+                Directory.Delete(folder);
+            }
+            Directory.Move(stage, folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            DiagnosticLog.Write($"Publishing the staged package {request.Id}", ex);
+            return PackageScaffoldResult.Fail($"Couldn't create {layout.WorkspaceName}/{request.Id}: {ex.Message}");
+        }
+        finally
+        {
+            TryDelete(stage);
+        }
+
+        var line = BasisDevStore.ManifestLine(layout, folder);
+        try
+        {
+            var info = await _projects.LoadAsync(install.Engine, install.ProjectPath, ct).ConfigureAwait(false);
             info.Manifest.Dependencies[request.Id] = line;
-            await UnityProjectService.SaveManifestAsync(install.UnityProjectPath, info.Manifest, ct).ConfigureAwait(false);
+            var applied = await _projects.ApplySelectionAsync(install.Engine, layout, info.Manifest,
+                BpmStore.ReadManifest(layout).Settings, ct).ConfigureAwait(false);
+            if (!applied.Ok) throw new InvalidOperationException(string.Join(Environment.NewLine, applied.Issues.Select(issue => issue.Message)));
             install.Manifest = info.Manifest;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
             DiagnosticLog.Write($"Adding {request.Id} to manifest.json", ex);
-            return new PackageScaffoldResult(false, $"Created {BasisDevStore.FolderName}/{request.Id}, but couldn't add it to manifest.json: {ex.Message}", folder, line);
+            return new PackageScaffoldResult(false, $"Created {layout.WorkspaceName}/{request.Id}, but couldn't add it to manifest.json: {ex.Message}", folder, line);
         }
         if (MountService.IsWorkingClone(folder)) await _mounts.RecordAsync(install, request.Id, folder, "", line).ConfigureAwait(false);
-        return new PackageScaffoldResult(true, $"Created {request.Id} in {BasisDevStore.FolderName}/{request.Id}; manifest.json loads it from {line}.{gitNote}", folder, line);
+        return new PackageScaffoldResult(true, $"Created {request.Id} in {layout.WorkspaceName}/{request.Id}; manifest.json loads it from {line}.{gitNote}", folder, line);
     }
 
     private static void TryDelete(string folder)

@@ -7,10 +7,14 @@ public sealed class BasisLeftoverService
     public const string BackupFolderName = "leftovers";
     public const string ListFileName = "moved.txt";
     public const int MaxPathspecs = 400;
-    private static readonly string[] Scopes = { "Packages", "Assets" };
     private readonly GitService _git;
+    private readonly ProjectService _projects;
 
-    public BasisLeftoverService(GitService git) => _git = git;
+    public BasisLeftoverService(GitService git, ProjectService? projects = null)
+    {
+        _git = git;
+        _projects = projects ?? ProjectService.Default;
+    }
 
     public static string BackupRoot(string repoRoot) => Path.Combine(repoRoot, BasisDevStore.FolderName, BackupFolderName);
 
@@ -21,6 +25,8 @@ public sealed class BasisLeftoverService
         {
             return BasisLeftovers.None(repoRoot);
         }
+        var scopes = _projects.ForRepository(root).Basis.LeftoverScopes;
+        if (scopes.Count == 0) return BasisLeftovers.None(root);
         var untracked = await _git.ListUntrackedAsync(root, ct).ConfigureAwait(false);
         if (untracked is null)
         {
@@ -31,7 +37,7 @@ public sealed class BasisLeftoverService
         var scopeRoots = new HashSet<string>(StringComparer.Ordinal);
         foreach (var path in untracked)
         {
-            if (path.EndsWith('/') || ScopeLength(path) is not { } length)
+            if (path.EndsWith('/') || ScopeLength(path, scopes) is not { } length)
             {
                 continue;
             }
@@ -64,7 +70,7 @@ public sealed class BasisLeftoverService
                 matched.Add(candidates[i]);
             }
         }
-        return Plan(root, matched, wanted);
+        return Plan(root, matched, wanted, scopes);
     }
 
     public async Task<BasisLeftoverCleanup> CleanAsync(string repoRoot, Action<string>? progress = null, CancellationToken ct = default)
@@ -162,7 +168,7 @@ public sealed class BasisLeftoverService
         return new BasisLeftoverCleanup(moved, moved.Count > 0 ? backup : null, failed);
     }
 
-    private static BasisLeftovers Plan(string root, IReadOnlySet<string> matched, IReadOnlySet<string> untracked)
+    private static BasisLeftovers Plan(string root, IReadOnlySet<string> matched, IReadOnlySet<string> untracked, IReadOnlyList<string> scopes)
     {
         var files = new HashSet<string>(StringComparer.Ordinal);
         var folderMetas = new List<string>();
@@ -225,7 +231,7 @@ public sealed class BasisLeftoverService
         var folders = new HashSet<string>(StringComparer.Ordinal);
         foreach (var file in files.ToList())
         {
-            for (var parent = ParentOf(file); parent is not null && ScopeLength(parent + "/") is { } length && parent.Length > length; parent = ParentOf(parent))
+            for (var parent = ParentOf(file); parent is not null && ScopeLength(parent + "/", scopes) is { } length && parent.Length > length; parent = ParentOf(parent))
             {
                 if (!Empties(parent))
                 {
@@ -263,7 +269,7 @@ public sealed class BasisLeftoverService
         return new BasisLeftovers(root, files.OrderBy(f => f, StringComparer.Ordinal).ToList(), folders.OrderBy(f => f, StringComparer.Ordinal).ToList());
     }
 
-    private static int? ScopeLength(string path)
+    private static int? ScopeLength(string path, IReadOnlyList<string> scopes)
     {
         var segments = path.Split('/');
         var length = 0;
@@ -274,7 +280,7 @@ public sealed class BasisLeftoverService
                 return null;
             }
             length += segments[i].Length;
-            if (Scopes.Contains(segments[i], StringComparer.Ordinal))
+            if (scopes.Contains(segments[i], StringComparer.Ordinal))
             {
                 return length;
             }

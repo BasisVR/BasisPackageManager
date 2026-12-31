@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "Switch this project to another of its own git branches, or move it onto a different Basis branch. Your uncommitted edits come along, and you can back up first. Close Unity before switching."
+      "value": "Switch this project to another of its own git branches, or move it onto a different Basis branch. Your uncommitted edits come along, and you can back up first. Close {0} before switching."
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "Close Unity before switching {0} to another branch, so it doesn't lock or regenerate files midway."
+      "value": "Close {1} before switching {0} to another branch, so it doesn't lock or regenerate files midway."
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "Get your team's new commits from this project's own remote first, then check github.com/BasisVR/Basis for new commits on the Basis branch this project follows. You review the Basis changes before anything is merged, and your edits are kept. Close Unity before updating."
+      "value": "Get your team's new commits from this project's own remote first, then check github.com/BasisVR/Basis for new commits on the Basis branch this project follows. You review the Basis changes before anything is merged, and your edits are kept. Close {0} before updating."
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "open in Unity"
+      "value": "open in {0}"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "Close Unity before updating {0}. It has the project open and would lock or regenerate files mid-update."
+      "value": "Close {1} before updating {0}. It has the project open and would lock or regenerate files mid-update."
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} isn't covered by a .gitignore, so git would record Unity's Library cache. Add a Unity .gitignore first."
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "{0} isn't covered by a .gitignore, so git would record generated project files. Add an ignore rule for it first."
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "Unity has this project open. Close Unity before updating so it doesn't lock or regenerate files mid-update."
+      "value": "{0} has this project open. Close {0} before updating so it doesn't lock or regenerate files mid-update."
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "Basis was cloned, but the Basis Unity project could not be found in the checkout."
+      "value": "Basis was cloned, but the Basis project could not be found in the checkout."
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "That doesn't look like a git URL BPM will fetch. Use an https or ssh address."
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "This repository does not look like a {0} Basis project. Check the engine selection or repository URL."
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "A branch, tag or commit has characters git doesn't allow."
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "Show or hide Fork of Basis and Basis contributor, for people who change Basis itself. Your choice is remembered."
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "Automatically detect the Basis engine (Unity is the fallback). Choose an engine below to override detection."
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7723,6 +7735,14 @@
       "value": "All Basis packages"
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "Basis repository URL"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "The Git repository containing the Basis engine and packages for this project."
+    },
+    {
       "key": "bpm.setup.packages",
       "value": "Basis packages to use, separated by commas"
     },
@@ -7859,6 +7879,54 @@
       "value": "Create the working tree in .basisdev on that branch, holding only those packages, then lock, restore and mount."
     },
     {
+      "key": "bpm.source.heading",
+      "value": "Pin packages from another repository"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "Add a sparse checkout from a separate package repository without moving the main Basis pin."
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "The named packages come from this repository at the selected revision. The main Basis checkout stays pinned where it is."
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "Checkout name"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "Repository URL"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "Package IDs (comma separated)"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "Revision (optional; defaults to HEAD)"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "Add pinned source"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "Git URL of the repository containing these packages."
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "Packages that should come from this repository. They cannot already be embedded or listed in the project."
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "A branch, tag or commit. Leave empty to pin the repository's current HEAD."
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "Create the sparse checkout, lock its packages and mount them with this project's engine."
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "Use a folder instead"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "Adding {0}…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "Adding source {0}…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Switch this project to another Basis branch, at its newest commit. Files you changed in Assets and ProjectSettings are kept. Close Unity first."
+      "value": "Switch this project to another Basis branch, at its newest commit. Files you changed in Assets and ProjectSettings are kept. Close {0} first."
     },
     {
       "key": "dialog.branchPicker.bpmHint",

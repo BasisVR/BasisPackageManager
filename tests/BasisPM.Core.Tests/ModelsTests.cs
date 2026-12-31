@@ -61,10 +61,10 @@ public sealed class ModelsTests
     [Fact]
     public void BasisInstall_display_name_prefers_alias()
     {
-        var withAlias = new BasisInstall { RepoRoot = "r", UnityProjectPath = "r", Name = "Folder", Alias = "Nice Name" };
+        var withAlias = new BasisInstall { RepoRoot = "r", ProjectPath = "r", Name = "Folder", Alias = "Nice Name" };
         Assert.Equal("Nice Name", withAlias.DisplayName);
 
-        var noAlias = new BasisInstall { RepoRoot = "r", UnityProjectPath = "r", Name = "Folder" };
+        var noAlias = new BasisInstall { RepoRoot = "r", ProjectPath = "r", Name = "Folder" };
         Assert.Equal("Folder", noAlias.DisplayName);
     }
 

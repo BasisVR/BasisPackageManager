@@ -15,7 +15,6 @@ public sealed class BasisUpdateService
     public const string CommitTrailer = "Basis-Commit";
     public const string BranchTrailer = "Basis-Branch";
     public const string FolderTrailer = "Basis-Folder";
-    public const string BasisUnityFolder = "Basis";
     public const double MinimumBaseMatch = 0.5;
     public static readonly Version MinimumGitVersion = new(2, 28, 0);
     public static readonly Version PreviewGitVersion = new(2, 38, 0);
@@ -27,51 +26,51 @@ public sealed class BasisUpdateService
     private const int CandidateBranchLimit = 8;
     private const double LayoutPreference = 0.05;
     private const double ConfidentMatch = 0.98;
-    private const string UnityVersionFile = "ProjectSettings/ProjectVersion.txt";
     private const int BasisRefLimit = 64;
-    private static readonly TimeSpan HeadsCacheLifetime = TimeSpan.FromMinutes(2);
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true };
-    private static readonly HashSet<string> UnityAssetExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".unity", ".prefab", ".asset", ".mat", ".meta", ".controller", ".anim", ".overrideController", ".physicMaterial",
-        ".physicsMaterial2D", ".lighting", ".playable", ".mask", ".renderTexture", ".spriteatlas", ".terrainlayer",
-        ".preset", ".shadervariants", ".guiskin", ".fontsettings", ".cubemap", ".flare", ".signal", ".mixer", ".brush",
-    };
-
     private readonly GitService _git;
     private readonly ConcurrentDictionary<string, BasisRecord?> _records = new(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _headsGate = new(1, 1);
-    private IReadOnlyDictionary<string, string>? _heads;
-    private DateTime _headsFetchedUtc;
+    private readonly ProjectService _projects;
+    private readonly string? _upstreamOverride;
+    private readonly ConcurrentDictionary<(ProjectEngine Engine, string Url), BasisUpstream> _upstreams = new();
+    internal ProjectService Projects => _projects;
 
-    public BasisUpdateService(GitService git, string upstreamUrl = BasisInstallService.BasisRepoUrl)
+    public BasisUpdateService(GitService git, string? upstreamUrl = null, ProjectService? projects = null)
     {
         _git = git;
-        UpstreamUrl = upstreamUrl;
+        _upstreamOverride = upstreamUrl;
+        _projects = projects ?? ProjectService.Default;
     }
 
-    public string UpstreamUrl { get; }
+    public string UpstreamUrl => _upstreamOverride ?? _projects.DefaultEngine.Basis.Url;
 
-    public async Task<IReadOnlyDictionary<string, string>> GetBasisHeadsAsync(bool refresh = false, CancellationToken ct = default)
+    private BasisUpstream Upstream(ProjectEngine engine, string url) =>
+        _upstreams.GetOrAdd((engine, url), key => new BasisUpstream(_git, key.Engine, key.Url));
+
+    public async Task<BasisUpstream> UpstreamForAsync(string repoRoot, CancellationToken ct = default)
     {
-        await _headsGate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            if (!refresh && _heads is { Count: > 0 } && DateTime.UtcNow - _headsFetchedUtc < HeadsCacheLifetime) return _heads;
-            var heads = await _git.ListRemoteHeadsAsync(UpstreamUrl, ct).ConfigureAwait(false);
-            if (heads.Count == 0) return _heads ?? heads;
-            _heads = heads;
-            _headsFetchedUtc = DateTime.UtcNow;
-            return heads;
-        }
-        finally { _headsGate.Release(); }
+        return await UpstreamForAsync(_projects.ForRepository(repoRoot), repoRoot, ct).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<string>> ListBasisBranchesAsync(CancellationToken ct = default) =>
-        OrderBranches((await GetBasisHeadsAsync(false, ct).ConfigureAwait(false)).Keys);
+    public async Task<BasisUpstream> UpstreamForAsync(ProjectEngine engine, string repoRoot, CancellationToken ct = default)
+    {
+        var url = _upstreamOverride ?? await engine.Basis.UpstreamAsync(_git, repoRoot, ct).ConfigureAwait(false);
+        return Upstream(engine, url);
+    }
 
-    public static IReadOnlyList<string> OrderBranches(IEnumerable<string> names) =>
-        names.OrderBy(n => n == BasisInstallService.DefaultBranch ? 0 : IsLongTermSupport(n) ? 1 : 2)
+    public void InvalidateHeads()
+    {
+        foreach (var upstream in _upstreams.Values) upstream.Invalidate();
+    }
+
+    public Task<IReadOnlyDictionary<string, string>> GetBasisHeadsAsync(bool refresh = false, CancellationToken ct = default) =>
+        Upstream(_projects.DefaultEngine, UpstreamUrl).GetHeadsAsync(refresh, ct);
+
+    public Task<IReadOnlyList<string>> ListBasisBranchesAsync(CancellationToken ct = default) =>
+        Upstream(_projects.DefaultEngine, UpstreamUrl).ListBranchesAsync(ct);
+
+    public static IReadOnlyList<string> OrderBranches(IEnumerable<string> names, string defaultBranch = BasisInstallService.DefaultBranch) =>
+        names.OrderBy(n => n == defaultBranch ? 0 : IsLongTermSupport(n) ? 1 : 2)
             .ThenByDescending(n => IsLongTermSupport(n) ? n : "", StringComparer.OrdinalIgnoreCase)
             .ThenBy(n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -89,63 +88,75 @@ public sealed class BasisUpdateService
 
     public async Task<string> ResolveBasisBranchAsync(string repoRoot, IReadOnlyDictionary<string, string>? heads = null, CancellationToken ct = default)
     {
-        var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
-        return root is null ? BasisInstallService.DefaultBranch : (await FindBasisBranchAsync(root, heads, true, ct).ConfigureAwait(false)).Branch;
+        return (await DescribeBasisBranchAsync(repoRoot, heads, ct).ConfigureAwait(false)).Branch;
     }
 
     public async Task<(string Branch, BasisBranchSource Source)> DescribeBasisBranchAsync(string repoRoot, IReadOnlyDictionary<string, string>? heads = null, CancellationToken ct = default)
     {
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
-        return root is null ? (BasisInstallService.DefaultBranch, BasisBranchSource.Default) : await FindBasisBranchAsync(root, heads, true, ct).ConfigureAwait(false);
+        if (root is null) return (_projects.ForRepository(repoRoot).Basis.FallbackBranch, BasisBranchSource.Default);
+        var upstream = await UpstreamForAsync(root, ct).ConfigureAwait(false);
+        return await FindBasisBranchAsync(upstream, root, heads, true, ct).ConfigureAwait(false);
     }
 
     public async Task<BasisBaseInfo?> ResolveBasisBaseAsync(string repoRoot, CancellationToken ct = default)
     {
-        var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
-        if (root is null || await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false) is null) return null;
-        var (branch, _) = await FindBasisBranchAsync(root, null, false, ct).ConfigureAwait(false);
-        return await FindBasisBaseAsync(root, branch, null, true, ct).ConfigureAwait(false);
+        return await ResolveBasisBaseAsync(_projects.ForRepository(repoRoot), repoRoot, ct).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlySet<string>> GetBasisDependenciesAsync(string unityProjectPath, CancellationToken ct = default) =>
-        (await GetBasisPackagesAsync(unityProjectPath, ct).ConfigureAwait(false)).Dependencies;
-
-    public async Task<BasisPackages> GetBasisPackagesAsync(string unityProjectPath, CancellationToken ct = default)
+    private async Task<BasisBaseInfo?> ResolveBasisBaseAsync(ProjectEngine engine, string repoRoot, CancellationToken ct)
     {
+        var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
+        if (root is null || await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false) is null) return null;
+        var upstream = await UpstreamForAsync(engine, root, ct).ConfigureAwait(false);
+        var (branch, _) = await FindBasisBranchAsync(upstream, root, null, false, ct).ConfigureAwait(false);
+        return await FindBasisBaseAsync(upstream, root, branch, null, true, ct).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlySet<string>> GetBasisDependenciesAsync(string projectPath, CancellationToken ct = default) =>
+        (await GetBasisPackagesAsync(projectPath, ct).ConfigureAwait(false)).Dependencies;
+
+    public async Task<BasisPackages> GetBasisPackagesAsync(string projectPath, CancellationToken ct = default)
+    {
+        var projectEngine = _projects.Resolve(projectPath);
+        var projectLayout = projectEngine.Layout(projectPath);
+        return await GetBasisPackagesAsync(projectEngine, projectLayout, ct).ConfigureAwait(false);
+    }
+
+    private async Task<BasisPackages> GetBasisPackagesAsync(ProjectEngine projectEngine, ProjectLayout projectLayout, CancellationToken ct)
+    {
+        var projectPath = projectLayout.Root;
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var root = await _git.GetTopLevelAsync(unityProjectPath, ct).ConfigureAwait(false);
+        var root = await _git.GetTopLevelAsync(projectPath, ct).ConfigureAwait(false);
         if (root is null) return new BasisPackages(ids, null);
-        var relative = Path.GetRelativePath(root, unityProjectPath).Replace('\\', '/');
-        string basisCommit = "HEAD", manifestPath = BasisManifestPath(BasisLayout.Whole, relative)!;
+        var upstream = await UpstreamForAsync(projectEngine, root, ct).ConfigureAwait(false);
+        var relative = Path.GetRelativePath(root, projectPath).Replace('\\', '/');
+        var manifestRelativePath = projectEngine.ManifestRelativePath;
+        var basisLayout = BasisLayout.Whole;
+        string basisCommit = "HEAD", manifestPath = BasisManifestPath(basisLayout, relative, manifestRelativePath)!;
         string? manifest = null;
-        if (await ResolveBasisBaseAsync(root, ct).ConfigureAwait(false) is { Source: BasisBaseSource.Recorded or BasisBaseSource.Similarity } known && BasisManifestPath(known.Layout, relative) is { } knownPath)
+        if (await ResolveBasisBaseAsync(projectEngine, root, ct).ConfigureAwait(false) is { Source: BasisBaseSource.Recorded or BasisBaseSource.Similarity } known && BasisManifestPath(known.Layout, relative, manifestRelativePath) is { } knownPath)
         {
             manifest = await _git.ShowFileAsync(root, known.Sha, knownPath, ct).ConfigureAwait(false);
-            if (manifest is not null) (basisCommit, manifestPath) = (known.Sha, knownPath);
+            if (manifest is not null) (basisCommit, manifestPath, basisLayout) = (known.Sha, knownPath, known.Layout);
         }
         if (manifest is null)
         {
             var patterns = new List<string> { UpstreamRefPrefix.TrimEnd('/') };
             foreach (var (name, url) in await _git.ListRemotesAsync(root, ct).ConfigureAwait(false))
-                if (IsSameRepository(url, UpstreamUrl)) patterns.Add("refs/remotes/" + name);
+                if (IsSameRepository(url, upstream.Url)) patterns.Add("refs/remotes/" + name);
             var basisRefs = await _git.ListRefsAsync(root, patterns, BasisRefLimit, ct).ConfigureAwait(false);
             basisCommit = await _git.GetMergeBaseAsync(root, "HEAD", basisRefs, ct).ConfigureAwait(false) ?? "HEAD";
             manifest = await _git.ShowFileAsync(root, basisCommit, manifestPath, ct).ConfigureAwait(false);
         }
-        var folders = await _git.ListTreeNamesAsync(root, $"{basisCommit}:{manifestPath[..manifestPath.LastIndexOf('/')]}", ct).ConfigureAwait(false);
+        var packageFolder = BasisManifestPath(basisLayout, relative, projectLayout.PackagesRelative)!;
+        var folders = await _git.ListTreeNamesAsync(root, $"{basisCommit}:{packageFolder}", ct).ConfigureAwait(false);
         var embedded = folders is null ? null : new HashSet<string>(folders, StringComparer.OrdinalIgnoreCase);
-        if (manifest is null) return new BasisPackages(ids, embedded);
-        try
-        {
-            using var doc = JsonDocument.Parse(manifest);
-            if (doc.RootElement.TryGetProperty("dependencies", out var deps) && deps.ValueKind == JsonValueKind.Object)
-                foreach (var dep in deps.EnumerateObject()) ids.Add(dep.Name);
-        }
-        catch (JsonException ex) { DiagnosticLog.Write($"Reading the Basis manifest of {unityProjectPath} at {basisCommit}", ex); }
+        if (manifest is not null) ids.UnionWith(projectEngine.ReadBasisPackageIds(manifest));
         return new BasisPackages(ids, embedded);
     }
 
-    private static string? BasisManifestPath(BasisLayout layout, string projectRelative)
+    private static string? BasisManifestPath(BasisLayout layout, string projectRelative, string manifestRelativePath)
     {
         var inside = projectRelative == "." ? "" : projectRelative;
         if (layout.ProjectFolder.Length > 0)
@@ -154,7 +165,7 @@ public sealed class BasisUpdateService
             inside = inside.Length > layout.ProjectFolder.Length ? inside[(layout.ProjectFolder.Length + 1)..] : "";
         }
         var folder = string.Join('/', new[] { layout.BasisFolder, inside }.Where(part => part.Length > 0));
-        return folder.Length == 0 ? "Packages/manifest.json" : folder + "/Packages/manifest.json";
+        return folder.Length == 0 ? manifestRelativePath : folder + "/" + manifestRelativePath;
     }
 
     public async Task<BasisStepResult> SetBasisBranchAsync(string repoRoot, string basisBranch, CancellationToken ct = default)
@@ -169,29 +180,31 @@ public sealed class BasisUpdateService
 
     public async Task<BasisUpdateCheck> CheckAsync(string repoRoot, bool allowFetch = true, Action<string>? progress = null, CancellationToken ct = default)
     {
-        if (!_git.IsAvailable) return new BasisUpdateCheck(BasisUpdateStatus.Error, BasisInstallService.DefaultBranch, null, null, false, "Git was not found.");
+        var defaultBranch = _projects.ForRepository(repoRoot).Basis.FallbackBranch;
+        if (!_git.IsAvailable) return new BasisUpdateCheck(BasisUpdateStatus.Error, defaultBranch, null, null, false, "Git was not found.");
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
-        if (root is null) return new BasisUpdateCheck(BasisUpdateStatus.NotGitRepo, BasisInstallService.DefaultBranch, null, null, false);
+        if (root is null) return new BasisUpdateCheck(BasisUpdateStatus.NotGitRepo, defaultBranch, null, null, false);
         var state = await LoadStateAsync(root, ct).ConfigureAwait(false);
         if (state is not null)
             return new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, state.Operation == BasisOperation.BranchSwitch ? state.TargetBranch ?? "" : state.BasisBranch,
                 state.UpstreamSha, null, true, null, state.Operation);
 
-        var heads = await GetBasisHeadsAsync(false, ct).ConfigureAwait(false);
-        var (branch, source) = await FindBasisBranchAsync(root, heads, true, ct).ConfigureAwait(false);
-        if (heads.Count == 0) return new BasisUpdateCheck(BasisUpdateStatus.Error, branch, null, null, false, $"Couldn't reach {UpstreamUrl}.");
+        var upstream = await UpstreamForAsync(root, ct).ConfigureAwait(false);
+        var heads = await upstream.GetHeadsAsync(false, ct).ConfigureAwait(false);
+        var (branch, source) = await FindBasisBranchAsync(upstream, root, heads, true, ct).ConfigureAwait(false);
+        if (heads.Count == 0) return new BasisUpdateCheck(BasisUpdateStatus.Error, branch, null, null, false, $"Couldn't reach {upstream.Url}.");
         if (!heads.TryGetValue(branch, out var tip)) return new BasisUpdateCheck(BasisUpdateStatus.Error, branch, null, null, false, $"The Basis branch '{branch}' was not found.");
         var head = await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false);
         if (head is null) return new BasisUpdateCheck(BasisUpdateStatus.NotGitRepo, branch, tip, null, false);
 
         var have = await _git.ResolveCommitAsync(root, tip, ct).ConfigureAwait(false) is not null;
-        if (!have && allowFetch && await ShouldPrefetchAsync(root, branch, ct).ConfigureAwait(false))
+        if (!have && allowFetch && await ShouldPrefetchAsync(upstream, root, branch, ct).ConfigureAwait(false))
         {
-            var fetched = await _git.FetchBranchAsync(root, UpstreamUrl, branch, UpstreamRefPrefix + branch, progress, ct).ConfigureAwait(false);
+            var fetched = await _git.FetchBranchAsync(root, upstream.Url, branch, UpstreamRefPrefix + branch, progress, ct).ConfigureAwait(false);
             have = fetched.Ok && await _git.ResolveCommitAsync(root, tip, ct).ConfigureAwait(false) is not null;
         }
-        var on = source == BasisBranchSource.Saved ? (await FindBasisBranchAsync(root, heads, false, ct).ConfigureAwait(false)).Branch : branch;
-        var basis = await FindBasisBaseAsync(root, on, on == branch && have ? tip : null, true, ct).ConfigureAwait(false);
+        var on = source == BasisBranchSource.Saved ? (await FindBasisBranchAsync(upstream, root, heads, false, ct).ConfigureAwait(false)).Branch : branch;
+        var basis = await FindBasisBaseAsync(upstream, root, on, on == branch && have ? tip : null, true, ct).ConfigureAwait(false);
         if (basis is null) return new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, branch, tip, null, false);
         if (basis.Sha == tip) return new BasisUpdateCheck(BasisUpdateStatus.UpToDate, branch, tip, 0, false, BaseSha: tip);
         int? behind = have && await _git.IsAncestorAsync(root, basis.Sha, tip, ct).ConfigureAwait(false)
@@ -206,7 +219,7 @@ public sealed class BasisUpdateService
         var version = await _git.GetVersionAsync(ct).ConfigureAwait(false);
         if (version is not null && version < MinimumGitVersion) return Blocked(BasisUpdateBlock.GitTooOld, version.ToString(3));
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
-        if (root is null) return new BasisUpdatePlan { Kind = BasisUpdateKind.NotGitRepo, BasisBranch = basisBranch ?? BasisInstallService.DefaultBranch };
+        if (root is null) return new BasisUpdatePlan { Kind = BasisUpdateKind.NotGitRepo, BasisBranch = basisBranch ?? _projects.ForRepository(repoRoot).Basis.FallbackBranch };
 
         var state = await LoadStateAsync(root, ct).ConfigureAwait(false);
         if (state is not null)
@@ -214,40 +227,41 @@ public sealed class BasisUpdateService
         var busy = await _git.GetOperationInProgressAsync(root, ct).ConfigureAwait(false);
         if (busy is not null) return Blocked(BasisUpdateBlock.OperationInProgress, busy);
         var head = await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false);
-        if (head is null) return new BasisUpdatePlan { Kind = BasisUpdateKind.NotGitRepo, BasisBranch = basisBranch ?? BasisInstallService.DefaultBranch };
+        if (head is null) return new BasisUpdatePlan { Kind = BasisUpdateKind.NotGitRepo, BasisBranch = basisBranch ?? _projects.ForRepository(repoRoot).Basis.FallbackBranch };
         var local = await _git.GetCurrentBranchAsync(root, ct).ConfigureAwait(false);
         if (local is null) return Blocked(BasisUpdateBlock.DetachedHead);
 
         progress?.Invoke("Checking the Basis branches…");
-        var heads = await GetBasisHeadsAsync(true, ct).ConfigureAwait(false);
-        if (heads.Count == 0) return Blocked(BasisUpdateBlock.FetchFailed, $"Couldn't reach {UpstreamUrl}.");
+        var upstream = await UpstreamForAsync(root, ct).ConfigureAwait(false);
+        var heads = await upstream.GetHeadsAsync(true, ct).ConfigureAwait(false);
+        if (heads.Count == 0) return Blocked(BasisUpdateBlock.FetchFailed, $"Couldn't reach {upstream.Url}.");
         var requested = string.IsNullOrWhiteSpace(basisBranch) ? null : basisBranch.Trim();
         if (requested is not null && (!heads.ContainsKey(requested) || !GitUrlPolicy.IsSafeRef(requested))) return Blocked(BasisUpdateBlock.BranchNotFound, requested, requested);
-        var (wanted, wantedSource) = await FindBasisBranchAsync(root, heads, true, ct).ConfigureAwait(false);
-        var (on, onSource) = wantedSource == BasisBranchSource.Saved ? await FindBasisBranchAsync(root, heads, false, ct).ConfigureAwait(false) : (wanted, wantedSource);
+        var (wanted, wantedSource) = await FindBasisBranchAsync(upstream, root, heads, true, ct).ConfigureAwait(false);
+        var (on, onSource) = wantedSource == BasisBranchSource.Saved ? await FindBasisBranchAsync(upstream, root, heads, false, ct).ConfigureAwait(false) : (wanted, wantedSource);
         var followsOn = requested is null && wantedSource != BasisBranchSource.Saved;
         var target = requested ?? wanted;
         if (!heads.ContainsKey(target)) return Blocked(BasisUpdateBlock.BranchNotFound, target, target);
         var guessing = onSource is BasisBranchSource.History or BasisBranchSource.Estimated or BasisBranchSource.SameName or BasisBranchSource.Default;
-        var candidates = guessing ? CandidateBranches(heads) : new List<string>();
+        var candidates = guessing ? CandidateBranches(upstream.Basis, heads) : new List<string>();
         var fetchList = candidates.Append(on).Append(target).Where(heads.ContainsKey).Distinct(StringComparer.Ordinal).ToList();
 
         progress?.Invoke($"Downloading Basis {target}…");
-        var fetch = await _git.FetchBranchesAsync(root, UpstreamUrl, fetchList, UpstreamRefPrefix, progress, ct).ConfigureAwait(false);
-        if (!fetch.Ok && fetchList.Count > 1) fetch = await _git.FetchBranchAsync(root, UpstreamUrl, target, UpstreamRefPrefix + target, progress, ct).ConfigureAwait(false);
+        var fetch = await _git.FetchBranchesAsync(root, upstream.Url, fetchList, UpstreamRefPrefix, progress, ct).ConfigureAwait(false);
+        if (!fetch.Ok && fetchList.Count > 1) fetch = await _git.FetchBranchAsync(root, upstream.Url, target, UpstreamRefPrefix + target, progress, ct).ConfigureAwait(false);
         if (!fetch.Ok || await _git.ResolveCommitAsync(root, UpstreamRefPrefix + target, ct).ConfigureAwait(false) is null)
             return Blocked(BasisUpdateBlock.FetchFailed, Tail(fetch.Output), target);
-        if (guessing && await InferBranchFromHistoryAsync(root, heads, ct).ConfigureAwait(false) is { } inferred)
+        if (guessing && await InferBranchFromHistoryAsync(upstream, root, heads, ct).ConfigureAwait(false) is { } inferred)
         {
             on = inferred;
             if (followsOn) target = on;
         }
 
-        var basis = await FindBasisBaseAsync(root, on, await _git.ResolveCommitAsync(root, UpstreamRefPrefix + on, ct).ConfigureAwait(false), false, ct).ConfigureAwait(false);
+        var basis = await FindBasisBaseAsync(upstream, root, on, await _git.ResolveCommitAsync(root, UpstreamRefPrefix + on, ct).ConfigureAwait(false), false, ct).ConfigureAwait(false);
         if (basis is { Source: BasisBaseSource.Recorded } && await _git.ResolveCommitAsync(root, basis.Sha, ct).ConfigureAwait(false) is null)
         {
             if (heads.ContainsKey(basis.Branch) && !fetchList.Contains(basis.Branch))
-                await _git.FetchBranchAsync(root, UpstreamUrl, basis.Branch, UpstreamRefPrefix + basis.Branch, progress, ct).ConfigureAwait(false);
+                await _git.FetchBranchAsync(root, upstream.Url, basis.Branch, UpstreamRefPrefix + basis.Branch, progress, ct).ConfigureAwait(false);
             if (await _git.ResolveCommitAsync(root, basis.Sha, ct).ConfigureAwait(false) is null) basis = null;
         }
         var entries = await _git.GetWorkingEntriesAsync(root, ct).ConfigureAwait(false);
@@ -257,7 +271,7 @@ public sealed class BasisUpdateService
         {
             if (await _git.IsShallowAsync(root, ct).ConfigureAwait(false)) return Blocked(BasisUpdateBlock.ShallowClone, null, target);
             progress?.Invoke("Finding the Basis version this project started from…");
-            var found = await FindBaseAcrossAsync(root, candidates.Count > 0 ? candidates : new List<string> { target }, tracked, progress, ct).ConfigureAwait(false);
+            var found = await FindBaseAcrossAsync(upstream, root, candidates.Count > 0 ? candidates : new List<string> { target }, tracked, progress, ct).ConfigureAwait(false);
             if (found is null || found.Match.MatchRatio < MinimumBaseMatch)
                 return new BasisUpdatePlan { Kind = BasisUpdateKind.Unrelated, BasisBranch = target, LocalBranch = local, HeadSha = head };
             match = found.Match;
@@ -266,26 +280,26 @@ public sealed class BasisUpdateService
             if (followsOn) target = on;
             basis = new BasisBaseInfo(match.Sha, on, BasisBaseSource.Similarity, false, found.Layout);
         }
-        var upstream = await _git.ResolveCommitAsync(root, UpstreamRefPrefix + target, ct).ConfigureAwait(false);
-        if (upstream is null) return Blocked(BasisUpdateBlock.FetchFailed, Tail(fetch.Output), target);
-        if (basis.Sha == upstream)
+        var upstreamCommit = await _git.ResolveCommitAsync(root, UpstreamRefPrefix + target, ct).ConfigureAwait(false);
+        if (upstreamCommit is null) return Blocked(BasisUpdateBlock.FetchFailed, Tail(fetch.Output), target);
+        if (basis.Sha == upstreamCommit)
             return new BasisUpdatePlan
             {
-                Kind = BasisUpdateKind.UpToDate, BasisBranch = target, FromBranch = on, LocalBranch = local, HeadSha = head, UpstreamSha = upstream,
+                Kind = BasisUpdateKind.UpToDate, BasisBranch = target, FromBranch = on, LocalBranch = local, HeadSha = head, UpstreamSha = upstreamCommit,
                 MergeBase = basis.Sha, Connected = basis.Connected, Layout = basis.Layout, BaseSource = basis.Source, SuggestedBase = match,
             };
 
         progress?.Invoke("Comparing your project with Basis…");
         var switching = !string.Equals(target, on, StringComparison.Ordinal);
-        var gitBase = basis.Connected ? await _git.GetMergeBaseAsync(root, head, upstream, ct).ConfigureAwait(false) : null;
+        var gitBase = basis.Connected ? await _git.GetMergeBaseAsync(root, head, upstreamCommit, ct).ConfigureAwait(false) : null;
         if (basis.Connected && gitBase == basis.Sha)
         {
             var kind = gitBase == head && !switching ? BasisUpdateKind.FastForward : BasisUpdateKind.Merge;
-            var incoming = await _git.GetChangedPathsAsync(root, gitBase, upstream, ct).ConfigureAwait(false);
+            var incoming = await _git.GetChangedPathsAsync(root, gitBase, upstreamCommit, ct).ConfigureAwait(false);
             var ignoredIncoming = FindIgnoredInTheWay(root, entries, incoming, tracked);
             IReadOnlyList<string>? predicted = kind == BasisUpdateKind.FastForward
                 ? Array.Empty<string>()
-                : version is not null && version >= PreviewGitVersion ? await _git.PredictConflictsAsync(root, head, upstream, ct).ConfigureAwait(false) : null;
+                : version is not null && version >= PreviewGitVersion ? await _git.PredictConflictsAsync(root, head, upstreamCommit, ct).ConfigureAwait(false) : null;
             return new BasisUpdatePlan
             {
                 Kind = kind,
@@ -293,13 +307,13 @@ public sealed class BasisUpdateService
                 FromBranch = on,
                 LocalBranch = local,
                 HeadSha = head,
-                UpstreamSha = upstream,
+                UpstreamSha = upstreamCommit,
                 MergeBase = gitBase,
                 Connected = true,
                 BaseSource = basis.Source,
-                IncomingCount = await _git.CountCommitsAsync(root, $"{head}..{upstream}", ct).ConfigureAwait(false),
-                IncomingCommits = await _git.GetLogAsync(root, $"{head}..{upstream}", CommitPreviewLimit, ct).ConfigureAwait(false),
-                LocalCommitCount = await _git.CountCommitsAsync(root, $"{upstream}..{head}", ct).ConfigureAwait(false),
+                IncomingCount = await _git.CountCommitsAsync(root, $"{head}..{upstreamCommit}", ct).ConfigureAwait(false),
+                IncomingCommits = await _git.GetLogAsync(root, $"{head}..{upstreamCommit}", CommitPreviewLimit, ct).ConfigureAwait(false),
+                LocalCommitCount = await _git.CountCommitsAsync(root, $"{upstreamCommit}..{head}", ct).ConfigureAwait(false),
                 UncommittedCount = entries.Count,
                 CollidingPaths = FindCollisions(entries, incoming),
                 BlockingPaths = ignoredIncoming.Blocking,
@@ -308,7 +322,7 @@ public sealed class BasisUpdateService
             };
         }
 
-        var change = await CreateBasisChangeAsync(root, basis.Sha, upstream, basis.Layout, ct).ConfigureAwait(false);
+        var change = await CreateBasisChangeAsync(root, basis.Sha, upstreamCommit, basis.Layout, ct).ConfigureAwait(false);
         if (change is null) return Blocked(BasisUpdateBlock.BasisFolderMissing, basis.Layout.BasisFolder, target);
         var changed = await _git.GetChangedPathsAsync(root, change.Value.Parent, change.Value.Commit, ct).ConfigureAwait(false);
         var ignoredChanged = FindIgnoredInTheWay(root, entries, changed, tracked);
@@ -321,16 +335,16 @@ public sealed class BasisUpdateService
             FromBranch = on,
             LocalBranch = local,
             HeadSha = head,
-            UpstreamSha = upstream,
+            UpstreamSha = upstreamCommit,
             MergeBase = basis.Sha,
             ApplyCommit = change.Value.Commit,
             Connected = basis.Connected,
             Layout = basis.Layout,
             BaseSource = basis.Source,
             SuggestedBase = match,
-            IncomingCount = await _git.CountCommitsAsync(root, $"{basis.Sha}..{upstream}", folder, ct).ConfigureAwait(false),
-            IncomingCommits = await _git.GetLogAsync(root, $"{basis.Sha}..{upstream}", CommitPreviewLimit, folder, ct).ConfigureAwait(false),
-            OutgoingCount = await _git.CountCommitsAsync(root, $"{upstream}..{basis.Sha}", folder, ct).ConfigureAwait(false),
+            IncomingCount = await _git.CountCommitsAsync(root, $"{basis.Sha}..{upstreamCommit}", folder, ct).ConfigureAwait(false),
+            IncomingCommits = await _git.GetLogAsync(root, $"{basis.Sha}..{upstreamCommit}", CommitPreviewLimit, folder, ct).ConfigureAwait(false),
+            OutgoingCount = await _git.CountCommitsAsync(root, $"{upstreamCommit}..{basis.Sha}", folder, ct).ConfigureAwait(false),
             LocalCommitCount = basis.Source == BasisBaseSource.Similarity ? 0 : await _git.CountCommitsAsync(root, $"{since}..{head}", ct).ConfigureAwait(false),
             UncommittedCount = entries.Count,
             CollidingPaths = FindCollisions(entries, changed),
@@ -350,16 +364,16 @@ public sealed class BasisUpdateService
         return await SearchHistoryAsync(root, history, BasisLayout.Whole, progress, ct).ConfigureAwait(false);
     }
 
-    private async Task<BasisBaseCandidate?> FindBaseAcrossAsync(string root, IReadOnlyList<string> branches, IReadOnlySet<string> tracked, Action<string>? progress, CancellationToken ct)
+    private async Task<BasisBaseCandidate?> FindBaseAcrossAsync(BasisUpstream upstream, string root, IReadOnlyList<string> branches, IReadOnlySet<string> tracked, Action<string>? progress, CancellationToken ct)
     {
         var tips = new List<(string Branch, string Tip)>();
-        foreach (var branch in OrderBranches(branches))
+        foreach (var branch in OrderBranches(branches, upstream.Basis.FallbackBranch))
             if (await _git.ResolveCommitAsync(root, UpstreamRefPrefix + branch, ct).ConfigureAwait(false) is { } tip) tips.Add((branch, tip));
         if (tips.Count == 0) return null;
         var (primary, primaryTip) = tips[0];
         var history = await _git.GetFirstParentHistoryAsync(root, primaryTip, ct).ConfigureAwait(false);
         BasisBaseCandidate? best = null;
-        foreach (var layout in CandidateLayouts(tracked))
+        foreach (var layout in CandidateLayouts(upstream.Basis, tracked))
         {
             var match = await SearchHistoryAsync(root, history, layout, progress, ct).ConfigureAwait(false);
             if (match is not null && (best is null || match.MatchRatio > best.Match.MatchRatio + LayoutPreference)) best = new BasisBaseCandidate(primary, layout, match);
@@ -371,7 +385,7 @@ public sealed class BasisUpdateService
             var only = await _git.GetFirstParentHistoryAsync(root, tip, primaryTip, ct).ConfigureAwait(false);
             var match = only.Count == 0 ? null : await SearchHistoryAsync(root, only, best.Layout, progress, ct).ConfigureAwait(false);
             if (match is not null && match.MatchRatio > best.Match.MatchRatio) best = new BasisBaseCandidate(branch, best.Layout, match);
-            else if (best.Branch == primary && await LongTermSupportStartedAtAsync(root, new[] { branch }, best.Match.Sha, new Dictionary<string, string> { [primary] = primaryTip, [branch] = tip }, ct).ConfigureAwait(false) is not null)
+            else if (best.Branch == primary && await LongTermSupportStartedAtAsync(upstream, root, new[] { branch }, best.Match.Sha, new Dictionary<string, string> { [primary] = primaryTip, [branch] = tip }, ct).ConfigureAwait(false) is not null)
                 best = best with { Branch = branch };
         }
         return best;
@@ -443,7 +457,7 @@ public sealed class BasisUpdateService
         return moved.Ok ? BasisStepResult.Success : BasisStepResult.Fail(BasisUpdateFailure.LinkFailed, moved.Output);
     }
 
-    public async Task<BasisStepResult> InitializeRepositoryAsync(string projectRoot, string unityProjectPath, Action<string>? progress = null, CancellationToken ct = default)
+    public async Task<BasisStepResult> InitializeRepositoryAsync(string projectRoot, string projectPath, Action<string>? progress = null, CancellationToken ct = default)
     {
         var root = await ResolveRepositoryRootAsync(projectRoot, ct).ConfigureAwait(false);
         var created = false;
@@ -453,25 +467,26 @@ public sealed class BasisUpdateService
             if (!init.Ok) return BasisStepResult.Fail(BasisUpdateFailure.InitFailed, init.Output);
             root = projectRoot;
             created = true;
-            // Unity projects nest deep folders, and git on Windows refuses paths past 260 characters unless told otherwise.
+            // Engine project folders can be deeply nested, and git on Windows refuses paths past 260 characters unless told otherwise.
             if (OperatingSystem.IsWindows()) await _git.SetConfigAsync(root, "core.longpaths", "true", ct).ConfigureAwait(false);
         }
         if (await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false) is not null) return BasisStepResult.Success;
 
-        // Before the first commit, Basis's own git rules: its Unity .gitignore keeps the Library cache, builds, logs and IDE
-        // files out, and its .gitattributes records text with Basis's line endings so the files line up with Basis's own.
+        // Apply this distribution's ignore rules and text attributes before staging the first commit.
+        var engine = _projects.Resolve(projectPath);
+        var layout = engine.Layout(projectPath);
         var added = new List<string>();
         List<string> unhidden, hiddenClones;
         try
         {
-            if (await EnsureUnityIgnoreAsync(root, unityProjectPath, ct).ConfigureAwait(false) is { } ignore) added.Add(ignore);
+            if (await EnsureProjectIgnoreAsync(root, engine, projectPath, ct).ConfigureAwait(false) is { } ignore) added.Add(ignore);
             var attributes = Path.Combine(root, ".gitattributes");
-            if (!File.Exists(attributes))
+            if (engine.Setup.GitAttributes is { } contents && !File.Exists(attributes))
             {
-                await File.WriteAllTextAsync(attributes, BasisGitDefaults.Attributes, ct).ConfigureAwait(false);
+                await File.WriteAllTextAsync(attributes, contents, ct).ConfigureAwait(false);
                 added.Add(".gitattributes");
             }
-            (unhidden, hiddenClones) = await UnhidePackagesAsync(root, unityProjectPath, ct).ConfigureAwait(false);
+            (unhidden, hiddenClones) = await UnhidePackagesAsync(root, layout, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -479,14 +494,15 @@ public sealed class BasisUpdateService
             return BasisStepResult.Fail(BasisUpdateFailure.InitFailed, ex.Message);
         }
 
-        var library = Path.Combine(unityProjectPath, "Library");
-        if (Directory.Exists(library))
+        foreach (var generatedFolder in engine.Setup.GeneratedFolders)
         {
-            var relative = Path.GetRelativePath(root, library).Replace('\\', '/');
+            var full = Path.Combine(projectPath, generatedFolder);
+            if (!Directory.Exists(full)) continue;
+            var relative = Path.GetRelativePath(root, full).Replace('\\', '/');
             if (!await _git.IsIgnoredAsync(root, relative, ct).ConfigureAwait(false))
             {
                 if (created) await BasisInstallService.DeleteFolderAsync(Path.Combine(root, ".git")).ConfigureAwait(false);
-                return BasisStepResult.Fail(BasisUpdateFailure.LibraryNotIgnored, relative);
+                return BasisStepResult.Fail(BasisUpdateFailure.GeneratedFolderNotIgnored, relative);
             }
         }
 
@@ -503,14 +519,14 @@ public sealed class BasisUpdateService
         return BasisStepResult.Success with { AddedFiles = added, Unhidden = unhidden, LeftOut = hiddenClones.Concat(clones).ToList(), LargeFiles = large };
     }
 
-    // A Packages/.gitignore with a catch-all rule (`/*/`) hides every embedded package, and in a Basis project those are
+    // A package-folder .gitignore with a catch-all rule (`/*/`) hides every embedded package, and in a Basis project those are
     // Basis's own, which updates have to reach. Each package folder a project .gitignore hides gets a matching `!` rule
     // appended to that same file. A package that's a git clone of its own stays hidden: it would only be recorded as a link.
-    private async Task<(List<string> Unhidden, List<string> Clones)> UnhidePackagesAsync(string root, string unityProjectPath, CancellationToken ct)
+    private async Task<(List<string> Unhidden, List<string> Clones)> UnhidePackagesAsync(string root, ProjectLayout layout, CancellationToken ct)
     {
         var unhidden = new List<string>();
         var clones = new List<string>();
-        var packages = Path.Combine(unityProjectPath, "Packages");
+        var packages = layout.Packages;
         if (!Directory.Exists(packages)) return (unhidden, clones);
         var folders = Directory.EnumerateDirectories(packages).Where(d => File.Exists(Path.Combine(d, "package.json")))
             .Select(d => Path.GetRelativePath(root, d).Replace('\\', '/')).Order(StringComparer.Ordinal).ToList();
@@ -539,24 +555,23 @@ public sealed class BasisUpdateService
         return (unhidden.Where(p => !stillHidden.Contains(p)).ToList(), clones);
     }
 
-    // Gives the Unity project Basis's .gitignore, or appends Basis's rules to one that lets any of Unity's generated folders
-    // through. Returns the file's path in the repository when it wrote or completed one.
-    private async Task<string?> EnsureUnityIgnoreAsync(string root, string unityProjectPath, CancellationToken ct)
+    private async Task<string?> EnsureProjectIgnoreAsync(string root, ProjectEngine engine, string projectPath, CancellationToken ct)
     {
-        var path = Path.Combine(unityProjectPath, ".gitignore");
+        if (engine.Setup.StarterGitIgnore is not { } ignore) return null;
+        var path = Path.Combine(projectPath, ".gitignore");
         var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
         if (!File.Exists(path))
         {
-            await File.WriteAllTextAsync(path, BasisGitDefaults.UnityIgnore, ct).ConfigureAwait(false);
+            await File.WriteAllTextAsync(path, ignore, ct).ConfigureAwait(false);
             return relative;
         }
-        foreach (var folder in BasisGitDefaults.GeneratedFolders)
+        foreach (var folder in engine.Setup.GeneratedFolders)
         {
-            var full = Path.Combine(unityProjectPath, folder);
+            var full = Path.Combine(projectPath, folder);
             if (!Directory.Exists(full) || await _git.IsIgnoredAsync(root, Path.GetRelativePath(root, full).Replace('\\', '/'), ct).ConfigureAwait(false)) continue;
             var existing = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
             var gap = existing.Length == 0 ? "" : existing.EndsWith('\n') ? "\n" : "\n\n";
-            await File.AppendAllTextAsync(path, gap + "# Unity's generated files, from Basis's own .gitignore (added by Basis Package Manager)\n" + BasisGitDefaults.UnityIgnore, ct).ConfigureAwait(false);
+            await File.AppendAllTextAsync(path, gap + $"# {engine.Name}'s generated files, from Basis's own .gitignore (added by Basis Package Manager)\n" + ignore, ct).ConfigureAwait(false);
             return relative;
         }
         return null;
@@ -647,7 +662,8 @@ public sealed class BasisUpdateService
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
         if (root is null) return Array.Empty<ProjectBranch>();
         var current = await _git.GetCurrentBranchAsync(root, ct).ConfigureAwait(false);
-        var remotes = (await _git.ListRemotesAsync(root, ct).ConfigureAwait(false)).Where(r => !IsSameRepository(r.Url, UpstreamUrl)).Select(r => r.Name).ToList();
+        var upstream = await UpstreamForAsync(root, ct).ConfigureAwait(false);
+        var remotes = (await _git.ListRemotesAsync(root, ct).ConfigureAwait(false)).Where(r => !IsSameRepository(r.Url, upstream.Url)).Select(r => r.Name).ToList();
         var refs = await _git.ListRefTargetsAsync(root, remotes.Select(r => "refs/remotes/" + r).Prepend("refs/heads"), ct).ConfigureAwait(false);
         var locals = refs.Where(r => r.Name.StartsWith("refs/heads/", StringComparison.Ordinal)).Select(r => r.Name["refs/heads/".Length..]).ToHashSet(StringComparer.Ordinal);
         var branches = locals.Select(name => new ProjectBranch(name, null, name == current)).ToList();
@@ -661,32 +677,36 @@ public sealed class BasisUpdateService
         return branches.OrderByDescending(b => b.IsCurrent).ThenBy(b => b.Remote is not null).ThenBy(b => b.Display, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    public async Task<string?> IncomingUnityVersionAsync(string repoRoot, BasisUpdatePlan plan, CancellationToken ct = default)
+    public async Task<string?> IncomingEditorVersionAsync(string repoRoot, BasisUpdatePlan plan, CancellationToken ct = default)
     {
         if (!plan.CanApply || plan.UpstreamSha is not { Length: > 0 } sha)
         {
             return null;
         }
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false) ?? repoRoot;
-        var text = await _git.ShowFileAsync(root, sha, BasisUnityFolder + "/" + UnityVersionFile, ct).ConfigureAwait(false);
-        return UnityProjectService.ParseEditorVersion(text);
+        var basis = _projects.ForRepository(root).Basis;
+        if (basis.VersionFile is not { } versionFile) return null;
+        var text = await _git.ShowFileAsync(root, sha, ProjectLayout.Join(basis.ProjectFolder, versionFile), ct).ConfigureAwait(false);
+        return basis.ParseEditorVersion(text);
     }
 
-    public async Task<string?> IncomingUnityVersionAsync(string repoRoot, string unityProjectPath, BranchSwitchPlan plan, CancellationToken ct = default)
+    public async Task<string?> IncomingEditorVersionAsync(string repoRoot, string projectPath, BranchSwitchPlan plan, CancellationToken ct = default)
     {
         if (plan.TargetSha is not { Length: > 0 } sha)
         {
             return null;
         }
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false) ?? repoRoot;
-        var folder = Path.GetRelativePath(root, unityProjectPath).Replace('\\', '/').Trim('/');
+        var folder = Path.GetRelativePath(root, projectPath).Replace('\\', '/').Trim('/');
         if (folder == ".." || folder.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(folder))
         {
             return null;
         }
-        var path = folder is "." or "" ? UnityVersionFile : folder + "/" + UnityVersionFile;
+        var basis = _projects.Resolve(projectPath).Basis;
+        if (basis.VersionFile is not { } versionFile) return null;
+        var path = folder is "." or "" ? versionFile : folder + "/" + versionFile;
         var text = await _git.ShowFileAsync(root, sha, path, ct).ConfigureAwait(false);
-        return UnityProjectService.ParseEditorVersion(text);
+        return basis.ParseEditorVersion(text);
     }
 
     public async Task<BranchSwitchPlan> PlanBranchSwitchAsync(string repoRoot, ProjectBranch target, CancellationToken ct = default)
@@ -847,7 +867,8 @@ public sealed class BasisUpdateService
         var root = await ResolveRepositoryRootAsync(repoRoot, ct).ConfigureAwait(false);
         if (root is null) return Array.Empty<BasisConflict>();
         var phase = (await LoadStateAsync(root, ct).ConfigureAwait(false))?.Phase ?? BasisUpdatePhase.Merging;
-        return (await _git.GetConflictsAsync(root, ct).ConfigureAwait(false)).Select(c => ToConflict(c, phase)).ToList();
+        var basis = _projects.ForRepository(root).Basis;
+        return (await _git.GetConflictsAsync(root, ct).ConfigureAwait(false)).Select(c => ToConflict(c, phase, basis)).ToList();
     }
 
     public async Task<BasisStepResult> ResolveAsync(string repoRoot, string path, ConflictChoice choice, CancellationToken ct = default)
@@ -877,7 +898,7 @@ public sealed class BasisUpdateService
         return result.Ok ? BasisStepResult.Success : BasisStepResult.Fail(BasisUpdateFailure.ResolveFailed, result.Output);
     }
 
-    private async Task<(string Branch, BasisBranchSource Source)> FindBasisBranchAsync(string root, IReadOnlyDictionary<string, string>? heads, bool includeSaved, CancellationToken ct)
+    private async Task<(string Branch, BasisBranchSource Source)> FindBasisBranchAsync(BasisUpstream upstream, string root, IReadOnlyDictionary<string, string>? heads, bool includeSaved, CancellationToken ct)
     {
         var local = await _git.GetCurrentBranchAsync(root, ct).ConfigureAwait(false);
         if (includeSaved && local is not null && await _git.GetConfigValueAsync(root, BranchKey(local), ct).ConfigureAwait(false) is { } saved && GitUrlPolicy.IsSafeRef(saved))
@@ -889,40 +910,40 @@ public sealed class BasisUpdateService
             var remote = await _git.GetConfigValueAsync(root, $"branch.{local}.remote", ct).ConfigureAwait(false);
             var merge = await _git.GetConfigValueAsync(root, $"branch.{local}.merge", ct).ConfigureAwait(false);
             if (remote is not null && merge is not null && merge.StartsWith("refs/heads/", StringComparison.Ordinal)
-                && await _git.GetRemoteUrlAsync(root, remote, ct).ConfigureAwait(false) is { } url && IsSameRepository(url, UpstreamUrl))
+                && await _git.GetRemoteUrlAsync(root, remote, ct).ConfigureAwait(false) is { } url && IsSameRepository(url, upstream.Url))
                 return (merge["refs/heads/".Length..], BasisBranchSource.Tracking);
         }
-        if (await InferBranchFromHistoryAsync(root, heads, ct).ConfigureAwait(false) is { } inferred) return (inferred, BasisBranchSource.History);
+        if (await InferBranchFromHistoryAsync(upstream, root, heads, ct).ConfigureAwait(false) is { } inferred) return (inferred, BasisBranchSource.History);
         if (local is not null && await LoadEstimateAsync(root, local, ct).ConfigureAwait(false) is { } estimate && (heads is null || heads.ContainsKey(estimate.Branch)))
             return (estimate.Branch, BasisBranchSource.Estimated);
-        if (local is not null && heads is not null && heads.ContainsKey(local) && local is not ("main" or "master")) return (local, BasisBranchSource.SameName);
-        return (BasisInstallService.DefaultBranch, BasisBranchSource.Default);
+        if (local is not null && heads is not null && heads.ContainsKey(local) && upstream.Basis.FollowSameName(local)) return (local, BasisBranchSource.SameName);
+        return (upstream.Basis.FallbackBranch, BasisBranchSource.Default);
     }
 
-    private async Task<string?> InferBranchFromHistoryAsync(string root, IReadOnlyDictionary<string, string>? heads, CancellationToken ct)
+    private async Task<string?> InferBranchFromHistoryAsync(BasisUpstream upstream, string root, IReadOnlyDictionary<string, string>? heads, CancellationToken ct)
     {
-        var refs = await LocalBasisRefsAsync(root, ct).ConfigureAwait(false);
+        var refs = await LocalBasisRefsAsync(upstream, root, ct).ConfigureAwait(false);
         if (heads is not null)
-            foreach (var branch in CandidateBranches(heads))
+            foreach (var branch in CandidateBranches(upstream.Basis, heads))
                 if (await _git.ResolveCommitAsync(root, heads[branch], ct).ConfigureAwait(false) is not null) refs[branch] = heads[branch];
         var bases = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (branch, sha) in refs)
         {
-            if (!IsCandidateBranch(branch) || (heads is not null && !heads.ContainsKey(branch))) continue;
+            if (!upstream.Basis.IsCandidateBranch(branch) || (heads is not null && !heads.ContainsKey(branch))) continue;
             if (await _git.GetMergeBaseAsync(root, "HEAD", sha, ct).ConfigureAwait(false) is { } mergeBase) bases[branch] = mergeBase;
         }
         if (bases.Count == 0) return null;
         var newest = await _git.IndependentCommitsAsync(root, bases.Values.Distinct(StringComparer.Ordinal).ToList(), ct).ConfigureAwait(false);
-        if (newest.Count != 1) return bases.ContainsKey(BasisInstallService.DefaultBranch) ? BasisInstallService.DefaultBranch : null;
+        if (newest.Count != 1) return bases.ContainsKey(upstream.Basis.FallbackBranch) ? upstream.Basis.FallbackBranch : null;
         var winners = bases.Where(kv => kv.Value == newest[0]).Select(kv => kv.Key).ToList();
         if (winners.Count == 1) return winners[0];
-        return await LongTermSupportStartedAtAsync(root, winners, newest[0], refs, ct).ConfigureAwait(false)
-            ?? (winners.Contains(BasisInstallService.DefaultBranch) ? BasisInstallService.DefaultBranch : OrderBranches(winners)[0]);
+        return await LongTermSupportStartedAtAsync(upstream, root, winners, newest[0], refs, ct).ConfigureAwait(false)
+            ?? (winners.Contains(upstream.Basis.FallbackBranch) ? upstream.Basis.FallbackBranch : OrderBranches(winners, upstream.Basis.FallbackBranch)[0]);
     }
 
-    private async Task<string?> LongTermSupportStartedAtAsync(string root, IEnumerable<string> branches, string basisCommit, IReadOnlyDictionary<string, string> tips, CancellationToken ct)
+    private async Task<string?> LongTermSupportStartedAtAsync(BasisUpstream upstream, string root, IEnumerable<string> branches, string basisCommit, IReadOnlyDictionary<string, string> tips, CancellationToken ct)
     {
-        if (!tips.TryGetValue(BasisInstallService.DefaultBranch, out var developer) || developer == basisCommit) return null;
+        if (!tips.TryGetValue(upstream.Basis.FallbackBranch, out var developer) || developer == basisCommit) return null;
         foreach (var branch in OrderBranches(branches.Where(IsLongTermSupport)))
             if (tips.TryGetValue(branch, out var tip) && await _git.GetMergeBaseAsync(root, tip, developer, ct).ConfigureAwait(false) == basisCommit) return branch;
         return null;
@@ -931,9 +952,9 @@ public sealed class BasisUpdateService
     // Every ref listed here comes from the Basis repository itself (BasisPM's own fetches, or a remote pointing at Basis), so
     // when a branch shows up more than once the newest wins: a ref left behind by an older fetch must not hide a fresher one.
     // Diverged refs (a force-push between fetches) keep the first listed, BasisPM's own fetch (for-each-ref sorts by name).
-    private async Task<Dictionary<string, string>> LocalBasisRefsAsync(string root, CancellationToken ct)
+    private async Task<Dictionary<string, string>> LocalBasisRefsAsync(BasisUpstream upstream, string root, CancellationToken ct)
     {
-        var remotes = (await _git.ListRemotesAsync(root, ct).ConfigureAwait(false)).Where(r => IsSameRepository(r.Url, UpstreamUrl)).Select(r => $"refs/remotes/{r.Name}/").ToList();
+        var remotes = (await _git.ListRemotesAsync(root, ct).ConfigureAwait(false)).Where(r => IsSameRepository(r.Url, upstream.Url)).Select(r => $"refs/remotes/{r.Name}/").ToList();
         var refs = await _git.ListRefTargetsAsync(root, remotes.Select(p => p.TrimEnd('/')).Prepend(UpstreamRefPrefix.TrimEnd('/')), ct).ConfigureAwait(false);
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (name, sha) in refs)
@@ -947,9 +968,9 @@ public sealed class BasisUpdateService
         return result;
     }
 
-    private async Task<BasisBaseInfo?> FindBasisBaseAsync(string root, string branch, string? tip, bool allowEstimate, CancellationToken ct)
+    private async Task<BasisBaseInfo?> FindBasisBaseAsync(BasisUpstream upstream, string root, string branch, string? tip, bool allowEstimate, CancellationToken ct)
     {
-        tip ??= (await LocalBasisRefsAsync(root, ct).ConfigureAwait(false)).GetValueOrDefault(branch);
+        tip ??= (await LocalBasisRefsAsync(upstream, root, ct).ConfigureAwait(false)).GetValueOrDefault(branch);
         var mergeBase = tip is null ? null : await _git.GetMergeBaseAsync(root, "HEAD", tip, ct).ConfigureAwait(false);
         var record = await FindRecordAsync(root, ct).ConfigureAwait(false);
         if (record is not null && (mergeBase is null || await _git.IsAncestorAsync(root, mergeBase, record.Commit, ct).ConfigureAwait(false)))
@@ -1020,20 +1041,17 @@ public sealed class BasisUpdateService
     private static string? TrailerValue(string line, string key) =>
         line.StartsWith(key + ":", StringComparison.OrdinalIgnoreCase) ? line[(key.Length + 1)..].Trim() : null;
 
-    private static List<string> CandidateBranches(IReadOnlyDictionary<string, string> heads) =>
-        OrderBranches(heads.Keys.Where(IsCandidateBranch)).Take(CandidateBranchLimit + 1).ToList();
+    private static List<string> CandidateBranches(BasisRepository basis, IReadOnlyDictionary<string, string> heads) =>
+        OrderBranches(heads.Keys.Where(basis.IsCandidateBranch), basis.FallbackBranch).Take(CandidateBranchLimit + 1).ToList();
 
-    private static bool IsCandidateBranch(string branch) => branch == BasisInstallService.DefaultBranch || IsLongTermSupport(branch) || IsExperimental(branch);
-
-    private static bool IsExperimental(string branch) => branch.StartsWith("experimental", StringComparison.OrdinalIgnoreCase);
-
-    private static List<BasisLayout> CandidateLayouts(IEnumerable<string> tracked)
+    private static List<BasisLayout> CandidateLayouts(BasisRepository basis, IEnumerable<string> tracked)
     {
         var layouts = new List<BasisLayout> { BasisLayout.Whole };
+        if (basis.VersionFile is not { } versionFile || basis.ProjectFolder.Length == 0) return layouts;
         foreach (var path in tracked.OrderBy(p => p.Length).ThenBy(p => p, StringComparer.Ordinal))
         {
-            if (path != UnityVersionFile && !path.EndsWith("/" + UnityVersionFile, StringComparison.Ordinal)) continue;
-            var layout = new BasisLayout(BasisUnityFolder, path[..^UnityVersionFile.Length].TrimEnd('/'));
+            if (path != versionFile && !path.EndsWith("/" + versionFile, StringComparison.Ordinal)) continue;
+            var layout = new BasisLayout(basis.ProjectFolder, path[..^versionFile.Length].TrimEnd('/'));
             if (!layouts.Contains(layout)) layouts.Add(layout);
             if (layouts.Count > 3) break;
         }
@@ -1182,8 +1200,6 @@ public sealed class BasisUpdateService
         }
     }
 
-    public static bool IsUnityAsset(string path) => UnityAssetExtensions.Contains(Path.GetExtension(path));
-
     public static bool IsSameRepository(string a, string b) => NormalizeRepositoryUrl(a) == NormalizeRepositoryUrl(b);
 
     private static string NormalizeRepositoryUrl(string url)
@@ -1201,17 +1217,17 @@ public sealed class BasisUpdateService
         return u.ToLowerInvariant();
     }
 
-    private bool LooksLikeBasis(string url)
+    private static bool LooksLikeBasis(BasisUpstream upstream, string url)
     {
-        if (IsSameRepository(url, UpstreamUrl)) return true;
+        if (IsSameRepository(url, upstream.Url)) return true;
         var normalized = NormalizeRepositoryUrl(url);
         return normalized[(normalized.LastIndexOf('/') + 1)..] == "basis";
     }
 
-    private async Task<bool> ShouldPrefetchAsync(string root, string branch, CancellationToken ct)
+    private async Task<bool> ShouldPrefetchAsync(BasisUpstream upstream, string root, string branch, CancellationToken ct)
     {
         if (await _git.ResolveCommitAsync(root, UpstreamRefPrefix + branch, ct).ConfigureAwait(false) is not null) return true;
-        return (await _git.ListRemoteUrlsAsync(root, ct).ConfigureAwait(false)).Any(LooksLikeBasis);
+        return (await _git.ListRemoteUrlsAsync(root, ct).ConfigureAwait(false)).Any(url => LooksLikeBasis(upstream, url));
     }
 
     private async Task<BasisUpdateResult> FinishAsync(string root, BasisUpdateState state, Action<string>? progress, CancellationToken ct)
@@ -1244,12 +1260,16 @@ public sealed class BasisUpdateService
         }
         await DropDiscardedMetaAsync(root, state, ct).ConfigureAwait(false);
         await ClearStateAsync(root, ct).ConfigureAwait(false);
+        var engine = _projects.ForRepository(root);
+        try { await engine.BuildClientAsync(Path.Combine(root, engine.Basis.ProjectFolder), ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return BasisUpdateResult.Fail(BasisUpdateFailure.BuildCancelled, "Updated Basis, but its client build was cancelled."); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { return BasisUpdateResult.Fail(BasisUpdateFailure.BuildFailed, $"Updated Basis, but its client build failed. {ex.Message}"); }
         if (state.Operation == BasisOperation.BranchSwitch)
         {
             return BasisUpdateResult.Updated(head);
         }
         progress?.Invoke("Looking for files Basis no longer ships…");
-        return BasisUpdateResult.Updated(head) with { Leftovers = await new BasisLeftoverService(_git).TryCleanAsync(root, progress, ct).ConfigureAwait(false) };
+        return BasisUpdateResult.Updated(head) with { Leftovers = await new BasisLeftoverService(_git, _projects).TryCleanAsync(root, progress, ct).ConfigureAwait(false) };
     }
 
     private async Task<GitResult> PutBackSetAsideAsync(string root, BasisUpdateState state, CancellationToken ct)
@@ -1296,7 +1316,7 @@ public sealed class BasisUpdateService
         await _git.DeleteRefAsync(root, SetAsideRef, ct).ConfigureAwait(false);
     }
 
-    private static BasisConflict ToConflict(GitConflict c, BasisUpdatePhase phase)
+    private static BasisConflict ToConflict(GitConflict c, BasisUpdatePhase phase, BasisRepository repository)
     {
         var mine = phase == BasisUpdatePhase.Merging ? c.HasOurs : c.HasTheirs;
         var basis = phase == BasisUpdatePhase.Merging ? c.HasTheirs : c.HasOurs;
@@ -1307,7 +1327,7 @@ public sealed class BasisUpdateService
             (true, false) => ConflictKind.DeletedByBasis,
             _ => ConflictKind.BothDeleted,
         };
-        return new BasisConflict(c.Path, kind, IsUnityAsset(c.Path));
+        return new BasisConflict(c.Path, kind, repository.IsEditorAsset(c.Path));
     }
 
     private static IEnumerable<string> PathsOf(GitWorkingEntry entry) =>
@@ -1319,14 +1339,13 @@ public sealed class BasisUpdateService
         return entries.SelectMany(PathsOf).Where(incomingSet.Contains).Distinct(StringComparer.Ordinal).ToList();
     }
 
-    private static (List<string> Blocking, List<string> Meta) FindIgnoredInTheWay(string root, IReadOnlyList<GitWorkingEntry> entries, IReadOnlyCollection<string> incoming, IReadOnlySet<string> tracked)
+    private (List<string> Blocking, List<string> Meta) FindIgnoredInTheWay(string root, IReadOnlyList<GitWorkingEntry> entries, IReadOnlyCollection<string> incoming, IReadOnlySet<string> tracked)
     {
         var dirty = new HashSet<string>(entries.SelectMany(PathsOf), StringComparer.Ordinal);
         var inTheWay = incoming.Where(p => !tracked.Contains(p) && !dirty.Contains(p) && File.Exists(Path.Combine(root, p))).ToList();
-        return (inTheWay.Where(p => !IsUnityMeta(p)).ToList(), inTheWay.Where(IsUnityMeta).ToList());
+        var checkouts = _projects.ForRepository(root).Checkouts;
+        return (inTheWay.Where(p => !checkouts.CanReplaceIgnored(p)).ToList(), inTheWay.Where(checkouts.CanReplaceIgnored).ToList());
     }
-
-    private static bool IsUnityMeta(string path) => path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase);
 
     private const string DiscardedMetaFolder = "basispm-discarded";
 

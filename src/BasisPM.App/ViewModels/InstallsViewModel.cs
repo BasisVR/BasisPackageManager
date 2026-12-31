@@ -17,6 +17,7 @@ public sealed partial class InstallsViewModel : ObservableObject
     private readonly GitService _git;
     private readonly BasisUpdateService _updates;
     private readonly BasisPartsService _parts;
+    private readonly ProjectService _projects;
     private readonly MainWindowViewModel _shell;
 
     private InstallRow? _activeRow;
@@ -67,12 +68,13 @@ public sealed partial class InstallsViewModel : ObservableObject
     public RelayCommand<InstallRow> BasisChangesCommand { get; }
     public RelayCommand<InstallRow> PartsCommand { get; }
 
-    public InstallsViewModel(UserSettingsService settingsService, BasisInstallService installService, GitService git, BasisUpdateService updates, MainWindowViewModel shell)
+    public InstallsViewModel(UserSettingsService settingsService, BasisInstallService installService, GitService git, BasisUpdateService updates, MainWindowViewModel shell, ProjectService? projects = null)
     {
         _settingsService = settingsService;
         _installService = installService;
         _git = git;
         _updates = updates;
+        _projects = projects ?? ProjectService.Default;
         _parts = new BasisPartsService(git);
         _shell = shell;
 
@@ -247,9 +249,9 @@ public sealed partial class InstallsViewModel : ObservableObject
         await CheckBasisUpdatesAsync(manual: true);
     }
 
-    // Keeps the Packages tab's project dropdown in step with the installs list (Unity projects only).
+    // Keeps the Packages tab's project dropdown in step with the installs list (editor projects only).
     private void SyncPackageProjects() =>
-        _shell.PackagesVM.SetInstallOptions(Installs.Where(r => r.Install.HasUnityProject).Select(r => r.Install).ToList());
+        _shell.PackagesVM.SetInstallOptions(Installs.Where(r => r.Install.HasProject).Select(r => r.Install).ToList());
 
     private InstallRow AddRow(BasisInstall install, bool activate, DateTimeOffset? added = null, DateTimeOffset? opened = null)
     {
@@ -459,7 +461,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             row.GitSummary = DescribeStatus(status);
             row.ChangeCount = status.ChangeCount;
             row.RemoteBehind = status.Upstream.HasUpstream ? status.Upstream.Behind : 0;
-            row.LeftOutParts = await _parts.LeftOutAsync(row.RepoRoot, row.UnityProjectPath);
+            row.LeftOutParts = await _parts.LeftOutAsync(row.RepoRoot, row.ProjectPath);
             if (fetch && !fetchFailed)
                 _shell.SetStatus(L.Tr("installs.status.rowSummary", row.Name, row.GitSummary), StatusKind.Info);
         }
@@ -504,15 +506,15 @@ public sealed partial class InstallsViewModel : ObservableObject
         }
         try
         {
-            var manifest = BpmStore.ReadManifest(row.UnityProjectPath);
+            var manifest = BpmStore.ReadManifest(row.Install.Layout);
             var name = BpmService.DefaultCheckout(manifest);
             var checkout = name is null ? null : manifest.Checkouts?.GetValueOrDefault(name);
-            var commit = (name is null ? null : BpmStore.ReadLock(row.UnityProjectPath).Checkouts?.GetValueOrDefault(name)?.Commit) ?? checkout?.Commit;
+            var commit = (name is null ? null : BpmStore.ReadLock(row.Install.Layout).Checkouts?.GetValueOrDefault(name)?.Commit) ?? checkout?.Commit;
             row.SetBpmPin(name, checkout?.Branch, BpmService.Short(commit));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            DiagnosticLog.Write($"Reading the Basis pin of {row.UnityProjectPath}", ex);
+            DiagnosticLog.Write($"Reading the Basis pin of {row.ProjectPath}", ex);
             row.SetBpmPin(null, null, "");
         }
     }
@@ -535,7 +537,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         if (!_git.IsAvailable) { _shell.SetStatus(L.Tr("installs.status.gitNotFound"), StatusKind.Error); return; }
         ApplyBpmPin(row);
         if (row.BpmCheckout is not { } checkoutName) { _shell.SetStatus(L.Tr("installs.status.bpmNoCheckout", row.Name), StatusKind.Error, row.Name); return; }
-        var checkout = BpmStore.ReadManifest(row.UnityProjectPath).Checkouts![checkoutName];
+        var checkout = BpmStore.ReadManifest(row.Install.Layout).Checkouts![checkoutName];
         if (checkout.Kind != BpmHeld.Pinned || string.IsNullOrWhiteSpace(checkout.Url))
         {
             _shell.SetStatus(L.Tr("installs.status.bpmNotPinned", row.Name, checkoutName), StatusKind.Info, row.Name);
@@ -547,14 +549,15 @@ public sealed partial class InstallsViewModel : ObservableObject
         IReadOnlyList<string> branches;
         try
         {
-            var heads = BasisUpdateService.IsSameRepository(checkout.Url, _updates.UpstreamUrl)
-                ? await _updates.GetBasisHeadsAsync(refresh: true)
+            var upstream = await _updates.UpstreamForAsync(row.RepoRoot);
+            var heads = BasisUpdateService.IsSameRepository(checkout.Url, upstream.Url)
+                ? await upstream.GetHeadsAsync(refresh: true)
                 : await _git.ListRemoteHeadsAsync(checkout.Url);
             branches = BasisUpdateService.OrderBranches(heads.Keys);
         }
         catch (Exception ex)
         {
-            DiagnosticLog.Write($"Listing the branches of {checkout.Url} for {row.UnityProjectPath}", ex);
+            DiagnosticLog.Write($"Listing the branches of {checkout.Url} for {row.ProjectPath}", ex);
             _shell.SetStatus(L.Tr("installs.status.branchListFailed", ex.Message), StatusKind.Error, row.Name, () => ChangeBranchQueuedAsync(row), "branch|" + row.RepoRoot);
             return;
         }
@@ -579,9 +582,9 @@ public sealed partial class InstallsViewModel : ObservableObject
 
     private async Task MoveBpmPinAsync(InstallRow row, string checkoutName, string branch)
     {
-        if (UnityProjectService.IsOpenInUnity(row.UnityProjectPath))
+        if (row.Install.IsEditorOpen())
         {
-            _shell.SetStatus(L.Tr("installs.status.unityOpenSwitch", row.Name), StatusKind.Error, row.Name);
+            _shell.SetStatus(L.Tr("installs.status.unityOpenSwitch", row.Name, row.Install.Engine.Name), StatusKind.Error, row.Name);
             return;
         }
         row.IsBusy = true;
@@ -590,11 +593,11 @@ public sealed partial class InstallsViewModel : ObservableObject
         try
         {
             var catalog = await _shell.PackagesVM.CatalogForSetupAsync();
-            result = await Task.Run(() => new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() }.SwitchCheckoutAsync(row.UnityProjectPath, checkoutName, branch, catalog));
+            result = await Task.Run(() => new BpmService(_git, _projects) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() }.SwitchCheckoutAsync(row.ProjectPath, checkoutName, branch, catalog));
         }
         catch (Exception ex)
         {
-            DiagnosticLog.Write($"Switching {row.UnityProjectPath} to Basis {branch}", ex);
+            DiagnosticLog.Write($"Switching {row.ProjectPath} to Basis {branch}", ex);
             result = new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, checkoutName, ex.Message) }, Array.Empty<string>());
         }
         finally
@@ -633,8 +636,9 @@ public sealed partial class InstallsViewModel : ObservableObject
         {
             await _git.FetchAsync(row.RepoRoot, line => ReportActivity(fetchActivity, line));
             projectBranches = await _updates.ListProjectBranchesAsync(row.RepoRoot);
-            var heads = await _updates.GetBasisHeadsAsync(refresh: true);
-            basisBranches = BasisUpdateService.OrderBranches(heads.Keys);
+            var upstream = await _updates.UpstreamForAsync(row.RepoRoot);
+            var heads = await upstream.GetHeadsAsync(refresh: true);
+            basisBranches = BasisUpdateService.OrderBranches(heads.Keys, upstream.Basis.FallbackBranch);
             basisBranch = await _updates.ResolveBasisBranchAsync(row.RepoRoot, heads);
         }
         catch (Exception ex)
@@ -703,15 +707,15 @@ public sealed partial class InstallsViewModel : ObservableObject
             _shell.SetStatus(L.Tr("installs.status.switchBranchFailed", row.Name, BasisUpdateText.DescribeSwitchBlock(plan)), StatusKind.Error, row.Name, Retry, key);
             return;
         }
-        if (UnityProjectService.IsOpenInUnity(row.UnityProjectPath))
+        if (row.Install.IsEditorOpen())
         {
-            _shell.SetStatus(L.Tr("installs.status.unityOpenSwitch", row.Name), StatusKind.Error, row.Name, Retry, key);
+            _shell.SetStatus(L.Tr("installs.status.unityOpenSwitch", row.Name, row.Install.Engine.Name), StatusKind.Error, row.Name, Retry, key);
             return;
         }
         if (plan.CollidingPaths.Count > 0 && !await BasisPM.App.Services.Dialogs.ConfirmAsync(
                 L.Tr("installs.dialog.carryEditsTitle"), L.Tr("installs.dialog.carryEditsBody", plan.CollidingPaths.Count, target.Name)))
             return;
-        var unityGate = await PromptUnityChangeBackupAsync(row, () => _updates.IncomingUnityVersionAsync(row.RepoRoot, row.UnityProjectPath, plan));
+        var unityGate = await PromptUnityChangeBackupAsync(row, () => _updates.IncomingEditorVersionAsync(row.RepoRoot, row.ProjectPath, plan));
         if (unityGate == false)
         {
             _shell.SetStatus(L.Tr("installs.status.unityChangeStopped", row.Name), StatusKind.Info, row.Name);
@@ -721,7 +725,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             return;
 
         var info = new OperationInfo(BasisOperation.BranchSwitch, target.Name, plan.CurrentBranch);
-        var unityBefore = row.UnityVersion;
+        var editorBefore = row.EditorVersion;
         row.IsBusy = true;
         _shell.SetStatus(L.Tr("installs.status.switchingBranch", row.Name, target.Name));
         var activity = _shell.BeginActivity(L.Tr("installs.status.switchingBranch", row.Name, target.Name), row.Name);
@@ -741,7 +745,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             row.IsBusy = false;
             _shell.EndActivity(activity);
         }
-        await HandleBasisUpdateResultAsync(row, result, unityBefore, info);
+        await HandleBasisUpdateResultAsync(row, result, editorBefore, info);
     }
 
     private sealed record OperationInfo(BasisOperation Operation, string Branch, string? FromBranch)
@@ -769,7 +773,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         var activity = manual ? _shell.BeginActivity(L.Tr("installs.status.checkingBasis")) : Guid.Empty;
         try
         {
-            await _updates.GetBasisHeadsAsync(refresh: true);
+            _updates.InvalidateHeads();
             foreach (var row in rows)
                 if (!_shell.Work.IsBusy(row.RepoRoot)) await RefreshBasisStateAsync(row, allowFetch: true);
             if (manual)
@@ -818,14 +822,15 @@ public sealed partial class InstallsViewModel : ObservableObject
         {
             return null;
         }
-        var checkout = BpmStore.ReadManifest(row.UnityProjectPath).Checkouts?.GetValueOrDefault(name);
+        var checkout = BpmStore.ReadManifest(row.Install.Layout).Checkouts?.GetValueOrDefault(name);
         if (checkout is null || checkout.Kind != BpmHeld.Pinned || string.IsNullOrWhiteSpace(checkout.Url))
         {
             return null;
         }
-        var pinned = BpmStore.ReadLock(row.UnityProjectPath).Checkouts?.GetValueOrDefault(name)?.Commit ?? checkout.Commit;
-        var heads = BasisUpdateService.IsSameRepository(checkout.Url, _updates.UpstreamUrl)
-            ? await _updates.GetBasisHeadsAsync()
+        var pinned = BpmStore.ReadLock(row.Install.Layout).Checkouts?.GetValueOrDefault(name)?.Commit ?? checkout.Commit;
+        var upstream = await _updates.UpstreamForAsync(row.RepoRoot);
+        var heads = BasisUpdateService.IsSameRepository(checkout.Url, upstream.Url)
+            ? await upstream.GetHeadsAsync()
             : await _git.ListRemoteHeadsAsync(checkout.Url);
         if (heads.Count == 0)
         {
@@ -916,9 +921,9 @@ public sealed partial class InstallsViewModel : ObservableObject
             return;
         }
 
-        var review = new BasisUpdateReviewViewModel(row.Name, plan, UnityProjectService.IsOpenInUnity(row.UnityProjectPath),
+        var review = new BasisUpdateReviewViewModel(row.Name, plan, row.Install.IsEditorOpen(),
             branch => PlanBasisUpdateAsync(row, branch),
-            () => _updates.ListBasisBranchesAsync());
+            async () => await (await _updates.UpstreamForAsync(row.RepoRoot)).ListBranchesAsync(), row.EngineName);
         switch (await BasisPM.App.Services.Dialogs.ReviewBasisUpdateAsync(review))
         {
             case BasisUpdateDecision.Update:
@@ -970,9 +975,9 @@ public sealed partial class InstallsViewModel : ObservableObject
                     var plan = await _shell.Work.RunAsync(row.RepoRoot, L.Tr("installs.updateAll.checking"), () => _updates.PlanAsync(row.RepoRoot, null, line => ReportActivity(checking, line, row.Name), cancel));
                     if (plan.Kind == BasisUpdateKind.UpToDate) continue;
                     if (WhyNotAutomatic(row, plan) is { } reason) waiting.Add((row, reason));
-                    else if (row.HasUnityProject && await _updates.IncomingUnityVersionAsync(row.RepoRoot, plan, cancel) is { } next && !string.Equals(next, row.UnityVersion, StringComparison.OrdinalIgnoreCase))
+                    else if (row.HasUnityProject && await _updates.IncomingEditorVersionAsync(row.RepoRoot, plan, cancel) is { } next && !string.Equals(next, row.EditorVersion, StringComparison.OrdinalIgnoreCase))
                     {
-                        waiting.Add((row, L.Tr("installs.updateAll.reason.unityChange", row.UnityVersion, next)));
+                        waiting.Add((row, L.Tr("installs.updateAll.reason.unityChange", row.EditorVersion, next)));
                     }
                     else ready.Add((row, plan));
                 }
@@ -1019,12 +1024,12 @@ public sealed partial class InstallsViewModel : ObservableObject
             for (var i = 0; i < ready.Count; i++)
             {
                 var (row, plan) = ready[i];
-                if (UnityProjectService.IsOpenInUnity(row.UnityProjectPath))
+                if (row.Install.IsEditorOpen())
                 {
-                    waiting.Add((row, L.Tr("installs.updateAll.reason.unityOpen")));
+                    waiting.Add((row, L.Tr("installs.updateAll.reason.unityOpen", row.Install.Engine.Name)));
                     continue;
                 }
-                var unityBefore = row.UnityVersion;
+                var editorBefore = row.EditorVersion;
                 row.IsBusy = true;
                 _shell.SetStatus(L.Tr("installs.updateAll.updating", row.Name, i + 1, ready.Count), StatusKind.Info, row.Name);
                 BasisUpdateResult result;
@@ -1054,14 +1059,14 @@ public sealed partial class InstallsViewModel : ObservableObject
                 {
                     updated.Add(row.Name);
                     await ReloadRowAsync(row);
-                    var unityChanged = row.HasUnityProject && !string.Equals(unityBefore, row.UnityVersion, StringComparison.Ordinal);
-                    if (unityChanged) notes.Add(L.Tr("installs.updateAll.unityChanged", row.Name, row.UnityVersion));
+                    var unityChanged = row.HasUnityProject && !string.Equals(editorBefore, row.EditorVersion, StringComparison.Ordinal);
+                    if (unityChanged) notes.Add(L.Tr("installs.updateAll.unityChanged", row.Name, row.EditorVersion));
                     if (BasisUpdateText.DescribeLeftovers(row.Name, result.Leftovers) is { } leftovers)
                     {
                         notes.Add(leftovers);
                     }
-                    updatedItems.Add(new UpdatedItem(row, unityChanged ? row.UnityVersion : null,
-                        unityChanged && _shell.UnityVM.InstalledEditors.Any(e => string.Equals(e.Version, row.UnityVersion, StringComparison.OrdinalIgnoreCase))));
+                    updatedItems.Add(new UpdatedItem(row, unityChanged ? row.EditorVersion : null,
+                        unityChanged && _shell.UnityVM.InstalledEditors.Any(e => string.Equals(e.Version, row.EditorVersion, StringComparison.OrdinalIgnoreCase))));
                 }
                 else waiting.Add((row, BasisUpdateText.DescribeFailure(result.Failure, result.Detail)));
                 await RefreshBasisStateAsync(row, allowFetch: false);
@@ -1086,7 +1091,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         _ when plan.IsSwitch => L.Tr("installs.updateAll.reason.switch", plan.FromBranch ?? "", plan.BasisBranch),
         _ when plan.BaseSource == BasisBaseSource.Similarity => L.Tr("installs.updateAll.reason.firstUpdate"),
         _ when plan.PredictedConflicts is { Count: > 0 } => L.Tr("installs.updateAll.reason.conflicts"),
-        _ when UnityProjectService.IsOpenInUnity(row.UnityProjectPath) => L.Tr("installs.updateAll.reason.unityOpen"),
+        _ when row.Install.IsEditorOpen() => L.Tr("installs.updateAll.reason.unityOpen", row.Install.Engine.Name),
         _ => null,
     };
 
@@ -1202,12 +1207,12 @@ public sealed partial class InstallsViewModel : ObservableObject
     private async Task ApplyBasisUpdateAsync(InstallRow row, BasisUpdateReviewViewModel review)
     {
         var plan = review.Plan;
-        if (UnityProjectService.IsOpenInUnity(row.UnityProjectPath))
+        if (row.Install.IsEditorOpen())
         {
-            _shell.SetStatus(L.Tr("installs.status.unityOpen", row.Name), StatusKind.Error, row.Name, () => UpdateBasisQueuedAsync(row, plan.BasisBranch), "basis|" + row.RepoRoot);
+            _shell.SetStatus(L.Tr("installs.status.unityOpen", row.Name, row.Install.Engine.Name), StatusKind.Error, row.Name, () => UpdateBasisQueuedAsync(row, plan.BasisBranch), "basis|" + row.RepoRoot);
             return;
         }
-        var unityGate = await PromptUnityChangeBackupAsync(row, () => _updates.IncomingUnityVersionAsync(row.RepoRoot, plan));
+        var unityGate = await PromptUnityChangeBackupAsync(row, () => _updates.IncomingEditorVersionAsync(row.RepoRoot, plan));
         if (unityGate == false)
         {
             _shell.SetStatus(L.Tr("installs.status.unityChangeStopped", row.Name), StatusKind.Info, row.Name);
@@ -1215,7 +1220,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         }
         if (unityGate is null && review.Backup && await BackupAsync(row) is null) return;
 
-        var unityBefore = row.UnityVersion;
+        var editorBefore = row.EditorVersion;
         row.IsBusy = true;
         _shell.SetStatus(L.Tr("installs.status.updatingBasis", row.Name));
         var activity = _shell.BeginActivity(L.Tr("installs.status.updatingBasis", row.Name), row.Name);
@@ -1235,7 +1240,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             row.IsBusy = false;
             _shell.EndActivity(activity);
         }
-        await HandleBasisUpdateResultAsync(row, result, unityBefore, OperationInfo.From(plan));
+        await HandleBasisUpdateResultAsync(row, result, editorBefore, OperationInfo.From(plan));
     }
 
     private async Task FixSyncConflictsAsync(InstallRow row)
@@ -1250,17 +1255,17 @@ public sealed partial class InstallsViewModel : ObservableObject
         if (await _updates.LoadStateAsync(row.RepoRoot) is null && (await _updates.GetConflictsAsync(row.RepoRoot)).Count == 0) await SyncAsync(row);
     }
 
-    private async Task ResolveBasisUpdateAsync(InstallRow row, OperationInfo info, string? unityVersionBefore = null)
+    private async Task ResolveBasisUpdateAsync(InstallRow row, OperationInfo info, string? editorVersionBefore = null)
     {
         var root = await _updates.ResolveRepositoryRootAsync(row.RepoRoot) ?? row.RepoRoot;
-        var unityBefore = unityVersionBefore ?? row.UnityVersion;
+        var editorBefore = editorVersionBefore ?? row.EditorVersion;
         var model = new MergeConflictsViewModel(row.Name, root,
             () => _updates.LoadStateAsync(row.RepoRoot),
             () => _updates.GetConflictsAsync(row.RepoRoot),
             (path, choice) => _updates.ResolveAsync(row.RepoRoot, path, choice),
             () => _updates.ContinueAsync(row.RepoRoot),
             () => _updates.AbortAsync(row.RepoRoot),
-            () => UnityProjectService.IsOpenInUnity(row.UnityProjectPath));
+            () => row.Install.IsEditorOpen());
         await model.LoadAsync();
         var outcome = await BasisPM.App.Services.Dialogs.ResolveBasisConflictsAsync(model);
         if (outcome is null)
@@ -1271,10 +1276,10 @@ public sealed partial class InstallsViewModel : ObservableObject
                 : L.Tr("installs.status.basisUpdatePaused", row.Name), StatusKind.Info);
             return;
         }
-        await HandleBasisUpdateResultAsync(row, outcome, unityBefore, info);
+        await HandleBasisUpdateResultAsync(row, outcome, editorBefore, info);
     }
 
-    private async Task HandleBasisUpdateResultAsync(InstallRow row, BasisUpdateResult result, string unityBefore, OperationInfo info)
+    private async Task HandleBasisUpdateResultAsync(InstallRow row, BasisUpdateResult result, string editorBefore, OperationInfo info)
     {
         var switching = info.Operation == BasisOperation.BranchSwitch;
         switch (result.Kind)
@@ -1282,9 +1287,9 @@ public sealed partial class InstallsViewModel : ObservableObject
             case BasisUpdateResultKind.Updated:
                 await ReloadRowAsync(row);
                 if (switching) SyncPackageProjects();
-                var unityChanged = row.HasUnityProject && !string.Equals(unityBefore, row.UnityVersion, StringComparison.Ordinal);
+                var unityChanged = row.HasUnityProject && !string.Equals(editorBefore, row.EditorVersion, StringComparison.Ordinal);
                 _shell.SetStatus(switching ? L.Tr("installs.status.switchedBranch", row.Name, info.Branch)
-                    : unityChanged ? L.Tr("installs.status.basisUpdatedUnity", row.Name, info.Branch, row.UnityVersion, unityBefore)
+                    : unityChanged ? L.Tr("installs.status.basisUpdatedUnity", row.Name, info.Branch, row.EditorVersion, editorBefore)
                     : info.IsBasisSwitch ? L.Tr("installs.status.basisSwitched", row.Name, info.FromBranch ?? "", info.Branch)
                     : L.Tr("installs.status.basisUpdated", row.Name, info.Branch, ShortSha(result.NewHead)), StatusKind.Success, row.Name, key: switching ? "branch|" + row.RepoRoot : "basis|" + row.RepoRoot);
                 if (BasisUpdateText.DescribeLeftovers(row.Name, result.Leftovers) is { } leftovers)
@@ -1301,9 +1306,17 @@ public sealed partial class InstallsViewModel : ObservableObject
             case BasisUpdateResultKind.Conflicts:
                 row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, info.Branch, null, null, true, null, info.Operation));
                 _shell.RefreshBasisUpdateNotice();
-                await ResolveBasisUpdateAsync(row, info, unityBefore);
+                await ResolveBasisUpdateAsync(row, info, editorBefore);
                 return;
             default:
+                if (result.Failure is BasisUpdateFailure.BuildFailed or BasisUpdateFailure.BuildCancelled)
+                {
+                    await ReloadRowAsync(row);
+                    if (switching) SyncPackageProjects();
+                    _shell.SetStatus(result.Detail ?? "Client build failed.",
+                        StatusKind.Error, row.Name, () => RebuildClientAsync(row), "basis|" + row.RepoRoot);
+                    break;
+                }
                 _shell.SetStatus(switching
                     ? L.Tr("installs.status.switchBranchFailed", row.Name, BasisUpdateText.DescribeFailure(result.Failure, result.Detail))
                     : L.Tr("installs.status.basisUpdateFailed", row.Name, BasisUpdateText.DescribeFailure(result.Failure, result.Detail)), StatusKind.Error, row.Name,
@@ -1313,13 +1326,29 @@ public sealed partial class InstallsViewModel : ObservableObject
         await RefreshBasisStateAsync(row, allowFetch: switching);
     }
 
+    private async Task RebuildClientAsync(InstallRow row, ProjectService.CloneCheckout? checkout = null)
+    {
+        try
+        {
+            if (checkout is not null) await checkout.VerifyAsync(_git, row.Install);
+            await row.Install.Engine.BuildClientAsync(row.Install.ProjectPath, CancellationToken.None);
+            _shell.SetStatus($"{row.Name} client build completed.", StatusKind.Success, row.Name);
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write($"Building the {row.Name} client", ex);
+            _shell.SetStatus($"{row.Name} client build failed. {ex.Message}", StatusKind.Error, row.Name,
+                () => RebuildClientAsync(row, checkout), "basis-build|" + row.RepoRoot);
+        }
+    }
+
     private async Task SetUpGitAsync(InstallRow row)
     {
         row.IsBusy = true;
         _shell.SetStatus(L.Tr("installs.status.gitSetup", row.Name));
         var activity = _shell.BeginActivity(L.Tr("installs.status.gitSetup", row.Name), row.Name);
         BasisStepResult init;
-        try { init = await _updates.InitializeRepositoryAsync(row.RepoRoot, row.UnityProjectPath, line => ReportActivity(activity, line)); }
+        try { init = await _updates.InitializeRepositoryAsync(row.RepoRoot, row.ProjectPath, line => ReportActivity(activity, line)); }
         catch (Exception ex)
         {
             DiagnosticLog.Write($"Recording {row.RepoRoot} in a new git repository", ex);
@@ -1364,7 +1393,7 @@ public sealed partial class InstallsViewModel : ObservableObject
     private async Task<string?> BackupAsync(InstallRow? row, string? destDir = null)
     {
         if (row is null) return null;
-        if (!BackupService.LooksLikeUnityProject(row.UnityProjectPath))
+        if (!row.Install.Layout.CanBackUp)
         {
             _shell.SetStatus(L.Tr("installs.status.noUnityToBackup", row.Name), StatusKind.Error);
             return null;
@@ -1377,7 +1406,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         try
         {
             var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-            var zip = await BackupService.CreateBackupAsync(row.UnityProjectPath, folder, stamp,
+            var zip = await BackupService.CreateBackupAsync(row.Install.Layout, folder, stamp,
                 msg => Dispatcher.UIThread.Post(() =>
                 {
                     if (cancel.IsCancellationRequested)
@@ -1426,7 +1455,7 @@ public sealed partial class InstallsViewModel : ObservableObject
     /// </summary>
     private async Task<bool> PromptBackupAsync(InstallRow row, string action)
     {
-        if (!row.HasUnityProject) return true; // nothing to back up
+        if (!row.HasProject) return true; // nothing to back up
         var window = GetMainWindow();
         if (window is null) return true;
 
@@ -1456,7 +1485,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             DiagnosticLog.Write($"Reading the incoming Unity version for {row.RepoRoot}", ex);
             return null;
         }
-        if (next is null || string.Equals(next, row.UnityVersion, StringComparison.OrdinalIgnoreCase))
+        if (next is null || string.Equals(next, row.EditorVersion, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
@@ -1465,7 +1494,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         {
             return null;
         }
-        var result = await new UnityChangeBackupDialog(row.Name, row.UnityVersion, next, DefaultBackupDir(row)).ShowDialog<UnityChangeBackupResult?>(window);
+        var result = await new UnityChangeBackupDialog(row.Name, row.EditorVersion, next, DefaultBackupDir(row)).ShowDialog<UnityChangeBackupResult?>(window);
         if (result is null || result.Choice == BackupChoice.Cancel)
         {
             return false;
@@ -1509,8 +1538,8 @@ public sealed partial class InstallsViewModel : ObservableObject
         var row = AddRow(install, activate: true);
         await PersistAsync();
         _ = RefreshBasisStateAsync(row, allowFetch: true);
-        var note = install.HasUnityProject ? "" : L.Tr("installs.status.noUnityDetectedNote");
-        _shell.SetStatus(L.Tr("installs.status.added", install.Name, note), install.HasUnityProject ? StatusKind.Success : StatusKind.Info);
+        var note = install.HasProject ? "" : L.Tr("installs.status.noUnityDetectedNote");
+        _shell.SetStatus(L.Tr("installs.status.added", install.Name, note), install.HasProject ? StatusKind.Success : StatusKind.Info);
     }
 
     private async Task FindProjectsAsync()
@@ -1530,7 +1559,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         var added = new List<InstallRow>();
         foreach (var project in projects)
         {
-            if (Installs.Any(r => Platform.PathsEqual(r.RepoRoot, project.RepoRoot) || Platform.PathsEqual(r.Install.UnityProjectPath, project.UnityProjectPath))) continue;
+            if (Installs.Any(r => Platform.PathsEqual(r.RepoRoot, project.RepoRoot) || Platform.PathsEqual(r.Install.ProjectPath, project.ProjectPath))) continue;
             var alias = string.Equals(project.Name, Path.GetFileName(project.RepoRoot), StringComparison.Ordinal) ? null : project.Name;
             var install = await _installService.LoadAsync(project.RepoRoot, alias);
             if (install.IsBasisProject) added.Add(AddRow(install, activate: _activeRow is null));
@@ -1591,7 +1620,7 @@ public sealed partial class InstallsViewModel : ObservableObject
             await SetUpBpmProjectAsync(picked, choice);
             return;
         }
-        await CloneNewProjectAsync(picked, choice.LeaveOut, choice.Url, choice.At, choice.DisplayName);
+        await CloneNewProjectAsync(picked, choice.LeaveOut, choice.Url, choice.At, choice.DisplayName, choice.Engine);
     }
 
     private async Task SetUpBpmProjectAsync(string picked, NewProjectChoice choice)
@@ -1606,17 +1635,12 @@ public sealed partial class InstallsViewModel : ObservableObject
         var label = L.Tr("installs.status.settingUpProject");
         _shell.SetStatus(label, StatusKind.Info, Path.GetFileName(picked));
         var (activity, cancel) = _shell.BeginCancellableActivity(label, Path.GetFileName(picked));
-        var bpm = new BpmService(_git) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() };
+        var bpm = new BpmService(_git, _projects) { PackageLists = _shell.PackagesVM.RegistryPackageListsAsync, Catalogs = _ => _shell.PackagesVM.CatalogForSetupAsync() };
         BpmResult result;
         try
         {
             void Progress(string line) => ReportActivity(activity, line);
-            result = await Task.Run(() => bpm.InitAsync(picked, choice.Content, BpmService.BasisUrl, choice.At, choice.Packages.Count == 0 ? null : choice.Packages, copyTemplate: !choice.Content, Progress, cancel));
-            if (result.Ok && choice.Edits.Count > 0)
-            {
-                var tree = await Task.Run(() => bpm.AddWorkingTreeAsync(picked, choice.TreeName, choice.Url, choice.Branch, choice.Edits, null, Progress, cancel));
-                result = new BpmResult(tree.Ok, result.Issues.Concat(tree.Issues).ToList(), result.Done.Concat(tree.Done).ToList());
-            }
+            result = await Task.Run(() => bpm.InitAsync(choice.Initialization with { ProjectPath = picked }, Progress, cancel));
             if (result.Ok && choice.PackageLists is { Count: > 0 } lists)
             {
                 var added = await AddPackageListsAsync(bpm, picked, lists, Progress, cancel);
@@ -1641,8 +1665,9 @@ public sealed partial class InstallsViewModel : ObservableObject
         if (!result.Ok)
         {
             var first = result.Issues.FirstOrDefault(i => i.Level == BpmIssueLevel.Error)?.Message ?? result.Summary;
-            _shell.SetStatus(L.Tr("installs.status.setupFailed", first), StatusKind.Error, Path.GetFileName(picked), BpmStore.Exists(picked) ? null : Retry, key);
-            if (!BpmStore.Exists(picked))
+            var layout = choice.Engine?.Layout(picked) ?? _projects.Layout(picked);
+            _shell.SetStatus(L.Tr("installs.status.setupFailed", first), StatusKind.Error, Path.GetFileName(picked), BpmStore.Exists(layout) ? null : Retry, key);
+            if (!BpmStore.Exists(layout))
             {
                 return;
             }
@@ -1695,10 +1720,10 @@ public sealed partial class InstallsViewModel : ObservableObject
         return new BpmResult(!issues.Any(i => i.Level == BpmIssueLevel.Error), issues, done);
     }
 
-    private async Task CloneNewProjectAsync(string picked, IReadOnlyList<BasisPart> leaveOut, string? url = null, string? branch = null, string? displayName = null)
+    public async Task CloneNewProjectAsync(string picked, IReadOnlyList<BasisPart> leaveOut, string? url = null, string? branch = null, string? displayName = null, ProjectEngine? selected = null)
     {
         var key = "clone|" + picked;
-        Task Retry() => CloneNewProjectAsync(picked, leaveOut, url, branch, displayName);
+        Task Retry() => CloneNewProjectAsync(picked, leaveOut, url, branch, displayName, selected);
         try
         {
             if (Directory.Exists(picked) && Directory.EnumerateFileSystemEntries(picked).Any())
@@ -1709,20 +1734,15 @@ public sealed partial class InstallsViewModel : ObservableObject
             var cloningText = L.Tr("installs.status.cloningBasis");
             _shell.SetStatus(cloningText, StatusKind.Info, Path.GetFileName(picked));
             var (activity, cancel) = _shell.BeginCancellableActivity(cloningText, Path.GetFileName(picked));
-            GitResult result;
+            ProjectService.CloneOutcome outcome;
             try
             {
-                result = await _git.CloneAsync(
-                    url ?? BasisInstallService.BasisRepoUrl,
-                    picked,
-                    branch ?? BasisInstallService.DefaultBranch,
-                    line => ReportActivity(activity, line),
-                    cancel,
-                    sparsePatterns: BasisPartsService.ClonePatterns(leaveOut));
+                outcome = await _projects.CloneBasisWithBuildAsync(_git, picked, url ?? (selected ?? _projects.DefaultEngine).Basis.Url,
+                    branch, leaveOut, line => ReportActivity(activity, line), cancel, selected);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
-                var cleaned = await Task.Run(() => EmptyFolder(picked));
+                var cleaned = !_projects.IsProject(picked) && await Task.Run(() => EmptyFolder(picked));
                 _shell.SetStatus(L.Tr(cleaned ? "installs.status.cloneCancelled" : "installs.status.cloneCancelledLeftovers", picked), StatusKind.Info, Path.GetFileName(picked));
                 return;
             }
@@ -1730,9 +1750,9 @@ public sealed partial class InstallsViewModel : ObservableObject
             {
                 _shell.EndActivity(activity);
             }
-            if (!result.Ok)
+            if (!outcome.CheckoutCompleted)
             {
-                _shell.SetStatus(L.Tr("installs.status.cloneFailed", Tail(result.Output)), StatusKind.Error, Path.GetFileName(picked), Retry, key);
+                _shell.SetStatus(L.Tr("installs.status.cloneFailed", Tail(outcome.Result.Output)), StatusKind.Error, Path.GetFileName(picked), Retry, key);
                 return;
             }
             _shell.ClearFailure(key);
@@ -1745,8 +1765,16 @@ public sealed partial class InstallsViewModel : ObservableObject
             }
 
             install.Alias = displayName;
-            AddRow(install, activate: true, opened: DateTimeOffset.UtcNow);
+            var row = AddRow(install, activate: true, opened: DateTimeOffset.UtcNow);
             await PersistAsync();
+            if (outcome.BuildIncomplete)
+            {
+                var message = outcome.BuildCancelled
+                    ? "Clone completed; the client build was cancelled. The checkout is still available."
+                    : $"Clone completed, but the client build failed. {outcome.BuildError}";
+                _shell.SetStatus(message, StatusKind.Error, row.Name, () => RebuildClientAsync(row, outcome.Checkout), key);
+                return;
+            }
             _shell.SetStatus(leaveOut.Count == 0
                 ? L.Tr("installs.status.basisCloned", install.DisplayName)
                 : L.Tr("installs.status.basisClonedWithout", install.DisplayName, PartsText.Names(leaveOut)), StatusKind.Success);
@@ -1780,7 +1808,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         {
             location = remembered;
         }
-        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(location, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync, _shell.PackagesVM.RegistryPackageListsAsync));
+        var choice = await BasisPM.App.Services.Dialogs.ChooseNewProjectAsync(new CloneBasisViewModel(location, settings.CloneLeaveOut, _git.ListRemoteBranchesAsync, _git.GetRemoteDefaultBranchAsync, _shell.PackagesVM.RegistryPackageListsAsync, _projects, _git));
         if (choice is null)
         {
             return null;
@@ -1797,7 +1825,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         if (!row.Install.IsGitRepo) { _shell.SetStatus(L.Tr("installs.status.notGitRepo", row.Name), StatusKind.Error); return; }
         if (!_git.IsAvailable) { _shell.SetStatus(L.Tr("installs.status.gitNotFound"), StatusKind.Error); return; }
         if (row.IsBusy) { _shell.SetStatus(L.Tr("installs.status.partsBusy", row.Name), StatusKind.Info, row.Name); return; }
-        var model = new ProjectPartsViewModel(row.Name, () => _parts.ScanAsync(row.RepoRoot, row.UnityProjectPath));
+        var model = new ProjectPartsViewModel(row.Name, () => _parts.ScanAsync(row.RepoRoot, row.ProjectPath));
         _ = model.LoadAsync();
         if (await BasisPM.App.Services.Dialogs.EditPartsAsync(model) is { } choice) await SetPartsAsync(row, choice.LeaveOut, choice.DeleteIgnored);
     }
@@ -1807,7 +1835,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         var row = Installs.FirstOrDefault(r => Platform.PathsEqual(r.RepoRoot, install.RepoRoot));
         if (row is null) return;
         IReadOnlyList<BasisPart> leftOut;
-        try { leftOut = await _parts.LeftOutAsync(row.RepoRoot, row.UnityProjectPath); }
+        try { leftOut = await _parts.LeftOutAsync(row.RepoRoot, row.ProjectPath); }
         catch (Exception ex)
         {
             DiagnosticLog.Write($"Reading the parts left out of {row.RepoRoot}", ex);
@@ -1831,7 +1859,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         _shell.SetStatus(changing, StatusKind.Info, row.Name);
         var activity = _shell.BeginActivity(changing, row.Name);
         BasisPartsResult result;
-        try { result = await _parts.ApplyAsync(row.RepoRoot, row.UnityProjectPath, leaveOut, deleteIgnored); }
+        try { result = await _parts.ApplyAsync(row.RepoRoot, row.ProjectPath, leaveOut, deleteIgnored); }
         catch (Exception ex)
         {
             DiagnosticLog.Write($"Changing the parts of {row.RepoRoot}", ex);
@@ -1851,7 +1879,7 @@ public sealed partial class InstallsViewModel : ObservableObject
         return result;
     }
 
-    // Launches the install's Unity project — the resolved Basis/Basis subfolder (install.UnityProjectPath) —
+    // Launches the install's Unity project — the resolved Basis/Basis subfolder (install.ProjectPath) —
     // in the editor matching its ProjectVersion, falling back to Unity Hub when that version isn't installed.
     // The shell method reports its own status and handles the "no Unity project" case.
     private void OpenInUnity(InstallRow? row)
@@ -2009,16 +2037,17 @@ public sealed class InstallRow : ObservableObject
     public string Name => Install.DisplayName;
     public string FolderName => Install.Name;
     public string RepoRoot => Install.RepoRoot;
-    public string UnityProjectPath => Install.UnityProjectPath;
-    public string UnityVersion => Install.UnityVersion;
+    public string ProjectPath => Install.ProjectPath;
+    public string EditorVersion => Install.EditorVersion;
+    public bool HasProject => Install.HasProject;
     public bool HasUnityProject => Install.HasUnityProject;
-    public bool ShowsBasisChanges => Install.HasUnityProject && !Install.IsContentProject;
+    public bool ShowsBasisChanges => Install.HasProject && !Install.IsContentProject;
     public bool IsGitRepo => Install.IsGitRepo;
     public bool CanChangeBranch => Install.IsGitRepo || Install.TakesBasisFromBpm;
     private bool ShowsBpmPin => Install.TakesBasisFromBpm && !Install.IsGitRepo;
     public string? BpmCheckout { get; private set; }
     public string? BpmBranch { get; private set; }
-    public string ChangeBranchTooltip => L.Tr(ShowsBpmPin ? "installs.tooltip.changeBpmBranch" : "installs.tooltip.changeBranch");
+    public string ChangeBranchTooltip => L.Tr(ShowsBpmPin ? "installs.tooltip.changeBpmBranch" : "installs.tooltip.changeBranch", EngineName);
 
     public void SetBpmPin(string? checkout, string? branch, string commit)
     {
@@ -2031,8 +2060,10 @@ public sealed class InstallRow : ObservableObject
             RaiseBranch();
         }
     }
-    public string UnityVersionLabel => Install.HasUnityProject ? L.Tr("installs.row.unityVersion", Install.UnityVersion) : L.Tr("installs.row.noUnityProject");
-    public string UnityVersionValue => Install.HasUnityProject ? Install.UnityVersion : L.Tr("installs.row.noUnityProject");
+    public string EditorLabel => Install.HasProject ? Install.EditorLabel : L.Tr("installs.row.noUnityProject");
+    public string EngineName => Install.Engine.Name;
+    public string EditorTooltip => HasUnityProject ? L.Tr("installs.tooltip.unityVersion") : EditorLabel;
+    public string EditorVersionValue => Install.HasProject ? Install.EditorVersion : L.Tr("installs.row.noUnityProject");
 
     public string Branch { get => _branch; set { if (SetField(ref _branch, value)) RaiseBranch(); } }
     public string Commit { get => _commit; set { if (SetField(ref _commit, value)) RaiseBranch(); } }
@@ -2129,7 +2160,7 @@ public sealed class InstallRow : ObservableObject
     public string UpdateButtonLabel => BranchSwitchInProgress ? L.Tr("installs.button.finishSwitch")
         : BasisUpdateInProgress ? L.Tr("installs.button.finishUpdate") : L.Tr("installs.button.updateBasis");
     public string UpdateButtonTooltip => BranchSwitchInProgress ? L.Tr("installs.tooltip.finishSwitch")
-        : BasisUpdateInProgress ? L.Tr("installs.tooltip.finishUpdate") : L.Tr("installs.tooltip.updateBasis");
+        : BasisUpdateInProgress ? L.Tr("installs.tooltip.finishUpdate") : L.Tr("installs.tooltip.updateBasis", EngineName);
 
     public void ApplyBasisCheck(BasisUpdateCheck? check)
     {
@@ -2169,9 +2200,12 @@ public sealed class InstallRow : ObservableObject
     {
         Install = install;
         OnPropertyChanged(nameof(Name));
-        OnPropertyChanged(nameof(UnityVersion));
-        OnPropertyChanged(nameof(UnityVersionLabel));
-        OnPropertyChanged(nameof(UnityVersionValue));
+        OnPropertyChanged(nameof(EditorVersion));
+        OnPropertyChanged(nameof(EngineName));
+        OnPropertyChanged(nameof(EditorTooltip));
+        OnPropertyChanged(nameof(EditorLabel));
+        OnPropertyChanged(nameof(EditorVersionValue));
+        OnPropertyChanged(nameof(HasProject));
         OnPropertyChanged(nameof(HasUnityProject));
         OnPropertyChanged(nameof(IsGitRepo));
         OnPropertyChanged(nameof(CanChangeBranch));

@@ -91,7 +91,7 @@ public sealed class UnityCompileCheckService
         _runner = runner ?? new UnityProcessRunner();
         _poll = pollInterval ?? TimeSpan.FromMilliseconds(500);
         _settle = settle ?? TimeSpan.FromSeconds(4);
-        _isOpenInUnity = isOpenInUnity ?? UnityProjectService.IsOpenInUnity;
+        _isOpenInUnity = isOpenInUnity ?? ProjectService.Default.IsEditorOpen;
     }
 
     public static InstalledEditor? FindEditor(IEnumerable<InstalledEditor> editors, string? version) =>
@@ -158,7 +158,7 @@ public sealed class UnityCompileCheckService
         var started = DateTimeOffset.UtcNow;
         var clock = Stopwatch.StartNew();
         var project = Path.GetFullPath(request.UnityProjectPath);
-        var version = string.IsNullOrWhiteSpace(request.UnityVersion) || request.UnityVersion == "unknown" ? UnityProjectService.ReadUnityVersion(project) : request.UnityVersion.Trim();
+        var version = string.IsNullOrWhiteSpace(request.UnityVersion) || request.UnityVersion == "unknown" ? ProjectService.Default.ReadVersion(project) : request.UnityVersion.Trim();
         if (!Directory.Exists(project) || !Directory.Exists(Path.Combine(project, "Assets")))
             return new CompileCheckResult { Status = CompileCheckStatus.Inconclusive, Mode = request.Mode, Detail = $"{project} isn't a Unity project.", UnityVersion = version, Started = started, Duration = clock.Elapsed };
 
@@ -227,7 +227,7 @@ public sealed class UnityCompileCheckService
         parser.Complete();
         var summary = parser.Summary;
         var tundra = File.Exists(tundraPath) && File.GetLastWriteTimeUtc(tundraPath) != tundraBefore ? UnityLogParser.ParseTundraLog(tundraPath, project, CancellationToken.None) : null;
-        var diagnostics = Finish(Merge(summary.Diagnostics, tundra?.Diagnostics), request.Packages ?? UnityPackageMap.List(project), project);
+        var diagnostics = Finish(Merge(summary.Diagnostics, tundra?.Diagnostics), request.Packages ?? ProjectPackageMap.For(project).List(), project);
         var failed = summary.FailedAssemblies.Union(tundra?.FailedAssemblies ?? Enumerable.Empty<string>(), StringComparer.Ordinal).ToList();
 
         CompileCheckStatus status;
@@ -378,7 +378,7 @@ public sealed class UnityCompileCheckService
         parser.Complete();
         var final = parser.Summary;
         var tundra = File.Exists(tundraPath) && File.GetLastWriteTimeUtc(tundraPath) != tundraBefore ? UnityLogParser.ParseTundraLog(tundraPath, project, CancellationToken.None) : null;
-        var diagnostics = Finish(Merge(final.Diagnostics, tundra?.Diagnostics), request.Packages ?? UnityPackageMap.List(project), project);
+        var diagnostics = Finish(Merge(final.Diagnostics, tundra?.Diagnostics), request.Packages ?? ProjectPackageMap.For(project).List(), project);
         var failed = final.FailedAssemblies.Union(tundra?.FailedAssemblies ?? Enumerable.Empty<string>(), StringComparer.Ordinal).ToList();
         CompileCheckStatus status;
         string detail;
@@ -453,7 +453,7 @@ public sealed class UnityCompileCheckService
 
     private static List<CompileDiagnostic> Finish(IEnumerable<CompileDiagnostic> diagnostics, IReadOnlyList<ProjectPackageRef> packages, string project)
     {
-        var attributed = diagnostics.Select(d => d.Package is not null || d.File is null ? d : UnityPackageMap.Owner(packages, project, d.File) is { } owner ? d with { Package = owner.Id } : d)
+        var attributed = diagnostics.Select(d => d.Package is not null || d.File is null ? d : ProjectPackageMap.Owner(packages, project, d.File) is { } owner ? d with { Package = owner.Id } : d)
             .OrderBy(d => d.Severity switch { IssueSeverity.Error => 0, IssueSeverity.Warning => 1, _ => 2 })
             .ThenBy(d => d.Package ?? "", StringComparer.OrdinalIgnoreCase)
             .ThenBy(d => d.File ?? "", StringComparer.OrdinalIgnoreCase)

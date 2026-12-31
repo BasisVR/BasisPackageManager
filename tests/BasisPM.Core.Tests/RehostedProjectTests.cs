@@ -111,7 +111,7 @@ public sealed class RehostedProjectTests
             ("Basis/Packages/manifest.json", "{}\n"),
             ("Basis Server/server.txt", "s1\n"),
             ("README.md", "readme\n"));
-        var project = box.CopyProject(start, "unity-only", BasisUpdateService.BasisUnityFolder);
+        var project = box.CopyProject(start, "unity-only", ProjectService.Default.DefaultEngine.Basis.ProjectFolder);
         GitSandbox.Commit(project, "my game", ("Assets/game.txt", "game\n"));
         box.CommitUpstream("update", ("Basis/Assets/a.txt", "a2\n"), ("Basis Server/server.txt", "s2\n"), ("README.md", "readme 2\n"));
         var tip = box.CommitUpstream("server only", ("Basis Server/server.txt", "s3\n"));

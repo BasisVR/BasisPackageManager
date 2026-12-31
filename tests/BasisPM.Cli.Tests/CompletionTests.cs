@@ -59,6 +59,7 @@ public sealed class CompletionTests
         Assert.Contains("android", Complete(cli, "unity install --module an"));
     }
 
+
     [Fact]
     public async Task CompletesSavedProjectNames()
     {

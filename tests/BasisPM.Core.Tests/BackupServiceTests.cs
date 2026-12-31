@@ -20,13 +20,14 @@ public sealed class BackupServiceTests
     }
 
     [Fact]
-    public void LooksLikeUnityProject_requires_assets_and_project_settings()
+    public void Unity_backups_require_assets_and_project_settings()
     {
         using var t = new TempDir();
         var root = MakeProject(t);
-        Assert.True(BackupService.LooksLikeUnityProject(root));
-        Assert.False(BackupService.LooksLikeUnityProject(t.Combine("nope")));
-        Assert.False(BackupService.LooksLikeUnityProject(""));
+        File.Delete(Path.Combine(root, "ProjectSettings", "ProjectVersion.txt"));
+        Assert.True(BackupService.CanBackUp(root));
+        Assert.False(BackupService.CanBackUp(t.Combine("nope")));
+        Assert.False(BackupService.CanBackUp(""));
     }
 
     [Fact]
@@ -64,6 +65,20 @@ public sealed class BackupServiceTests
         await BackupService.CreateBackupAsync(root, dest, "ts", messages.Add);
 
         Assert.Contains(messages, m => m.Contains("Assets"));
+    }
+
+    [Fact]
+    public async Task A_project_root_backup_includes_root_files_but_skips_metadata_and_the_zip_itself()
+    {
+        using var t = new TempDir();
+        t.WriteFile("test.project", "1");
+        t.WriteFile("Sources/extra/source.txt", "edit");
+        t.WriteFile("Sources/.private/data", "local state");
+        t.WriteFile(".git/HEAD", "local state");
+        var layout = new TestProjectEngine().Layout(t.Path);
+        var path = await BackupService.CreateBackupAsync(layout, t.Path, "test");
+        using var zip = ZipFile.OpenRead(path);
+        Assert.Equal(new[] { "Sources/extra/source.txt", "test.project" }, zip.Entries.Select(e => e.FullName).Order(StringComparer.Ordinal));
     }
 
     [Fact]

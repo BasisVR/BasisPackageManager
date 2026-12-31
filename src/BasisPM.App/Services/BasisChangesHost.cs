@@ -28,7 +28,7 @@ public sealed class BasisChangesHost : IBasisChangesHost
     public string Repository => $"{_contribute.Owner}/{_contribute.Repo}";
 
     public Task<BasisContributeScan> ScanAsync(BasisCompareTarget target, Action<string> progress, CancellationToken ct) =>
-        Task.Run(() => _contribute.ScanAsync(_install.RepoRoot, _install.UnityProjectPath, progress, ct, target), ct);
+        Task.Run(() => _contribute.ScanAsync(_install.RepoRoot, _install.ProjectPath, progress, ct, target), ct);
 
     public async Task<string?> GetProjectRemoteAsync(string repoRoot)
     {
@@ -43,7 +43,8 @@ public sealed class BasisChangesHost : IBasisChangesHost
     public Task<IReadOnlyList<BasisDiffLine>> GetDiffAsync(BasisContributeScan scan, BasisChange change, CancellationToken ct) =>
         Task.Run(() => _contribute.GetDiffAsync(scan, change, ct: ct), ct);
 
-    public Task<IReadOnlyList<string>> ListBasisBranchesAsync() => _updates.ListBasisBranchesAsync();
+    public async Task<IReadOnlyList<string>> ListBasisBranchesAsync() =>
+        await (await _updates.UpstreamForAsync(_install.RepoRoot)).ListBranchesAsync();
 
     public Task<string?> GetTokenAsync() => _auth.GetTokenAsync();
 

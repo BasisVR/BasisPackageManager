@@ -20,7 +20,7 @@ public sealed class PackagesViewModelTests
         var raised = new List<string?>();
         PropertyChangedEventHandler track = (_, e) => raised.Add(e.PropertyName);
         vm.PropertyChanged += track;
-        vm.SetActiveInstall(new BasisInstall { RepoRoot = "r", UnityProjectPath = "r", Name = "Folder", Alias = "My World" });
+        vm.SetActiveInstall(new BasisInstall { RepoRoot = "r", ProjectPath = "r", Name = "Folder", Alias = "My World" });
         vm.PropertyChanged -= track;
         Assert.Contains(nameof(PackagesViewModel.ListHeaderLabel), raised);
         Assert.Equal("Packages for My World", vm.ListHeaderLabel);

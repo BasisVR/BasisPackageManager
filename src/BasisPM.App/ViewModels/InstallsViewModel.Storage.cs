@@ -16,8 +16,8 @@ public sealed partial class InstallsViewModel
 
     private async Task OpenSetupAsync(InstallRow? row)
     {
-        if (row is null || !row.HasUnityProject) return;
-        var model = new ProjectSetupViewModel(row.UnityProjectPath, row.Name, openParts: row.IsGitRepo ? () => EditPartsAsync(row) : null,
+        if (row is null || !row.HasProject) return;
+        var model = new ProjectSetupViewModel(row.ProjectPath, row.Name, openParts: row.IsGitRepo ? () => EditPartsAsync(row) : null,
             openBackup: () => BackupQueuedAsync(row), openStorage: () => OpenStorageAsync(row));
         await Dialogs.ShowSetupAsync(model);
     }
@@ -26,7 +26,7 @@ public sealed partial class InstallsViewModel
 
     private ProjectStorageService CreateStorage()
     {
-        var projects = new UnityProjectService();
+        var projects = _projects;
         var registry = new MountRegistry();
         var mounts = new MountService(_git, projects, registry);
         return new ProjectStorageService(new BasisDevService(_git, projects, registry, mounts), mounts);
@@ -34,7 +34,7 @@ public sealed partial class InstallsViewModel
 
     private async Task OpenStorageAsync(InstallRow? row)
     {
-        if (row is null || !row.HasUnityProject) return;
+        if (row is null || !row.HasProject) return;
         var model = new ProjectStorageViewModel(row.Install, row.Name, Storage,
             (label, work) => Queued(row, label, work),
             Dialogs.ConfirmAsync,

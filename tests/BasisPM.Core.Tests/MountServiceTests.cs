@@ -8,12 +8,12 @@ namespace BasisPM.Core.Tests;
 public sealed class MountServiceTests
 {
     private static MountService NewService(TempDir t)
-        => new(new GitService(), new UnityProjectService(), new MountRegistry(t.Path));
+        => new(new GitService(), ProjectService.Default, new MountRegistry(t.Path));
 
     private static BasisInstall Install => new()
     {
         RepoRoot = @"C:\Install",
-        UnityProjectPath = @"C:\Install",
+        ProjectPath = @"C:\Install",
         Name = "Install",
     };
 
@@ -56,6 +56,23 @@ public sealed class MountServiceTests
     }
 
     [Fact]
+    public async Task Removal_preserves_a_registered_folder_that_is_no_longer_a_clone()
+    {
+        using var t = new TempDir();
+        var (service, install, manifest) = MountedClone(t);
+        var folder = t.Combine("Basis/Packages/com.x");
+        Directory.Delete(Path.Combine(folder, ".git"), recursive: true);
+        var local = t.WriteFile("Basis/Packages/com.x/local.txt", "user files");
+        var before = File.ReadAllText(manifest);
+
+        var result = await service.RemoveAsync(install, "com.x");
+
+        Assert.True(File.Exists(local), "Removal deleted a non-clone folder.");
+        Assert.False(result.Ok);
+        Assert.Equal(before, File.ReadAllText(manifest));
+    }
+
+    [Fact]
     public async Task SwapBack_leaves_a_registered_folder_that_is_not_a_clone_untouched()
     {
         using var t = new TempDir();
@@ -64,8 +81,8 @@ public sealed class MountServiceTests
         var package = t.WriteFile("Basis/Packages/com.x/package.json", """{ "name": "com.x" }""");
         var registry = new MountRegistry(t.Combine("data"));
         registry.Add(new MountRecord(project, "com.x", t.Combine("Basis/Packages/com.x"), "https://github.com/o/r.git"));
-        var service = new MountService(new GitService(), new UnityProjectService(), registry);
-        var install = new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" };
+        var service = new MountService(new GitService(), ProjectService.Default, registry);
+        var install = new BasisInstall { RepoRoot = t.Path, ProjectPath = project, Name = "Basis" };
 
         var result = await service.UnmountAsync(install, "com.x", restoreManifest: true);
 
@@ -102,7 +119,7 @@ public sealed class MountServiceTests
         using var dll = new FileStream(t.Combine("Basis/Packages/com.x/Plugins/steam_api64.dll"), FileMode.Open, FileAccess.Read, FileShare.Read);
         using var unity = new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        Assert.Equal("Unity is using steam_api64.dll. Close Unity, then try again.", MountService.DeleteBlocker(install.UnityProjectPath, t.Combine("Basis/Packages/com.x")));
+        Assert.Equal("Unity is using steam_api64.dll. Close Unity, then try again.", MountService.DeleteBlocker(install.ProjectPath, t.Combine("Basis/Packages/com.x")));
     }
 
     [Fact]
@@ -112,7 +129,7 @@ public sealed class MountServiceTests
         var (_, install, _) = MountedClone(t);
         using var index = new FileStream(t.WriteFile("Basis/Packages/com.x/.git/index", "x"), FileMode.Open, FileAccess.Read, FileShare.Read);
 
-        Assert.Null(MountService.DeleteBlocker(install.UnityProjectPath, t.Combine("Basis/Packages/com.x")));
+        Assert.Null(MountService.DeleteBlocker(install.ProjectPath, t.Combine("Basis/Packages/com.x")));
     }
 
     [WindowsFact]
@@ -147,7 +164,7 @@ public sealed class MountServiceTests
         t.WriteFile("Basis/Packages/com.x/.git/HEAD", "ref: refs/heads/main\n");
         var registry = new MountRegistry(t.Combine("data"));
         registry.Add(new MountRecord(project, "com.x", t.Combine("Basis/Packages/com.x"), "https://github.com/o/r.git"));
-        return (new MountService(new GitService(), new UnityProjectService(), registry), new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" }, manifest);
+        return (new MountService(new GitService(), ProjectService.Default, registry), new BasisInstall { RepoRoot = t.Path, ProjectPath = project, Name = "Basis" }, manifest);
     }
 
     // Installing over a .basisdev clone the manifest doesn't use (detached)
@@ -168,8 +185,8 @@ public sealed class MountServiceTests
             Folder = ".basisdev/com.y",
             Upstream = new BasisDevUpstream { Url = "https://github.com/o/y.git" },
         });
-        var service = new MountService(new GitService(), new UnityProjectService(), new MountRegistry(t.Combine("data")));
-        var install = new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" };
+        var service = new MountService(new GitService(), ProjectService.Default, new MountRegistry(t.Combine("data")));
+        var install = new BasisInstall { RepoRoot = t.Path, ProjectPath = project, Name = "Basis" };
 
         Assert.True(await service.ActivateCloneAsync(install, "com.y"));
         Assert.Contains("\"com.y\": \"file:../.basisdev/com.y\"", File.ReadAllText(manifest));
@@ -187,9 +204,9 @@ public sealed class MountServiceTests
         t.WriteFile("Basis/.basisdev/com.y/package.json", """{ "name": "com.y" }""");
         t.WriteFile("Basis/.basisdev/com.y/.git/HEAD", "ref: refs/heads/main\n");
         BasisDevStore.Write(project, new BasisDevSidecar { Package = "com.y", Folder = ".basisdev/com.y", Upstream = new BasisDevUpstream { Url = "https://github.com/o/y.git" } });
-        var service = new MountService(new GitService(), new UnityProjectService(), new MountRegistry(t.Combine("data")));
+        var service = new MountService(new GitService(), ProjectService.Default, new MountRegistry(t.Combine("data")));
 
-        Assert.False(await service.ActivateCloneAsync(new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" }, "com.y"));
+        Assert.False(await service.ActivateCloneAsync(new BasisInstall { RepoRoot = t.Path, ProjectPath = project, Name = "Basis" }, "com.y"));
         Assert.DoesNotContain("com.y", File.ReadAllText(manifest));
     }
 

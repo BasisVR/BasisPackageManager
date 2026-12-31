@@ -111,7 +111,7 @@ public sealed class ProjectStorageViewModel : ObservableObject
         try { return await _storage.FindUnusedClonesAsync(_install, ct); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException)
         {
-            DiagnosticLog.Write($"Looking for unused clones in {_install.UnityProjectPath}", ex);
+            DiagnosticLog.Write($"Looking for unused clones in {_install.ProjectPath}", ex);
             return Array.Empty<UnusedClone>();
         }
     }
@@ -187,7 +187,7 @@ public sealed class ProjectStorageViewModel : ObservableObject
     private async Task RunAsync(string title, string body, string label, bool requiresClosedUnity, Func<Task<StorageCleanResult>> work, Func<StorageCleanResult, string> describe)
     {
         if (!IsIdle) return;
-        if (requiresClosedUnity && UnityProjectService.IsOpenInUnity(_install.UnityProjectPath))
+        if (requiresClosedUnity && _install.IsEditorOpen())
         {
             ShowError(L.Tr("dialog.storage.closeUnity", ProjectName));
             return;

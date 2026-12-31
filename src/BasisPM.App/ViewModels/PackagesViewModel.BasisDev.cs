@@ -53,7 +53,7 @@ public sealed partial class PackagesViewModel
     private IEnumerable<MountRecord> ActiveMounts(BasisInstall install)
     {
         var report = BasisDev.Scan(install);
-        foreach (var mount in _mountService.ListMounts(install.UnityProjectPath))
+        foreach (var mount in _mountService.ListMounts(install))
             if (report.Find(mount.PackageId) is { CloneActive: true }) yield return mount;
     }
 
@@ -67,13 +67,13 @@ public sealed partial class PackagesViewModel
     private async Task ScanBasisDevAsync()
     {
         if (_scanningBasisDev) { _rescanBasisDev = true; return; }
-        if (_install is null || !_install.HasUnityProject) { ClearBasisDevState(); return; }
+        if (_install is null || !_install.HasProject) { ClearBasisDevState(); return; }
         _scanningBasisDev = true;
         try
         {
             var install = _install;
             var report = await Task.Run(() => BasisDev.ScanAsync(install));
-            if (report.SafeFixes.Count > 0 && !IsBusy && _basisDevAutoFixed.Add(install.UnityProjectPath + "|" + string.Join(",", report.SafeFixes.Select(p => p.Id).Order(StringComparer.Ordinal))))
+            if (report.SafeFixes.Count > 0 && !IsBusy && _basisDevAutoFixed.Add(install.ProjectPath + "|" + string.Join(",", report.SafeFixes.Select(p => p.Id).Order(StringComparer.Ordinal))))
             {
                 var listing = report.Packages.Where(p => p.Issues.Contains(BasisDevIssueKind.Unlisted)).Select(p => p.Id).ToList();
                 var fixedUp = await Task.Run(() => BasisDev.ReconcileAsync(install));
@@ -118,7 +118,7 @@ public sealed partial class PackagesViewModel
         BasisDevIssues.Clear();
         var stale = new List<BasisDevPackage>();
         var downloads = new List<string>();
-        if (install is not null && string.Equals(_basisDevReport.UnityProjectPath, install.UnityProjectPath, StringComparison.Ordinal))
+        if (install is not null && string.Equals(_basisDevReport.ProjectPath, install.ProjectPath, StringComparison.Ordinal))
         {
             foreach (var package in _basisDevReport.Packages)
             {
@@ -154,7 +154,7 @@ public sealed partial class PackagesViewModel
 
     private async Task RunBasisDevChoiceAsync(BasisDevChoice? choice)
     {
-        if (choice is null || _install is null || !_install.HasUnityProject) return;
+        if (choice is null || _install is null || !_install.HasProject) return;
         await RunBasisDevChoiceAsync(_install, choice);
     }
 
@@ -206,14 +206,14 @@ public sealed partial class PackagesViewModel
 
     private async Task RunAllClonesAsync(BasisDevAction action)
     {
-        if (_install is not { HasUnityProject: true } install) return;
+        if (_install is not { HasProject: true } install) return;
         var ids = BasisDevIssues.Where(i => i.Package.Actions.Contains(action)).Select(i => i.Id).ToList();
         if (ids.Count == 0) return;
         var delete = action == BasisDevAction.Release;
         if (delete && !await Dialogs.ConfirmAsync(L.Tr("basisdev.confirm.deleteAllTitle", ids.Count), L.Tr("basisdev.confirm.deleteAllBody", string.Join(", ", ids)))) return;
         await ProjectWorkAsync(install, delete ? DeleteAllClonesLabel : RestoreAllClonesLabel, async () =>
         {
-            var key = "basisdev-all|" + install.UnityProjectPath;
+            var key = "basisdev-all|" + install.ProjectPath;
             var done = new List<string>();
             var failed = new List<string>();
             var needsForce = new List<string>();
@@ -286,14 +286,14 @@ public sealed partial class PackagesViewModel
 
     private async Task FixBasisDevRecordsAsync()
     {
-        if (_install is null || !_install.HasUnityProject) return;
+        if (_install is null || !_install.HasProject) return;
         await FixBasisDevRecordsAsync(_install);
     }
 
     private Task FixBasisDevRecordsAsync(BasisInstall install) =>
         ProjectWorkAsync(install, L.Tr("basisdev.button.fixRecords"), async () =>
         {
-            var key = "basisdev|" + install.UnityProjectPath;
+            var key = "basisdev|" + install.ProjectPath;
             var recorded = _basisDevReport.Packages.Count(p => p.Actions.Contains(BasisDevAction.Record));
             var forgotten = _basisDevReport.Packages.Count(p => p.Actions.Contains(BasisDevAction.Prune));
             IsBusy = true;

@@ -13,6 +13,10 @@ namespace BasisPM.Core.Services;
 
 public sealed partial class PackageAnalyzer
 {
+    private readonly ProjectService _projects;
+
+    public PackageAnalyzer(ProjectService? projects = null) => _projects = projects ?? ProjectService.Default;
+
     public const int MaxFilesPerIssue = 10;
     private const int MaxFilesPerPackage = 80000;
     private const long MaxSourceBytes = 4L * 1024 * 1024;
@@ -49,41 +53,42 @@ public sealed partial class PackageAnalyzer
         "Process", "HttpClient", "WebClient", "Socket", "IPAddress", "Vector", "Complex", "BigInteger", "Half", "Index", "int2", "int3", "int4", "float3x3", "float4x4", "half",
     };
 
-    public Task<ProjectInventory> ScanProjectAsync(string unityProjectPath, string? unityEditorPath = null, CancellationToken ct = default) =>
-        Task.Run(() => ScanProject(unityProjectPath, unityEditorPath, ct), ct);
+    public Task<ProjectInventory> ScanProjectAsync(string projectPath, string? unityEditorPath = null, CancellationToken ct = default) =>
+        Task.Run(() => ScanProject(projectPath, unityEditorPath, ct), ct);
 
-    public async Task<IReadOnlyList<PackageIssue>> CheckPackageAsync(string unityProjectPath, string packageRoot, string? packageId = null, string? unityEditorPath = null, CancellationToken ct = default)
+    public async Task<IReadOnlyList<PackageIssue>> CheckPackageAsync(string projectPath, string packageRoot, string? packageId = null, string? unityEditorPath = null, CancellationToken ct = default)
     {
-        var inventory = await ScanProjectAsync(unityProjectPath, unityEditorPath, ct).ConfigureAwait(false);
+        var inventory = await ScanProjectAsync(projectPath, unityEditorPath, ct).ConfigureAwait(false);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(packageRoot));
         var existing = inventory.Packages.FirstOrDefault(p => string.Equals(Path.TrimEndingDirectorySeparator(p.Root), root, StringComparison.OrdinalIgnoreCase));
-        var id = packageId ?? existing?.Id ?? UnityPackageMap.ReadName(root) ?? Path.GetFileName(root);
+        var id = packageId ?? existing?.Id ?? ProjectPackageMap.ReadName(root) ?? Path.GetFileName(root);
         if (existing is null || !string.Equals(existing.Id, id, StringComparison.OrdinalIgnoreCase))
             inventory = inventory.With(await Task.Run(() => InspectPackage(new ProjectPackageRef(id, root, PackageOrigin.Local), ct), ct).ConfigureAwait(false));
         return Analyze(inventory, new PackageAnalyzerOptions { Focus = new[] { id } });
     }
 
-    public ProjectInventory ScanProject(string unityProjectPath, string? unityEditorPath = null, CancellationToken ct = default)
+    public ProjectInventory ScanProject(string projectPath, string? unityEditorPath = null, CancellationToken ct = default)
     {
         var watch = Stopwatch.StartNew();
-        var project = Path.TrimEndingDirectorySeparator(Path.GetFullPath(unityProjectPath));
-        var refs = UnityPackageMap.List(project);
+        var project = Path.TrimEndingDirectorySeparator(Path.GetFullPath(projectPath));
+        var engine = _projects.Resolve(project);
+        var map = engine.PackageMap(project);
+        var refs = map.List();
         var inspected = new InspectedPackage[refs.Count];
         Parallel.For(0, refs.Count, new ParallelOptions { CancellationToken = ct }, k => inspected[k] = InspectPackage(refs[k], ct));
-        var manifest = Path.Combine(project, "Packages", "manifest.json");
-        var version = UnityProjectService.ReadUnityVersion(project);
+        var version = engine.ReadVersion(project);
         return new ProjectInventory
         {
             UnityProjectPath = project,
             UnityVersion = version == "unknown" ? null : version,
             Packages = inspected,
-            ManifestDependencies = UnityPackageMap.ReadDependencies(manifest),
-            RegistryScopes = ReadScopes(manifest),
+            ManifestDependencies = map.Dependencies,
+            RegistryScopes = map.RegistryScopes,
             EngineNamespaces = string.IsNullOrWhiteSpace(unityEditorPath) ? null : EngineNamespaces(unityEditorPath),
             EngineDlls = string.IsNullOrWhiteSpace(unityEditorPath) ? null : EngineDlls(unityEditorPath),
             ScriptingDefines = ReadScriptingDefines(project),
-            DuplicateEmbedded = FindDuplicateEmbedded(project),
-            UnresolvedPackages = UnityPackageMap.Unresolved(project, refs),
+            DuplicateEmbedded = FindDuplicateEmbedded(engine.Layout(project)),
+            UnresolvedPackages = map.Unresolved(refs),
             ScanTime = watch.Elapsed,
         };
     }
@@ -474,26 +479,10 @@ public sealed partial class PackageAnalyzer
     [GeneratedRegex(@"(?m)^guid:\s*([0-9a-fA-F]{32})\s*$")]
     private static partial Regex GuidLine();
 
-    private static List<InventoryRegistryScope> ReadScopes(string manifestPath)
-    {
-        var scopes = new List<InventoryRegistryScope>();
-        if (!File.Exists(manifestPath)) return scopes;
-        try
-        {
-            using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath), LenientJson);
-            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("scopedRegistries", out var registries) && registries.ValueKind == JsonValueKind.Array)
-                foreach (var registry in registries.EnumerateArray())
-                    if (registry.ValueKind == JsonValueKind.Object)
-                        foreach (var scope in Strings(registry, "scopes")) scopes.Add(new InventoryRegistryScope(Text(registry, "name") ?? Text(registry, "url") ?? "", scope));
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Reading the scoped registries in {manifestPath}", ex); }
-        return scopes;
-    }
-
-    public static HashSet<string> ReadScriptingDefines(string unityProjectPath)
+    public static HashSet<string> ReadScriptingDefines(string projectPath)
     {
         var defines = new HashSet<string>(StringComparer.Ordinal);
-        var path = Path.Combine(unityProjectPath, "ProjectSettings", "ProjectSettings.asset");
+        var path = Path.Combine(projectPath, "ProjectSettings", "ProjectSettings.asset");
         if (!File.Exists(path)) return defines;
         try
         {
@@ -520,7 +509,7 @@ public sealed partial class PackageAnalyzer
                 if (colon >= 0) AddDefines(defines, trimmed[(colon + 1)..]);
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Reading the scripting defines of {unityProjectPath}", ex); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DiagnosticLog.Write($"Reading the scripting defines of {projectPath}", ex); }
         return defines;
     }
 
@@ -529,16 +518,16 @@ public sealed partial class PackageAnalyzer
         foreach (var symbol in list.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) defines.Add(symbol);
     }
 
-    private static List<(string Id, string First, string Second)> FindDuplicateEmbedded(string unityProjectPath)
+    private static List<(string Id, string First, string Second)> FindDuplicateEmbedded(ProjectLayout layout)
     {
         var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var duplicates = new List<(string, string, string)>();
-        var packages = Path.Combine(unityProjectPath, "Packages");
+        var packages = layout.Packages;
         if (!Directory.Exists(packages)) return duplicates;
         foreach (var folder in Directory.EnumerateDirectories(packages).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
         {
-            if (!File.Exists(Path.Combine(folder, "package.json")) || UnityPackageMap.ReadName(folder) is not { } name) continue;
-            var relative = "Packages/" + Path.GetFileName(folder);
+            if (!File.Exists(Path.Combine(folder, "package.json")) || ProjectPackageMap.ReadName(folder) is not { } name) continue;
+            var relative = Path.Combine(layout.PackagesRelative, Path.GetFileName(folder)).Replace(Path.DirectorySeparatorChar, '/');
             if (seen.TryGetValue(name, out var first)) duplicates.Add((name, first, relative));
             else seen[name] = relative;
         }

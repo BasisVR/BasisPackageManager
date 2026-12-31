@@ -12,7 +12,7 @@ public sealed class SortingTests
     private static InstallRow Row(string name, int addedDay, int? openedDay = null)
     {
         var root = Path.Combine(Path.GetTempPath(), name);
-        return new InstallRow(new BasisInstall { RepoRoot = root, UnityProjectPath = Path.Combine(root, "Basis"), Name = name, HasUnityProject = true })
+        return new InstallRow(new BasisInstall { RepoRoot = root, ProjectPath = Path.Combine(root, "Basis"), Name = name, HasProject = true })
         {
             Added = new DateTimeOffset(2026, 1, addedDay, 0, 0, 0, TimeSpan.Zero),
             LastOpened = openedDay is { } day ? new DateTimeOffset(2026, 2, day, 0, 0, 0, TimeSpan.Zero) : null,
@@ -61,7 +61,7 @@ public sealed class SortingTests
             var shell = new MainWindowViewModel();
             var git = new GitService();
             var settings = new UserSettingsService(settingsPath);
-            var vm = new InstallsViewModel(settings, new BasisInstallService(new UnityProjectService(), git), git, new BasisUpdateService(git), shell);
+            var vm = new InstallsViewModel(settings, new BasisInstallService(ProjectService.Default, git), git, new BasisUpdateService(git), shell);
             var row = Row("Basis", 4);
             vm.Installs.Add(row);
 

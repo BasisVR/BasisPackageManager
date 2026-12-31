@@ -14,7 +14,7 @@ public sealed class PackageCheckoutTests
         history(sandbox);
         var clone = sandbox.CloneProject("clone");
         GitSandbox.Run(clone, "checkout", "-q", checkout, "--");
-        return (sandbox, new MountService(sandbox.Git, new UnityProjectService(), new MountRegistry(sandbox.Combine("data"))), clone);
+        return (sandbox, new MountService(sandbox.Git, ProjectService.Default, new MountRegistry(sandbox.Combine("data"))), clone);
     }
 
     private static void LegacyTagThenPackage(GitSandbox sandbox)

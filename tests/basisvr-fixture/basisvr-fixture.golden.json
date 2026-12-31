@@ -1,0 +1,74 @@
+{
+  "upstream": "fe48a3e7b7084e1a8cfd576ede70ca94239ee97f",
+  "fixture": "4a43bd6863d876c7c8495b4f9a84fcff92b70cca",
+  "scenarios": {
+    "game": {
+      "entries": {
+        ".basisdev": "directory",
+        ".gitignore": "61baf7a589c6d7eb2377c10f441001c1f60ed7dbc0f72086d5f096455c78894e",
+        "Packages": "directory",
+        "Packages/manifest.json": "c235686d08097a2d62504cca91c9bdd1c8eb805430635ffdcf1d55c872fbeaee",
+        "basis.config.json": "1e3914b732ddae0656f165f14645303fb5d0152cc638df2850c2a79430207921"
+      },
+      "sparse_paths": [
+        "Basis/Packages/com.basis.framework",
+        "Basis/Packages/com.basis.sdk"
+      ]
+    },
+    "template": {
+      "entries": {
+        ".basisdev": "directory",
+        ".gitignore": "61baf7a589c6d7eb2377c10f441001c1f60ed7dbc0f72086d5f096455c78894e",
+        "Assets": "directory",
+        "Assets/template.txt": "8a41510229d34e4f599e3250195980cebe331cd7945896d91a6941ec6d8247eb",
+        "Assets/template.txt.meta": "80bf12395a45334a9393fc9f1b7c6d4d5b570b18a923e9c0659d34cfbad463c8",
+        "Packages": "directory",
+        "Packages/manifest.json": "c235686d08097a2d62504cca91c9bdd1c8eb805430635ffdcf1d55c872fbeaee",
+        "ProjectSettings": "directory",
+        "ProjectSettings/ProjectVersion.txt": "c52c316dbc4632a3b8c10f21f3557e95af22ec2ed5f9b3caba0315a6e3e11972",
+        "basis.config.json": "1e3914b732ddae0656f165f14645303fb5d0152cc638df2850c2a79430207921"
+      },
+      "sparse_paths": [
+        "Basis/Packages/com.basis.framework",
+        "Basis/Packages/com.basis.sdk"
+      ]
+    },
+    "content": {
+      "entries": {
+        ".basisdev": "directory",
+        ".gitignore": "61baf7a589c6d7eb2377c10f441001c1f60ed7dbc0f72086d5f096455c78894e",
+        "Assets": "directory",
+        "Assets/template.txt": "8a41510229d34e4f599e3250195980cebe331cd7945896d91a6941ec6d8247eb",
+        "Assets/template.txt.meta": "80bf12395a45334a9393fc9f1b7c6d4d5b570b18a923e9c0659d34cfbad463c8",
+        "Packages": "directory",
+        "Packages/manifest.json": "c235686d08097a2d62504cca91c9bdd1c8eb805430635ffdcf1d55c872fbeaee",
+        "ProjectSettings": "directory",
+        "ProjectSettings/ProjectVersion.txt": "c52c316dbc4632a3b8c10f21f3557e95af22ec2ed5f9b3caba0315a6e3e11972"
+      },
+      "sparse_paths": [
+        "Basis/Assets",
+        "Basis/Packages/com.basis.framework",
+        "Basis/Packages/com.basis.sdk",
+        "Basis/ProjectSettings"
+      ]
+    },
+    "existing": {
+      "entries": {
+        ".basisdev": "directory",
+        ".gitignore": "61baf7a589c6d7eb2377c10f441001c1f60ed7dbc0f72086d5f096455c78894e",
+        "Assets": "directory",
+        "Assets/UserOwned.txt": "fc5e82a94023e56cfe8b31ad4d07f10fbaf50cf836bf1319d1d924d26e72127a",
+        "Packages": "directory",
+        "Packages/manifest.json": "c235686d08097a2d62504cca91c9bdd1c8eb805430635ffdcf1d55c872fbeaee",
+        "ProjectSettings": "directory",
+        "ProjectSettings/ProjectVersion.txt": "5337be89adb2269e4af881ec04fa792d6ae679f2b7bed4499d5a3d80278782a9",
+        "ProjectSettings/TagManager.asset": "dff6ddb658678c59d833cd901adc041571aab52627c6ea2bbf208a780583026f",
+        "basis.config.json": "1e3914b732ddae0656f165f14645303fb5d0152cc638df2850c2a79430207921"
+      },
+      "sparse_paths": [
+        "Basis/Packages/com.basis.framework",
+        "Basis/Packages/com.basis.sdk"
+      ]
+    }
+  }
+}

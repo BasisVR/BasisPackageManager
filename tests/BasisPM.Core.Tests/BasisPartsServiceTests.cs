@@ -43,6 +43,12 @@ public sealed class BasisPartsServiceTests
     }
 
     [Fact]
+    public void Clone_patterns_use_the_selected_engines_project_folder()
+    {
+        Assert.Equal(new[] { "/*", "!/Basis Server/", "!/Images/" }, BasisPartsService.ClonePatterns(Both, new TestProjectEngine()));
+    }
+
+    [Fact]
     public void Parts_are_found_by_id_or_name()
     {
         Assert.Same(BasisPartsService.Server, BasisPartsService.Find("server"));

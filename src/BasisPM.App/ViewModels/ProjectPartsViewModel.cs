@@ -96,7 +96,7 @@ public sealed class PartOption : ObservableObject
     public bool WasIncluded { get; }
     public string Name => PartsText.Name(Part);
     public string Description => PartsText.Description(Part);
-    public string Location => State?.Path ?? BasisPartsService.PathOf(Part, BasisUpdateService.BasisUnityFolder);
+    public string Location => State?.Path ?? BasisPartsService.PathOf(Part, ProjectService.Default.DefaultEngine.Basis.ProjectFolder);
     public bool ShowsLocation => Location != Name;
     public bool ShowsStatus => State is not null;
     public string StatusText => L.Tr((WasIncluded, _isIncluded) switch

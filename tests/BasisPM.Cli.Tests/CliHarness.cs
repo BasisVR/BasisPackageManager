@@ -41,12 +41,12 @@ internal sealed class CliHarness : IDisposable
     private readonly StringWriter _stdout = new(), _stderr = new();
     private readonly string _directory = Environment.CurrentDirectory;
 
-    public CliHarness(string? catalogJson = null)
+    public CliHarness(string? catalogJson = null, ProjectService? projects = null, GitService? git = null)
     {
         Settings = new UserSettingsService(Temp.Combine("data", "settings.json"));
         StateDirectory = Temp.CreateDir("state");
         var catalogs = catalogJson is null ? null : new CatalogService(new HttpClient(new StubHandler(catalogJson)));
-        App = new ConsoleApplication(Settings, new MountRegistry(Temp.CreateDir("data")), StateDirectory, catalogs);
+        App = new ConsoleApplication(Settings, new MountRegistry(Temp.CreateDir("data")), StateDirectory, catalogs, projects: projects, git: git);
         Console.SetOut(_stdout);
         Console.SetError(_stderr);
         Out.Configure(noColorFlag: true);

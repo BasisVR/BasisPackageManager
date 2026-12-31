@@ -28,8 +28,8 @@ public sealed class PackageAuthoringTests
                 GitSandbox.Run(Repo, "commit", "-q", "-m", "project");
             }
             Registry = new MountRegistry(_temp.CreateDir("data"));
-            Mounts = new MountService(Git, new UnityProjectService(), Registry);
-            Scaffold = new PackageScaffoldService(Git, new UnityProjectService(), Mounts);
+            Mounts = new MountService(Git, ProjectService.Default, Registry);
+            Scaffold = new PackageScaffoldService(Git, ProjectService.Default, Mounts);
         }
 
         public string Repo { get; }
@@ -42,12 +42,12 @@ public sealed class PackageAuthoringTests
         public BasisInstall Install(bool basisCheckout = false) => new()
         {
             RepoRoot = Repo,
-            UnityProjectPath = Unity,
+            ProjectPath = Unity,
             Name = "Proj",
             IsGitRepo = true,
-            HasUnityProject = true,
+            HasProject = true,
             IsBasisCheckout = basisCheckout,
-            UnityVersion = "6000.2.7f1",
+            EditorVersion = "6000.2.7f1",
         };
 
         public string Combine(string relative) => _temp.Combine("repo/Proj/" + relative);
@@ -190,7 +190,7 @@ public sealed class PackageAuthoringTests
         Assert.Equal("file:../.basisdev/com.studio.seats", p.Manifest()["com.studio.seats"]);
         Assert.Equal(".basisdev/com.studio.seats", BasisDevStore.Read(p.Unity, "com.studio.seats")!.Folder);
         Assert.False(File.Exists(BasisPackagesStore.FilePath(p.Unity)));
-        var scan = (await new BasisDevService(p.Git, new UnityProjectService(), p.Registry, p.Mounts).ScanAsync(p.Install())).Find("com.studio.seats")!;
+        var scan = (await new BasisDevService(p.Git, ProjectService.Default, p.Registry, p.Mounts).ScanAsync(p.Install())).Find("com.studio.seats")!;
         Assert.True(scan.CloneActive);
         Assert.Empty(scan.Issues);
         Assert.DoesNotContain(".basisdev", GitSandbox.Status(p.Repo));
@@ -210,6 +210,102 @@ public sealed class PackageAuthoringTests
         Assert.False(result.Ok);
         Assert.Contains("manifest.json already has com.studio.seats", result.Message);
         Assert.False(Directory.Exists(p.Combine(".basisdev/com.studio.seats")));
+    }
+
+    [Fact]
+    public async Task Create_refuses_and_preserves_an_existing_package_in_the_selected_workspace()
+    {
+        using var temp = new TempDir("authoring-engine");
+        temp.WriteFile("test.project", "1");
+        var folder = temp.WriteFile("Sources/com.studio.seats/package.json", "{\"name\":\"com.studio.seats\",\"version\":\"9.0.0\"}");
+        var sentinel = temp.WriteFile("Sources/com.studio.seats/keep.txt", "keep this file");
+        var projects = new ProjectService(new UnityProjectEngine(), new TestProjectEngine(supportsUnityPackageAuthoring: true));
+        var git = new GitService();
+        var registry = new MountRegistry(temp.CreateDir("data"));
+        var mounts = new MountService(git, projects, registry);
+        var scaffold = new PackageScaffoldService(git, projects, mounts);
+        var install = new BasisInstall
+        {
+            RepoRoot = temp.Path, ProjectPath = temp.Path, Name = "Project", Engine = projects.Find("Test")!, HasProject = true,
+        };
+        var beforePackage = File.ReadAllBytes(folder);
+        var beforeSentinel = File.ReadAllBytes(sentinel);
+
+        var result = await scaffold.CreateAsync(install, Request());
+
+        Assert.False(result.Ok);
+        Assert.Contains("Sources/com.studio.seats already exists", result.Message);
+        Assert.Equal(beforePackage, File.ReadAllBytes(folder));
+        Assert.Equal(beforeSentinel, File.ReadAllBytes(sentinel));
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, "Sources", "com.studio.seats", ".git")));
+        Assert.False(File.Exists(Path.Combine(temp.Path, BpmStore.ManifestFileName)));
+        Assert.Empty(install.Engine.Manifest.ReadDependencies(install.ProjectPath));
+    }
+
+    [Fact]
+    public async Task Create_refuses_Unity_scaffolds_when_the_selected_engine_does_not_support_them()
+    {
+        using var temp = new TempDir("authoring-capability");
+        temp.WriteFile("test.project", "1");
+        var engine = new TestProjectEngine();
+        var install = new BasisInstall { RepoRoot = temp.Path, ProjectPath = temp.Path, Name = "Project", Engine = engine, HasProject = true };
+        var projects = new ProjectService(new UnityProjectEngine(), engine);
+        var git = new GitService();
+        var mounts = new MountService(git, projects, new MountRegistry(temp.CreateDir("data")));
+        var scaffold = new PackageScaffoldService(git, projects, mounts);
+
+        var result = await scaffold.CreateAsync(install, Request());
+
+        Assert.False(result.Ok);
+        Assert.Contains("Unity package scaffolding isn't supported for the Test engine", result.Message);
+        Assert.False(Directory.Exists(Path.Combine(temp.Path, "Sources")));
+        Assert.False(File.Exists(Path.Combine(temp.Path, BpmStore.ManifestFileName)));
+    }
+
+    [Fact]
+    public void Create_conflict_check_ignores_a_Unity_workspace_decoy_for_another_engine()
+    {
+        using var temp = new TempDir("authoring-engine-decoy");
+        temp.WriteFile("test.project", "1");
+        var decoy = temp.WriteFile(".basisdev/com.studio.seats/package.json", "{\"name\":\"com.studio.seats\"}");
+        var projects = new ProjectService(new UnityProjectEngine(), new TestProjectEngine());
+        var git = new GitService();
+        var registry = new MountRegistry(temp.CreateDir("data"));
+        var mounts = new MountService(git, projects, registry);
+        var scaffold = new PackageScaffoldService(git, projects, mounts);
+        var install = new BasisInstall
+        {
+            RepoRoot = temp.Path, ProjectPath = temp.Path, Name = "Project", Engine = projects.Find("Test")!, HasProject = true,
+        };
+
+        Assert.Null(scaffold.FindConflict(install, "com.studio.seats"));
+        Assert.Equal("{\"name\":\"com.studio.seats\"}", File.ReadAllText(decoy));
+    }
+
+    [Fact]
+    public async Task Create_uses_the_selected_workspace_when_only_a_Unity_decoy_exists()
+    {
+        using var temp = new TempDir("authoring-engine-create-decoy");
+        temp.WriteFile("test.project", "1");
+        var decoy = temp.WriteFile(".basisdev/com.studio.seats/package.json", "{\"name\":\"com.studio.seats\"}");
+        var engine = new TestProjectEngine(supportsUnityPackageAuthoring: true);
+        var projects = new ProjectService(new UnityProjectEngine(), engine);
+        var git = new GitService();
+        var registry = new MountRegistry(temp.CreateDir("data"));
+        var mounts = new MountService(git, projects, registry);
+        var scaffold = new PackageScaffoldService(git, projects, mounts);
+        var install = new BasisInstall
+        {
+            RepoRoot = temp.Path, ProjectPath = temp.Path, Name = "Project", Engine = engine, HasProject = true,
+        };
+
+        var result = await scaffold.CreateAsync(install, Request());
+
+        Assert.True(result.Ok, result.Message);
+        Assert.Equal(Path.Combine(temp.Path, "Sources", "com.studio.seats"), result.Folder);
+        Assert.True(File.Exists(Path.Combine(result.Folder!, "package.json")));
+        Assert.Equal("{\"name\":\"com.studio.seats\"}", File.ReadAllText(decoy));
+        Assert.Equal("file:../../Sources/com.studio.seats", engine.ReadDependencies(temp.Path)["com.studio.seats"]);
     }
 
     [Theory]
@@ -434,7 +530,7 @@ public sealed class PackageAuthoringTests
     public async Task Registry_submission_forks_the_website_adds_to_packages_json_and_opens_a_pull_request()
     {
         var github = RegistryGitHub(ListedPackages);
-        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), new UnityProjectService(), new MountRegistry(Path.GetTempPath())), delay: (_, _) => Task.CompletedTask);
+        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), ProjectService.Default, new MountRegistry(Path.GetTempPath())), delay: (_, _) => Task.CompletedTask);
         var package = PackageJsonFile.Parse(PackageScaffoldService.PackageJson(Request()))!;
         var entry = PackagePublishService.EntryFor(package, UpmGitUrl.Parse("https://github.com/tester/seats.git")!, null, "Worlds", new[] { "Seats", "furniture" }, server: true);
 
@@ -483,7 +579,7 @@ public sealed class PackageAuthoringTests
     {
         const string listed = "[\n  {\n    \"id\": \"COM.Studio.Seats\",\n    \"name\": \"Old seats\"\n  },\n  {\n    \"id\": \"com.zeta.first\",\n    \"name\": \"First\"\n  }\n]\n";
         var github = RegistryGitHub(listed);
-        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), new UnityProjectService(), new MountRegistry(Path.GetTempPath())), delay: (_, _) => Task.CompletedTask);
+        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), ProjectService.Default, new MountRegistry(Path.GetTempPath())), delay: (_, _) => Task.CompletedTask);
         var package = PackageJsonFile.Parse(PackageScaffoldService.PackageJson(Request()))!;
         var entry = PackagePublishService.EntryFor(package, UpmGitUrl.Parse("https://github.com/tester/seats.git")!, null, "Worlds", Array.Empty<string>(), server: false);
 
@@ -515,7 +611,7 @@ public sealed class PackageAuthoringTests
     public async Task Registry_submission_refuses_hosts_the_registry_does_not_list()
     {
         var github = new FakeGitHub();
-        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), new UnityProjectService(), new MountRegistry(Path.GetTempPath())));
+        var publisher = new PackagePublishService(new GitService(), github.Api(), new MountService(new GitService(), ProjectService.Default, new MountRegistry(Path.GetTempPath())));
         var package = PackageJsonFile.Parse(PackageScaffoldService.PackageJson(Request()))!;
         var entry = PackagePublishService.EntryFor(package, UpmGitUrl.Parse("https://example.org/tester/seats.git")!, null, "Misc", Array.Empty<string>(), false);
 

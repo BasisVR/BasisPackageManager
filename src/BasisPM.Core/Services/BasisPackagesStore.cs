@@ -9,15 +9,18 @@ public static class BasisPackagesStore
 
     private static readonly JsonDocumentOptions PackageJson = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
 
-    public static string FilePath(string unityProjectPath) => BpmStore.ManifestPath(unityProjectPath);
+    public static string FilePath(string projectPath) => BpmStore.ManifestPath(projectPath);
 
-    public static IReadOnlyDictionary<string, BasisPackageEntry> Read(string unityProjectPath)
+    public static IReadOnlyDictionary<string, BasisPackageEntry> Read(string projectPath)
+        => Read(ProjectLayout.For(projectPath));
+
+    public static IReadOnlyDictionary<string, BasisPackageEntry> Read(ProjectLayout layout)
     {
         var result = new Dictionary<string, BasisPackageEntry>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            var manifest = BpmStore.ReadManifest(unityProjectPath);
-            var locked = BpmStore.ReadLock(unityProjectPath);
+            var manifest = BpmStore.ReadManifest(layout);
+            var locked = BpmStore.ReadLock(layout);
             foreach (var (id, package) in manifest.Packages)
                 if (BasisDevStore.IsValidId(id) && package.IsEnabled && ToEntry(package, Find(locked.Packages, id)) is { } entry) result.TryAdd(id, entry);
             // Packages a preset or another package brings in are listed through bpm-lock.json, not as their own line in bpm-manifest.json.
@@ -33,16 +36,21 @@ public static class BasisPackagesStore
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { DiagnosticLog.Write($"Reading {FilePath(unityProjectPath)}", ex); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { DiagnosticLog.Write($"Reading {FilePath(layout.Root)}", ex); }
         return result;
     }
 
-    public static BasisPackageEntry? Find(string unityProjectPath, string packageId) => Read(unityProjectPath).GetValueOrDefault(packageId);
+    public static BasisPackageEntry? Find(string projectPath, string packageId) => Read(projectPath).GetValueOrDefault(packageId);
 
-    public static void Set(string unityProjectPath, string packageId, BasisPackageEntry entry)
+    public static BasisPackageEntry? Find(ProjectLayout layout, string packageId) => Read(layout).GetValueOrDefault(packageId);
+
+    public static void Set(string projectPath, string packageId, BasisPackageEntry entry)
+        => Set(ProjectLayout.For(projectPath), packageId, entry);
+
+    public static void Set(ProjectLayout layout, string packageId, BasisPackageEntry entry)
     {
         if (!BasisDevStore.IsValidId(packageId)) throw new ArgumentException($"\"{packageId}\" can't be listed in {FileName}.");
-        BpmStore.Update(unityProjectPath, (manifest, locked) =>
+        BpmStore.Update(layout, (manifest, locked) =>
         {
             var url = entry.Url.Trim();
             var existing = Key(manifest.Packages, packageId) is { } key ? manifest.Packages[key] : null;
@@ -64,11 +72,14 @@ public static class BasisPackagesStore
         });
     }
 
-    public static bool Remove(string unityProjectPath, string packageId)
+    public static bool Remove(string projectPath, string packageId)
+        => Remove(ProjectLayout.For(projectPath), packageId);
+
+    public static bool Remove(ProjectLayout layout, string packageId)
     {
-        if (!File.Exists(FilePath(unityProjectPath)) && !File.Exists(BpmStore.LegacyPath(unityProjectPath))) return false;
+        if (!File.Exists(FilePath(layout.Root)) && !File.Exists(BpmStore.LegacyPath(layout))) return false;
         var removed = false;
-        BpmStore.Update(unityProjectPath, (manifest, locked) =>
+        BpmStore.Update(layout, (manifest, locked) =>
         {
             removed = Remove(manifest.Packages, packageId);
             Remove(locked.Packages, packageId);
@@ -78,13 +89,16 @@ public static class BasisPackagesStore
 
     /// <summary>Records that <paramref name="dependent"/> needs <paramref name="packageId"/>. A package listed without
     /// neededBy was added directly and stays that way unless <paramref name="installedForIt"/> says this install put it there.</summary>
-    public static void MarkNeededBy(string unityProjectPath, string packageId, string dependent, bool installedForIt)
+    public static void MarkNeededBy(string projectPath, string packageId, string dependent, bool installedForIt)
+        => MarkNeededBy(ProjectLayout.For(projectPath), packageId, dependent, installedForIt);
+
+    public static void MarkNeededBy(ProjectLayout layout, string packageId, string dependent, bool installedForIt)
     {
-        if (string.Equals(packageId, dependent, StringComparison.OrdinalIgnoreCase) || !Exists(unityProjectPath))
+        if (string.Equals(packageId, dependent, StringComparison.OrdinalIgnoreCase) || !Exists(layout))
         {
             return;
         }
-        BpmStore.Update(unityProjectPath, (manifest, locked) =>
+        BpmStore.Update(layout, (manifest, locked) =>
         {
             if (Find(manifest.Packages, packageId) is not { } package || package.NeededBy is null && !installedForIt)
             {
@@ -103,13 +117,16 @@ public static class BasisPackagesStore
     }
 
     /// <summary>Marks a package as added directly, so removing the packages that needed it leaves it alone.</summary>
-    public static void MarkDirect(string unityProjectPath, string packageId)
+    public static void MarkDirect(string projectPath, string packageId)
+        => MarkDirect(ProjectLayout.For(projectPath), packageId);
+
+    public static void MarkDirect(ProjectLayout layout, string packageId)
     {
-        if (!Exists(unityProjectPath))
+        if (!Exists(layout))
         {
             return;
         }
-        BpmStore.Update(unityProjectPath, (manifest, locked) =>
+        BpmStore.Update(layout, (manifest, locked) =>
         {
             if (Find(manifest.Packages, packageId) is { } package)
             {
@@ -123,14 +140,17 @@ public static class BasisPackagesStore
     }
 
     /// <summary>Takes a removed package out of every neededBy list and returns the dependencies nothing needs any more.</summary>
-    public static IReadOnlyList<string> ReleaseNeededBy(string unityProjectPath, string removedId)
+    public static IReadOnlyList<string> ReleaseNeededBy(string projectPath, string removedId)
+        => ReleaseNeededBy(ProjectLayout.For(projectPath), removedId);
+
+    public static IReadOnlyList<string> ReleaseNeededBy(ProjectLayout layout, string removedId)
     {
         var unneeded = new List<string>();
-        if (!Exists(unityProjectPath))
+        if (!Exists(layout))
         {
             return unneeded;
         }
-        BpmStore.Update(unityProjectPath, (manifest, _) =>
+        BpmStore.Update(layout, (manifest, _) =>
         {
             foreach (var (id, package) in manifest.Packages)
             {
@@ -179,23 +199,23 @@ public static class BasisPackagesStore
         ForkOf = string.IsNullOrWhiteSpace(upstream.ForkOf) ? null : upstream.ForkOf,
     };
 
-    public static BasisDevSidecar? SidecarFor(string packageId, BasisPackageEntry entry) => SidecarFor(null, packageId, entry);
+    public static BasisDevSidecar? SidecarFor(string packageId, BasisPackageEntry entry) => SidecarFor((string?)null, packageId, entry);
 
-    public static BasisDevSidecar? SidecarFor(string? unityProjectPath, string packageId, BasisPackageEntry entry)
+    public static BasisDevSidecar? SidecarFor(string? projectPath, string packageId, BasisPackageEntry entry)
     {
         if (!BasisDevStore.IsValidId(packageId) || string.IsNullOrWhiteSpace(entry.Url) || !GitUrlPolicy.IsSafeRef(entry.Ref) || !GitUrlPolicy.IsSafeSubPath(entry.Path)) return null;
         var upstream = new BasisDevUpstream { Url = entry.Url.Trim(), Ref = entry.Ref, Path = entry.Path, Commit = entry.Commit, ForkOf = string.IsNullOrWhiteSpace(entry.ForkOf) ? null : entry.ForkOf.Trim() };
         string folder, mounted;
-        if (unityProjectPath is null)
+        if (projectPath is null)
         {
             folder = BasisDevStore.FolderName + "/" + packageId;
             mounted = "file:../" + folder + (string.IsNullOrEmpty(entry.Path) ? "" : "/" + entry.Path);
         }
         else
         {
-            var clone = BasisDevStore.CloneFolder(unityProjectPath, packageId);
-            folder = BasisDevStore.RelativeFolder(unityProjectPath, clone);
-            mounted = BasisDevStore.ManifestLine(unityProjectPath, string.IsNullOrEmpty(entry.Path) ? clone : Path.Combine(clone, entry.Path.Replace('/', Path.DirectorySeparatorChar)));
+            var clone = BasisDevStore.CloneFolder(projectPath, packageId);
+            folder = BasisDevStore.RelativeFolder(projectPath, clone);
+            mounted = BasisDevStore.ManifestLine(projectPath, string.IsNullOrEmpty(entry.Path) ? clone : Path.Combine(clone, entry.Path.Replace('/', Path.DirectorySeparatorChar)));
         }
         return new BasisDevSidecar
         {
@@ -206,11 +226,28 @@ public static class BasisPackagesStore
         };
     }
 
-    public static BasisDevSidecar? SidecarFor(string unityProjectPath, string packageId) =>
-        Find(unityProjectPath, packageId) is { } entry ? SidecarFor(unityProjectPath, packageId, entry) : null;
+    public static BasisDevSidecar? SidecarFor(string projectPath, string packageId) =>
+        Find(projectPath, packageId) is { } entry ? SidecarFor(projectPath, packageId, entry) : null;
 
-    public static IReadOnlyList<BasisDevSidecar> Sidecars(string unityProjectPath) =>
-        Read(unityProjectPath).Select(p => SidecarFor(unityProjectPath, p.Key, p.Value)).OfType<BasisDevSidecar>().ToList();
+    public static BasisDevSidecar? SidecarFor(ProjectLayout layout, string packageId) =>
+        Find(layout, packageId) is { } entry ? SidecarFor(layout, packageId, entry) : null;
+
+    public static BasisDevSidecar? SidecarFor(ProjectLayout layout, string packageId, BasisPackageEntry entry)
+    {
+        if (!BasisDevStore.IsValidId(packageId) || string.IsNullOrWhiteSpace(entry.Url) || !GitUrlPolicy.IsSafeRef(entry.Ref) || !GitUrlPolicy.IsSafeSubPath(entry.Path)) return null;
+        var upstream = new BasisDevUpstream { Url = entry.Url.Trim(), Ref = entry.Ref, Path = entry.Path, Commit = entry.Commit, ForkOf = string.IsNullOrWhiteSpace(entry.ForkOf) ? null : entry.ForkOf.Trim() };
+        var clone = BasisDevStore.CloneFolder(layout, packageId);
+        var folder = Path.GetRelativePath(layout.Root, clone).Replace('\\', '/');
+        var mounted = BasisDevStore.ManifestLine(layout, string.IsNullOrEmpty(entry.Path) ? clone : Path.Combine(clone, entry.Path.Replace('/', Path.DirectorySeparatorChar)));
+        return new BasisDevSidecar { Package = packageId, Folder = folder, Upstream = upstream,
+            Manifest = new BasisDevManifestLine { Original = upstream.ManifestUrl, Mounted = mounted } };
+    }
+
+    public static IReadOnlyList<BasisDevSidecar> Sidecars(string projectPath) =>
+        Read(projectPath).Select(p => SidecarFor(projectPath, p.Key, p.Value)).OfType<BasisDevSidecar>().ToList();
+
+    public static IReadOnlyList<BasisDevSidecar> Sidecars(ProjectLayout layout) =>
+        Read(layout).Select(p => SidecarFor(layout, p.Key, p.Value)).OfType<BasisDevSidecar>().ToList();
 
     public static string? ReadVersion(string? packageRoot)
     {
@@ -233,7 +270,7 @@ public static class BasisPackagesStore
 
     private static bool Remove<T>(Dictionary<string, T> map, string packageId) => Key(map, packageId) is { } key && map.Remove(key);
 
-    private static bool Exists(string unityProjectPath) => File.Exists(FilePath(unityProjectPath)) || File.Exists(BpmStore.LegacyPath(unityProjectPath));
+    private static bool Exists(ProjectLayout layout) => File.Exists(FilePath(layout.Root)) || File.Exists(BpmStore.LegacyPath(layout));
 
     private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

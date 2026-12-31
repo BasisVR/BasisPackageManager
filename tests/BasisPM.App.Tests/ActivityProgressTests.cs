@@ -136,7 +136,7 @@ public sealed class ActivityProgressTests
     public void A_paused_basis_update_is_listed_as_needing_attention()
     {
         var vm = new MainWindowViewModel();
-        var row = new InstallRow(new BasisInstall { RepoRoot = Path.Combine(Path.GetTempPath(), "paused"), UnityProjectPath = Path.Combine(Path.GetTempPath(), "paused"), Name = "Paused", Alias = "Basis Paused" });
+        var row = new InstallRow(new BasisInstall { RepoRoot = Path.Combine(Path.GetTempPath(), "paused"), ProjectPath = Path.Combine(Path.GetTempPath(), "paused"), Name = "Paused", Alias = "Basis Paused" });
         row.ApplyBasisCheck(new BasisUpdateCheck(BasisUpdateStatus.UpdateAvailable, "developer", "sha", 1, true));
         vm.InstallsVM.Installs.Add(row);
 

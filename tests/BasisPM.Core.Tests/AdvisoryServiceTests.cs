@@ -132,4 +132,26 @@ public sealed class AdvisoryServiceTests
         t.WriteFile("Proj/.basisdev/com.listed/.git/HEAD", "ref: refs/../../escape\n");
         Assert.Null(AdvisoryService.HeadCommit(clone));
     }
+
+    [Fact]
+    public void Installed_source_uses_the_selected_engines_sidecar_when_a_Unity_decoy_exists()
+    {
+        using var t = new TempDir("installed-engine-source");
+        var project = t.CreateDir("Proj");
+        var engine = new TestProjectEngine();
+        var layout = engine.Layout(project);
+        BasisDevStore.Write(layout, new BasisDevSidecar
+        {
+            Package = "com.listed",
+            Folder = "Sources/com.listed",
+            Upstream = new BasisDevUpstream { Url = "https://example.test/selected.git", Commit = GoodCommit },
+        });
+        BasisDevStore.Write(ProjectLayout.For(project), new BasisDevSidecar
+        {
+            Package = "com.listed",
+            Folder = ".basisdev/com.listed",
+            Upstream = new BasisDevUpstream { Url = "https://example.test/unity.git", Commit = BadCommit },
+        });
+        Assert.Equal(("https://example.test/selected.git", GoodCommit), AdvisoryService.InstalledSource(engine, project, "com.listed", null, null));
+    }
 }

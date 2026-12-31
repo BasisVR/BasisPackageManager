@@ -29,8 +29,11 @@ public static class PackageReplacements
     }
 
     /// <summary>Every id some installed package replaces, with the package that replaces it.</summary>
-    public static IReadOnlyDictionary<string, string> InProject(string unityProjectPath, Catalog? catalog = null) =>
-        InProject(UnityPackageMap.List(unityProjectPath, includeAssets: false), catalog);
+    public static IReadOnlyDictionary<string, string> InProject(string projectPath, Catalog? catalog = null) =>
+        InProject(ProjectService.Default.Resolve(projectPath), projectPath, catalog);
+
+    public static IReadOnlyDictionary<string, string> InProject(ProjectEngine engine, string projectPath, Catalog? catalog = null) =>
+        InProject(engine.PackageMap(projectPath).List(includeProject: false), catalog);
 
     internal static IReadOnlyDictionary<string, string> InProject(IReadOnlyList<ProjectPackageRef> installed, Catalog? catalog)
     {
@@ -46,11 +49,15 @@ public static class PackageReplacements
     }
 
     /// <summary>The packages in the project that <paramref name="packageId"/>, which is installed, replaces.</summary>
-    public static IReadOnlyList<PackageReplacement> Find(string unityProjectPath, string packageId, Catalog? catalog = null)
+    public static IReadOnlyList<PackageReplacement> Find(string projectPath, string packageId, Catalog? catalog = null)
+        => Find(ProjectService.Default.Resolve(projectPath), projectPath, packageId, catalog);
+
+    public static IReadOnlyList<PackageReplacement> Find(ProjectEngine engine, string projectPath, string packageId, Catalog? catalog = null)
     {
-        var installed = UnityPackageMap.List(unityProjectPath, includeAssets: false);
-        var lines = new Dictionary<string, string>(UnityPackageMap.ReadDependencies(Path.Combine(unityProjectPath, "Packages", "manifest.json")), StringComparer.OrdinalIgnoreCase);
-        // A package Unity hasn't downloaded yet has no folder to read, so only the registry can say what it replaces.
+        var map = engine.PackageMap(projectPath);
+        var installed = map.List(includeProject: false);
+        var lines = new Dictionary<string, string>(map.Dependencies, StringComparer.OrdinalIgnoreCase);
+        // A package the editor hasn't downloaded yet has no folder to read, so only the registry can say what it replaces.
         var replaced = installed.FirstOrDefault(p => string.Equals(p.Id, packageId, StringComparison.OrdinalIgnoreCase)) is { } replacer ? ReplacedBy(replacer, catalog)
             : lines.TryGetValue(packageId, out var version) ? Of(packageId, version, null, catalog)
             : Array.Empty<string>();

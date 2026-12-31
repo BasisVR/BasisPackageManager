@@ -16,12 +16,14 @@ public sealed class BasisContributeService
     private readonly BasisUpdateService _updates;
     private readonly GitHubApiService _api;
     private readonly Func<string, string, string, string> _pushUrl;
+    private readonly string? _repositoryOverride;
 
     public BasisContributeService(GitService git, BasisUpdateService updates, GitHubApiService api, string? repository = null, Func<string, string, string, string>? pushUrl = null)
     {
         _git = git;
         _updates = updates;
         _api = api;
+        _repositoryOverride = string.IsNullOrWhiteSpace(repository) ? null : repository;
         var slug = repository ?? (UpmGitUrl.Parse(updates.UpstreamUrl) is { IsGitHub: true } parsed ? parsed.Slug : DefaultRepository);
         var parts = slug.Split('/', 2);
         Owner = parts[0];
@@ -32,7 +34,7 @@ public sealed class BasisContributeService
     public string Owner { get; }
     public string Repo { get; }
 
-    public async Task<BasisContributeScan> ScanAsync(string projectPath, string? unityProjectPath = null, Action<string>? progress = null, CancellationToken ct = default,
+    public async Task<BasisContributeScan> ScanAsync(string projectPath, string? editorProjectPath = null, Action<string>? progress = null, CancellationToken ct = default,
         BasisCompareTarget target = BasisCompareTarget.Base)
     {
         if (!_git.IsAvailable) return Blocked(BasisContributeBlock.GitMissing);
@@ -43,6 +45,11 @@ public sealed class BasisContributeService
         if (await _git.ResolveCommitAsync(root, "HEAD", ct).ConfigureAwait(false) is null) return Blocked(BasisContributeBlock.NoCommits, null, root);
         if (await _updates.LoadStateAsync(root, ct).ConfigureAwait(false) is not null) return Blocked(BasisContributeBlock.UpdateInProgress, null, root);
         if (await _git.GetOperationInProgressAsync(root, ct).ConfigureAwait(false) is { } busy) return Blocked(BasisContributeBlock.OperationInProgress, busy, root);
+
+        var engine = editorProjectPath is null ? _updates.Projects.Resolve(projectPath) : _updates.Projects.Resolve(editorProjectPath);
+        var contributionRules = engine.Contributions;
+        if (contributionRules is null) return Blocked(BasisContributeBlock.ContributionsUnavailable, engine.Name, root);
+        var upstream = await _updates.UpstreamForAsync(engine, root, ct).ConfigureAwait(false);
 
         progress?.Invoke("Finding the Basis version this project is based on…");
         var basis = await _updates.ResolveBasisBaseAsync(root, ct).ConfigureAwait(false);
@@ -55,7 +62,7 @@ public sealed class BasisContributeService
         if (await _git.ResolveCommitAsync(root, basis.Sha, ct).ConfigureAwait(false) is null)
         {
             progress?.Invoke($"Downloading Basis {basis.Branch}…");
-            await _git.FetchBranchAsync(root, _updates.UpstreamUrl, basis.Branch, BasisUpdateService.UpstreamRefPrefix + basis.Branch, progress, ct).ConfigureAwait(false);
+            await _git.FetchBranchAsync(root, upstream.Url, basis.Branch, BasisUpdateService.UpstreamRefPrefix + basis.Branch, progress, ct).ConfigureAwait(false);
             if (await _git.ResolveCommitAsync(root, basis.Sha, ct).ConfigureAwait(false) is null)
                 return Blocked(BasisContributeBlock.BaseMissing, basis.Sha, root) with { Base = basis };
         }
@@ -64,7 +71,7 @@ public sealed class BasisContributeService
         var layout = basis.Layout;
         var (snapshot, error) = await _git.SnapshotWorkingTreeAsync(root, layout.ProjectFolder.Length == 0 ? null : layout.ProjectFolder, ct).ConfigureAwait(false);
         if (snapshot is null) return Blocked(BasisContributeBlock.ReadFailed, error, root) with { Base = basis };
-        var against = await CompareWithAsync(root, basis, target, progress, ct).ConfigureAwait(false);
+        var against = await CompareWithAsync(root, basis, target, upstream.Url, progress, ct).ConfigureAwait(false);
         if (against.Block != BasisContributeBlock.None) return Blocked(against.Block, against.Detail, root) with { Base = basis, Target = target };
         var compareTree = await _git.ResolveTreeAsync(root, against.Sha!, against.Folder, ct).ConfigureAwait(false);
         if (compareTree is null) return Blocked(BasisContributeBlock.BasisFolderMissing, against.Folder, root) with { Base = basis, Target = target };
@@ -89,11 +96,14 @@ public sealed class BasisContributeService
             changes.Add(new BasisChange(Join(layout.BasisFolder, entry.Path), inProject, kind, deleted ? null : entry.NewMode, deleted ? null : entry.NewSha));
         }
 
-        var unity = unityProjectPath is null ? null : UnityFolder(root, unityProjectPath, layout);
-        var packages = unity is null ? null : await _git.ListTreeNamesAsync(root, $"{basis.Sha}:{Join(unity, "Packages")}", ct).ConfigureAwait(false);
+        var editorProjectFolder = editorProjectPath is null ? null : contributionRules?.EditorProjectFolder(root, editorProjectPath, layout);
+        var packageFolder = editorProjectFolder is null || contributionRules is null
+            ? null
+            : Join(editorProjectFolder, contributionRules.PackageFolderName);
+        var packages = packageFolder is null ? null : await _git.ListTreeNamesAsync(root, $"{basis.Sha}:{packageFolder}", ct).ConfigureAwait(false);
         var inBasis = new HashSet<string>(packages ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var groups = changes
-            .GroupBy(c => Classify(c.Path, unity))
+            .GroupBy(c => contributionRules?.Classify(c.Path, editorProjectFolder) ?? (BasisChangeArea.Repository, "", ""))
             .Select(g => new BasisChangeGroup(g.Key.Area, g.Key.Name, g.Key.Folder, g.Key.Area != BasisChangeArea.Package || inBasis.Contains(g.Key.Name),
                 g.OrderBy(c => c.Path, StringComparer.Ordinal).ToList()))
             .OrderBy(g => g.Area)
@@ -103,13 +113,15 @@ public sealed class BasisContributeService
         return new BasisContributeScan
         {
             RepoRoot = root,
+            UpstreamUrl = upstream.Url,
             Base = basis,
             BaseCommit = (await _git.GetLogAsync(root, basis.Sha, 1, ct).ConfigureAwait(false)).FirstOrDefault(),
             Target = target,
             CompareSha = against.Sha,
             CompareLabel = against.Label,
             CompareCommit = against.Sha == basis.Sha ? null : (await _git.GetLogAsync(root, against.Sha!, 1, ct).ConfigureAwait(false)).FirstOrDefault(),
-            UnityFolder = unity,
+            EditorProjectFolder = editorProjectFolder,
+            Contributions = contributionRules,
             CompareTree = compareTree,
             ProjectTree = projectTree,
             Groups = groups,
@@ -172,39 +184,14 @@ public sealed class BasisContributeService
             .ToList();
 
     public static bool IsEditorChurn(BasisContributeScan scan, BasisChange change)
-    {
-        if (change.Kind != BasisChangeKind.Modified) return false;
-        var unity = scan.UnityFolder is { Length: > 0 } folder ? folder + "/" : "";
-        var inUnity = change.Path.StartsWith(unity, StringComparison.Ordinal) ? change.Path[unity.Length..] : null;
-        if (inUnity is "Packages/packages-lock.json" or "ProjectSettings/ProjectVersion.txt" or "Assets/AddressableAssetsData/AddressableAssetSettings.asset") return true;
-        return change.Path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase) && change.Path.Contains("/Fonts/", StringComparison.OrdinalIgnoreCase);
-    }
+        => scan.Contributions?.IsEditorChurn(change, scan.EditorProjectFolder) ?? false;
 
     public static IReadOnlyList<BasisChange> ExpandSelection(BasisContributeScan scan, IEnumerable<string> paths)
     {
-        var all = new Dictionary<string, BasisChange>(StringComparer.Ordinal);
-        foreach (var change in scan.Changes) all[change.Path] = change;
-        var picked = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var path in paths)
-        {
-            if (!all.ContainsKey(path)) continue;
-            picked.Add(path);
-            if (path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
-            {
-                if (all.ContainsKey(path[..^5])) picked.Add(path[..^5]);
-            }
-            else if (all.ContainsKey(path + ".meta")) picked.Add(path + ".meta");
-            for (var folder = Parent(path); folder.Length > 0; folder = Parent(folder))
-                if (all.TryGetValue(folder + ".meta", out var meta) && meta.Kind == BasisChangeKind.Added) picked.Add(meta.Path);
-        }
-        foreach (var meta in all.Values.Where(c => c.IsMeta && c.Kind == BasisChangeKind.Deleted).OrderByDescending(c => c.Path.Length))
-        {
-            if (picked.Contains(meta.Path)) continue;
-            var folder = meta.Path[..^5] + "/";
-            var inside = all.Keys.Where(p => p.StartsWith(folder, StringComparison.Ordinal)).ToList();
-            if (inside.Count > 0 && inside.All(picked.Contains)) picked.Add(meta.Path);
-        }
-        return all.Values.Where(c => picked.Contains(c.Path)).OrderBy(c => c.Path, StringComparer.Ordinal).ToList();
+        var changes = scan.Changes.ToList();
+        if (scan.Contributions is { } rules) return rules.ExpandSelection(changes, paths);
+        var all = changes.ToDictionary(change => change.Path, StringComparer.Ordinal);
+        return paths.Where(all.ContainsKey).Distinct(StringComparer.Ordinal).Select(path => all[path]).OrderBy(change => change.Path, StringComparer.Ordinal).ToList();
     }
 
     public static string SuggestBranch(string? name, DateTimeOffset now)
@@ -244,6 +231,9 @@ public sealed class BasisContributeService
         if (scan.IsBlocked || scan.Base is null) return BasisContributeResult.Fail("This project couldn't be compared with Basis.");
         if (!scan.CanContribute) return BasisContributeResult.Fail("Compare with the Basis version this project is based on to send changes.");
         var root = scan.RepoRoot;
+        var parts = (_repositoryOverride ?? (UpmGitUrl.Parse(scan.UpstreamUrl) is { IsGitHub: true } selected ? selected.Slug : DefaultRepository)).Split('/', 2);
+        var owner = parts[0];
+        var repo = parts.Length > 1 ? parts[1] : parts[0];
         var title = draft.Title.Trim();
         var branch = draft.Branch.Trim();
         var target = draft.TargetBranch.Trim();
@@ -252,30 +242,30 @@ public sealed class BasisContributeService
         if (!await _git.IsValidBranchNameAsync(root, target, ct).ConfigureAwait(false)) return BasisContributeResult.Fail($"'{target}' isn't a valid branch name.");
         void Report(string line) => progress?.Invoke(Scrub(line, token));
 
-        Report($"Checking {Owner}/{Repo} on GitHub…");
-        var upstream = await _api.GetRepoAsync(token, Owner, Repo, ct).ConfigureAwait(false);
-        if (upstream is null) return BasisContributeResult.Fail($"Couldn't look up {Owner}/{Repo} on GitHub. Check your connection and sign-in, then try again.");
+        Report($"Checking {owner}/{repo} on GitHub…");
+        var upstream = await _api.GetRepoAsync(token, owner, repo, ct).ConfigureAwait(false);
+        if (upstream is null) return BasisContributeResult.Fail($"Couldn't look up {owner}/{repo} on GitHub. Check your connection and sign-in, then try again.");
 
         Report("Creating the commit…");
         var author = string.IsNullOrWhiteSpace(user.Name) ? user.Login : user.Name!;
         var commit = await CreateCommitAsync(scan, paths, ComposeMessage(draft), author, user.NoReplyEmail, ct).ConfigureAwait(false);
         if (!commit.Ok || commit.Commit is null) return BasisContributeResult.Fail(commit.Error ?? "Couldn't create the commit for the pull request.");
 
-        var pushOwner = Owner;
-        var pushRepo = Repo;
+        var pushOwner = owner;
+        var pushRepo = repo;
         var forked = false;
         if (!upstream.CanPush)
         {
-            Report($"Forking {Owner}/{Repo}…");
+            Report($"Forking {owner}/{repo}…");
             GitHubRepo fork;
-            try { fork = await _api.ForkRepoAsync(token, Owner, Repo, ct).ConfigureAwait(false); }
+            try { fork = await _api.ForkRepoAsync(token, owner, repo, ct).ConfigureAwait(false); }
             catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or JsonException)
             {
-                DiagnosticLog.Write($"Forking {Owner}/{Repo}", ex);
+                DiagnosticLog.Write($"Forking {owner}/{repo}", ex);
                 return BasisContributeResult.Fail(Scrub(ex.Message, token), commit.Commit);
             }
             pushOwner = fork.Owner?.Login is { Length: > 0 } login ? login : user.Login;
-            pushRepo = fork.Name.Length > 0 ? fork.Name : Repo;
+            pushRepo = fork.Name.Length > 0 ? fork.Name : repo;
             forked = true;
             await WaitForForkAsync(token, pushOwner, pushRepo, Report, ct).ConfigureAwait(false);
             Report($"Updating {target} on {pushOwner}/{pushRepo}…");
@@ -283,7 +273,7 @@ public sealed class BasisContributeService
         }
 
         Report($"Downloading Basis {target}…");
-        await _git.FetchBranchAsync(root, _updates.UpstreamUrl, target, BasisUpdateService.UpstreamRefPrefix + target, Report, ct).ConfigureAwait(false);
+        await _git.FetchBranchAsync(root, scan.UpstreamUrl ?? _updates.UpstreamUrl, target, BasisUpdateService.UpstreamRefPrefix + target, Report, ct).ConfigureAwait(false);
         var url = _pushUrl(pushOwner, pushRepo, token);
         var remote = await _git.ListRemoteRefsAsync(root, url, ct).ConfigureAwait(false);
         if (remote is null) return BasisContributeResult.Fail($"Couldn't reach {pushOwner}/{pushRepo} to push. Check your connection and sign-in, then try again.", commit.Commit);
@@ -306,19 +296,19 @@ public sealed class BasisContributeService
         await _git.UpdateRefAsync(root, RefPrefix + branch, commit.Commit, null, "basispm: send changes to Basis", ct).ConfigureAwait(false);
 
         Report("Opening the pull request…");
-        if (await _api.FindOpenPullRequestAsync(token, Owner, Repo, $"{pushOwner}:{branch}", ct).ConfigureAwait(false) is { } open)
+        if (await _api.FindOpenPullRequestAsync(token, owner, repo, $"{pushOwner}:{branch}", ct).ConfigureAwait(false) is { } open)
             return BasisContributeResult.Success(open.HtmlUrl, commit.Commit, forked, updated: true);
         try
         {
             var head = forked ? $"{pushOwner}:{branch}" : branch;
-            var pr = await _api.CreatePullRequestAsync(token, Owner, Repo, title, head, target, ComposeBody(draft, scan), ct).ConfigureAwait(false);
+            var pr = await _api.CreatePullRequestAsync(token, owner, repo, title, head, target, ComposeBody(draft, scan), ct).ConfigureAwait(false);
             return BasisContributeResult.Success(pr.HtmlUrl, commit.Commit, forked, updated: false);
         }
         catch (Exception ex) when (ex is InvalidOperationException or HttpRequestException or JsonException)
         {
-            DiagnosticLog.Write($"Opening a pull request on {Owner}/{Repo}", ex);
+            DiagnosticLog.Write($"Opening a pull request on {owner}/{repo}", ex);
             return BasisContributeResult.Fail($"Pushed {branch}, but GitHub didn't open the pull request: {Scrub(ex.Message, token)}", commit.Commit,
-                $"https://github.com/{Owner}/{Repo}/compare/{target}...{pushOwner}:{branch}?expand=1");
+                $"https://github.com/{owner}/{repo}/compare/{target}...{pushOwner}:{branch}?expand=1");
         }
     }
 
@@ -352,7 +342,7 @@ public sealed class BasisContributeService
         }
     }
 
-    private async Task<(string? Sha, string Folder, string Label, BasisContributeBlock Block, string? Detail)> CompareWithAsync(string root, BasisBaseInfo basis, BasisCompareTarget target,
+    private async Task<(string? Sha, string Folder, string Label, BasisContributeBlock Block, string? Detail)> CompareWithAsync(string root, BasisBaseInfo basis, BasisCompareTarget target, string upstreamUrl,
         Action<string>? progress, CancellationToken ct)
     {
         if (target == BasisCompareTarget.Latest)
@@ -360,7 +350,7 @@ public sealed class BasisContributeService
             var branch = basis.Branch.Length > 0 ? basis.Branch : BasisInstallService.DefaultBranch;
             var localRef = BasisUpdateService.UpstreamRefPrefix + branch;
             progress?.Invoke($"Downloading the latest Basis {branch}…");
-            await _git.FetchBranchAsync(root, _updates.UpstreamUrl, branch, localRef, progress, ct).ConfigureAwait(false);
+            await _git.FetchBranchAsync(root, upstreamUrl, branch, localRef, progress, ct).ConfigureAwait(false);
             var tip = await _git.ResolveCommitAsync(root, localRef, ct).ConfigureAwait(false);
             return tip is null
                 ? (null, "", branch, BasisContributeBlock.LatestMissing, branch)
@@ -387,30 +377,6 @@ public sealed class BasisContributeService
         plan.MergeBase is { Length: > 0 } sha && plan.Kind is BasisUpdateKind.UpToDate or BasisUpdateKind.FastForward or BasisUpdateKind.Merge or BasisUpdateKind.Apply
             ? new BasisBaseInfo(sha, plan.FromBranch ?? plan.BasisBranch, plan.BaseSource, plan.Connected, plan.Layout)
             : null;
-
-    private static (BasisChangeArea Area, string Name, string Folder) Classify(string path, string? unity)
-    {
-        if (unity is null) return (BasisChangeArea.Repository, "", "");
-        var prefix = unity.Length == 0 ? "" : unity + "/";
-        if (!path.StartsWith(prefix, StringComparison.Ordinal)) return (BasisChangeArea.Repository, "", "");
-        var parts = path[prefix.Length..].Split('/');
-        return parts.Length >= 3 && parts[0] == "Packages"
-            ? (BasisChangeArea.Package, parts[1], prefix + "Packages/" + parts[1])
-            : (BasisChangeArea.Project, "", unity);
-    }
-
-    private static string? UnityFolder(string root, string unityProjectPath, BasisLayout layout)
-    {
-        var relative = Path.GetRelativePath(root, unityProjectPath).Replace('\\', '/').Trim('/');
-        if (relative == ".") relative = "";
-        if (relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(relative)) return null;
-        if (layout.ProjectFolder.Length > 0)
-        {
-            if (relative != layout.ProjectFolder && !relative.StartsWith(layout.ProjectFolder + "/", StringComparison.Ordinal)) return null;
-            relative = relative.Length > layout.ProjectFolder.Length ? relative[(layout.ProjectFolder.Length + 1)..] : "";
-        }
-        return Join(layout.BasisFolder, relative);
-    }
 
     private static BasisContributeScan Blocked(BasisContributeBlock block, string? detail = null, string root = "") =>
         new() { Block = block, Detail = detail, RepoRoot = root };

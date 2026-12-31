@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../SetupWorkflows/*.cs" Link="SetupWorkflows/%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\BasisPM.Cli\BasisPM.Cli.csproj" />
   </ItemGroup>
 

@@ -33,7 +33,9 @@ public sealed class ProjectTargetService
     {
         lock (_gate)
             if (_cache.TryGetValue(install.RepoRoot, out var cached) && DateTime.UtcNow - cached.At < Lifetime) return cached.Target;
-        var unity = install.UnityVersion is { Length: > 0 } version && version != "unknown" ? version : UnityProjectService.ReadUnityVersion(install.UnityProjectPath);
+        var unity = install.Engine is UnityProjectEngine
+            ? install.EditorVersion is { Length: > 0 } version && version != "unknown" ? version : install.Engine.ReadVersion(install.ProjectPath)
+            : null;
         DateOnly? basisDate = null;
         string? basisBranch = null;
         if (install.IsGitRepo && _git.IsAvailable)

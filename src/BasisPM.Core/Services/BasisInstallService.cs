@@ -7,10 +7,10 @@ public sealed class BasisInstallService
     public const string BasisRepoUrl = "https://github.com/BasisVR/Basis.git";
     public const string DefaultBranch = "developer";
 
-    private readonly UnityProjectService _projects;
+    private readonly ProjectService _projects;
     private readonly GitService _git;
 
-    public BasisInstallService(UnityProjectService projects, GitService git)
+    public BasisInstallService(ProjectService projects, GitService git)
     {
         _projects = projects;
         _git = git;
@@ -18,72 +18,78 @@ public sealed class BasisInstallService
 
     public async Task<BasisInstall> LoadAsync(string repoRoot, string? alias = null, CancellationToken ct = default)
     {
-        var detection = _projects.Detect(repoRoot);
-        var unityPath = detection.IsValid && detection.ResolvedPath is not null ? detection.ResolvedPath : repoRoot;
-        var hasUnity = detection.IsValid;
+        var detection = _projects.Detect(repoRoot, out var detectedEngine);
+        var projectPath = detection.IsValid && detection.ResolvedPath is not null ? detection.ResolvedPath : repoRoot;
+        var hasProject = detection.IsValid;
+        var engine = detectedEngine ?? _projects.DefaultEngine;
+        var layout = engine.Layout(projectPath);
 
         var version = "unknown";
         var manifest = new PackageManifest();
-        if (hasUnity)
+        if (hasProject)
         {
             try
             {
-                var info = await _projects.LoadAsync(unityPath, ct).ConfigureAwait(false);
-                version = info.UnityVersion;
+                var info = await _projects.LoadAsync(engine, projectPath, ct).ConfigureAwait(false);
+                version = info.EditorVersion;
                 manifest = info.Manifest;
             }
-            catch (Exception ex) { DiagnosticLog.Write($"Loading Unity project metadata from {unityPath}", ex); }
+            catch (Exception ex) { DiagnosticLog.Write($"Loading {engine.Name} project metadata from {projectPath}", ex); }
         }
 
-        var takesFromBpm = hasUnity && !HasBasisPackage(unityPath) && BpmStore.Exists(unityPath);
+        var isBasis = hasProject && HasBasisPackage(layout);
+        var takesFromBpm = hasProject && !isBasis && BpmStore.Exists(layout);
         return new BasisInstall
         {
+            Engine = engine,
             RepoRoot = repoRoot,
-            UnityProjectPath = unityPath,
+            ProjectPath = projectPath,
             Name = new DirectoryInfo(repoRoot).Name,
             Alias = string.IsNullOrWhiteSpace(alias) ? null : alias.Trim(),
-            UnityVersion = version,
+            EditorVersion = version,
             IsGitRepo = _git.IsGitRepo(repoRoot),
-            HasUnityProject = hasUnity,
-            IsBasisCheckout = hasUnity && HasBasisPackage(unityPath),
+            HasProject = hasProject,
+            IsBasisCheckout = isBasis,
             TakesBasisFromBpm = takesFromBpm,
-            IsContentProject = takesFromBpm && IsContentManifest(unityPath),
+            IsContentProject = takesFromBpm && IsContentManifest(layout),
             Manifest = manifest,
         };
     }
 
-    public UnityProjectInfo ToProjectInfo(BasisInstall install) => new()
+    public ProjectInfo ToProjectInfo(BasisInstall install) => new()
     {
-        Path = install.UnityProjectPath,
+        Path = install.ProjectPath,
         Name = install.Name,
-        UnityVersion = install.UnityVersion,
+        Engine = install.Engine,
+        EditorVersion = install.EditorVersion,
         Manifest = install.Manifest,
     };
 
     public bool IsBasisCheckout(string path)
     {
-        var detection = _projects.Detect(path);
+        var detection = _projects.Detect(path, out var engine);
         return detection.IsValid
             && detection.ResolvedPath is not null
-            && HasBasisPackage(detection.ResolvedPath);
+            && engine is not null
+            && HasBasisPackage(engine.Layout(detection.ResolvedPath));
     }
 
-    private static bool IsContentManifest(string unityProjectPath)
+    private static bool IsContentManifest(ProjectLayout layout)
     {
         try
         {
-            var manifest = BpmStore.ReadManifest(unityProjectPath);
+            var manifest = BpmStore.ReadManifest(layout);
             return manifest.Settings?.Template is not null && manifest.Checkouts?.Values.Any(c => c.Kind == BpmHeld.WorkingTree) != true;
         }
         catch (Exception ex)
         {
-            DiagnosticLog.Write($"Reading the BPM manifest of {unityProjectPath}", ex);
+            DiagnosticLog.Write($"Reading the BPM manifest of {layout.Root}", ex);
             return false;
         }
     }
 
-    private static bool HasBasisPackage(string unityProjectPath) =>
-        File.Exists(Path.Combine(unityProjectPath, "Packages", "com.basis.framework", "package.json"));
+    private static bool HasBasisPackage(ProjectLayout layout) =>
+        File.Exists(Path.Combine(layout.Packages, "com.basis.framework", "package.json"));
 
     public const int ProjectSearchDepth = 8;
     public const int RepositorySearchDepth = 2;
@@ -102,12 +108,13 @@ public sealed class BasisInstallService
             ct.ThrowIfCancellationRequested();
             var (path, depth, inRepository) = pending.Dequeue();
             progress?.Invoke(++searched);
-            if (_projects.IsUnityProject(path))
+            if (_projects.Identify(path) is { } engine)
             {
-                if (HasBasisPackage(path) || BpmStore.Exists(path))
+                var layout = engine.Layout(path);
+                if (HasBasisPackage(layout) || BpmStore.Exists(layout))
                 {
                     var repoRoot = RepoRootFor(path, root);
-                    yield return new FoundProject(repoRoot, path, UnityProjectService.ReadUnityVersion(path), SuggestedName(repoRoot, root));
+                    yield return new FoundProject(repoRoot, path, engine.ReadVersion(path), SuggestedName(repoRoot, root)) { Engine = engine };
                 }
                 continue;
             }
@@ -128,15 +135,15 @@ public sealed class BasisInstallService
 
     private static bool IsBasisFolder(string name) => name.Equals("Basis", StringComparison.OrdinalIgnoreCase);
 
-    private string RepoRootFor(string unityProjectPath, string searchRoot)
+    private string RepoRootFor(string projectPath, string searchRoot)
     {
-        for (var dir = new DirectoryInfo(unityProjectPath); dir is not null; dir = dir.Parent)
+        for (var dir = new DirectoryInfo(projectPath); dir is not null; dir = dir.Parent)
         {
             if (_git.IsGitRepo(dir.FullName))
-                return Platform.PathsEqual(_projects.Detect(dir.FullName).ResolvedPath, unityProjectPath) ? dir.FullName : unityProjectPath;
+                return Platform.PathsEqual(_projects.Detect(dir.FullName).ResolvedPath, projectPath) ? dir.FullName : projectPath;
             if (Platform.PathsEqual(dir.FullName, searchRoot)) break;
         }
-        return unityProjectPath;
+        return projectPath;
     }
 
     private static List<string> SearchableSubfolders(string path, CancellationToken ct)

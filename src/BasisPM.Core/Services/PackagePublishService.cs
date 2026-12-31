@@ -192,14 +192,14 @@ public sealed class PackagePublishService
     public static Task<IReadOnlyList<PackageIssue>> BasicChecksAsync(string packageRoot, CancellationToken ct = default) =>
         Task.Run(() => BasicChecks(packageRoot), ct);
 
-    public static async Task<IReadOnlyList<PackageIssue>> FullChecksAsync(string? unityProjectPath, string packageRoot, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<PackageIssue>> FullChecksAsync(string? projectPath, string packageRoot, CancellationToken ct = default)
     {
         var issues = (await BasicChecksAsync(packageRoot, ct).ConfigureAwait(false)).ToList();
-        if (string.IsNullOrWhiteSpace(unityProjectPath)) return issues;
+        if (string.IsNullOrWhiteSpace(projectPath)) return issues;
         try
         {
-            var editor = UnityEditorLocator.FindInstalled(UnityProjectService.ReadUnityVersion(unityProjectPath)).FirstOrDefault()?.Path is { } exe ? Path.GetDirectoryName(exe) : null;
-            foreach (var issue in await new PackageAnalyzer().CheckPackageAsync(unityProjectPath, packageRoot, null, editor, ct).ConfigureAwait(false))
+            var editor = UnityEditorLocator.FindInstalled(ProjectService.Default.ReadVersion(projectPath)).FirstOrDefault()?.Path is { } exe ? Path.GetDirectoryName(exe) : null;
+            foreach (var issue in await new PackageAnalyzer().CheckPackageAsync(projectPath, packageRoot, null, editor, ct).ConfigureAwait(false))
                 if (!issues.Any(i => i.Code == issue.Code && string.Equals(i.File, issue.File, StringComparison.OrdinalIgnoreCase))) issues.Add(issue);
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { DiagnosticLog.Write($"Checking {packageRoot} before publishing", ex); }
@@ -347,7 +347,7 @@ public sealed class PackagePublishService
             await _git.UpdateRefAsync(folder, $"refs/remotes/origin/{branch}", head, null, "publish", ct).ConfigureAwait(false);
         await _git.SetConfigAsync(folder, $"branch.{branch}.remote", "origin", ct).ConfigureAwait(false);
         await _git.SetConfigAsync(folder, $"branch.{branch}.merge", $"refs/heads/{branch}", ct).ConfigureAwait(false);
-        var line = UnityPackageMap.ReadDependencies(Path.Combine(install.UnityProjectPath, "Packages", "manifest.json")).GetValueOrDefault(packageId);
+        var line = install.Engine.Manifest.ReadDependencies(install.ProjectPath).GetValueOrDefault(packageId);
         await _mounts.RecordAsync(install, packageId, folder, cloneUrl, line).ConfigureAwait(false);
         return repo.HtmlUrl.Length > 0 ? repo.HtmlUrl : $"https://github.com/{repo.FullName}";
     }

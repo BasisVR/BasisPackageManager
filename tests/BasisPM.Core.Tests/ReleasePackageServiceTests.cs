@@ -95,7 +95,7 @@ public sealed class ReleasePackageServiceTests
         Directory.CreateDirectory(Path.Combine(project, "ProjectSettings"));
         File.WriteAllText(Path.Combine(project, "ProjectSettings", "ProjectVersion.txt"), "m_EditorVersion: 6000.0.0f1");
         File.WriteAllText(Path.Combine(project, "Packages", "manifest.json"), $$"""{ "dependencies": { "{{Id}}": "https://github.com/o/r.git" } }""");
-        var install = new BasisInstall { RepoRoot = project, UnityProjectPath = project, Name = "Proj", HasUnityProject = true };
+        var install = new BasisInstall { RepoRoot = project, ProjectPath = project, Name = "Proj", HasProject = true };
 
         var zipBytes = PackageZip("1.0.0");
         var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(zipBytes)).ToLowerInvariant();
@@ -135,6 +135,36 @@ public sealed class ReleasePackageServiceTests
         var release = await service.FindAsync("o", "r", "basis-1.0.0", Id);
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.StageAsync(project, release!));
         Assert.False(Directory.Exists(Path.Combine(project, "Packages", Id)));
+    }
+
+    [Fact]
+    public async Task Release_install_uses_the_selected_engine_layout_and_manifest()
+    {
+        using var t = new TempDir("release-selected-engine");
+        var project = t.Combine("Proj");
+        Directory.CreateDirectory(project);
+        var engine = new TestProjectEngine();
+        engine.Current.Dependencies[Id] = "https://github.com/o/r.git";
+        var install = new BasisInstall
+        {
+            Engine = engine,
+            RepoRoot = project,
+            ProjectPath = project,
+            Name = "Proj",
+            HasProject = true,
+        };
+        var service = Service(PackageZip("1.0.0"), digest: "");
+        var release = new ReleasePackage("o", "r", "basis-1.0.0", Id, $"{Id}-1.0.0.zip", "https://github.com/o/r/releases/download/basis-1.0.0/package.zip", 1, null, null);
+
+        var staged = await service.StageAsync(install, release);
+        Assert.StartsWith(Path.Combine(project, "Source", "Modules"), staged.Folder);
+        var folder = await service.CommitAsync(install, staged);
+
+        Assert.True(File.Exists(Path.Combine(folder, "package.json")));
+        Assert.True(File.Exists(Path.Combine(folder, ReleasePackageService.MarkerName)));
+        Assert.False(Directory.Exists(Path.Combine(project, "Packages")));
+        Assert.DoesNotContain(Id, engine.Current.Dependencies.Keys);
+        Assert.Equal("basis-1.0.0", ReleasePackageService.ReadMarker(install.Layout, Id)!.Tag);
     }
 
     [Fact]

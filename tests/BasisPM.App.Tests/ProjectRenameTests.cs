@@ -19,9 +19,9 @@ public sealed class ProjectRenameTests
             var shell = new MainWindowViewModel();
             var git = new GitService();
             var settings = new UserSettingsService(settingsPath);
-            var vm = new InstallsViewModel(settings, new BasisInstallService(new UnityProjectService(), git), git, new BasisUpdateService(git), shell);
+            var vm = new InstallsViewModel(settings, new BasisInstallService(ProjectService.Default, git), git, new BasisUpdateService(git), shell);
             var root = Path.Combine(Path.GetTempPath(), "Basis");
-            var row = new InstallRow(new BasisInstall { RepoRoot = root, UnityProjectPath = Path.Combine(root, "Basis"), Name = "Basis", HasUnityProject = true });
+            var row = new InstallRow(new BasisInstall { RepoRoot = root, ProjectPath = Path.Combine(root, "Basis"), Name = "Basis", HasProject = true });
             vm.Installs.Add(row);
 
             await vm.RenameAsync(row, "  Studio Game  ");

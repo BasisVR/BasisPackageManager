@@ -47,10 +47,10 @@ public static class LicenseReportService
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static LicenseReport Build(string unityProjectPath, string project, bool includeUnity = false, CancellationToken ct = default)
+    public static LicenseReport Build(string projectPath, string project, bool includeUnity = false, CancellationToken ct = default)
     {
         var packages = new List<PackageLicense>();
-        foreach (var package in UnityPackageMap.List(unityProjectPath, includeAssets: false))
+        foreach (var package in ProjectPackageMap.For(projectPath).List(includeProject: false))
         {
             ct.ThrowIfCancellationRequested();
             if (!includeUnity && IsUnityPackage(package.Id)) continue;
@@ -60,8 +60,8 @@ public static class LicenseReportService
         return new LicenseReport(project, DateTimeOffset.Now, packages);
     }
 
-    public static Task<LicenseReport> BuildAsync(string unityProjectPath, string project, bool includeUnity = false, CancellationToken ct = default) =>
-        Task.Run(() => Build(unityProjectPath, project, includeUnity, ct), ct);
+    public static Task<LicenseReport> BuildAsync(string projectPath, string project, bool includeUnity = false, CancellationToken ct = default) =>
+        Task.Run(() => Build(projectPath, project, includeUnity, ct), ct);
 
     public static bool IsUnityPackage(string id) => id.StartsWith(UnityPackagePrefix, StringComparison.OrdinalIgnoreCase);
 

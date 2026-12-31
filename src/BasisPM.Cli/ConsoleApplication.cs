@@ -9,7 +9,7 @@ namespace BasisPM.Cli;
 internal sealed partial class ConsoleApplication
 {
     private readonly GitService _git;
-    private readonly UnityProjectService _projects;
+    private readonly ProjectService _projects;
     private readonly CatalogService _catalogs;
     private readonly AdvisoryService? _advisoryService;
     private readonly PackageListService _packageLists;
@@ -43,12 +43,12 @@ internal sealed partial class ConsoleApplication
     private Catalog? _catalog;
     private readonly string _stateDirectory;
 
-    public ConsoleApplication(UserSettingsService? settings = null, MountRegistry? mountRegistry = null, string? stateDirectory = null, CatalogService? catalogs = null, AdvisoryService? advisories = null)
+    public ConsoleApplication(UserSettingsService? settings = null, MountRegistry? mountRegistry = null, string? stateDirectory = null, CatalogService? catalogs = null, AdvisoryService? advisories = null, ProjectService? projects = null, GitService? git = null)
     {
         // Keep dependency construction explicit; instance field initialization otherwise runs before
         // this body and silently depends on declaration order.
-        _git = new GitService();
-        _projects = new UnityProjectService();
+        _git = git ?? new GitService();
+        _projects = projects ?? ProjectService.Default;
         _catalogs = catalogs ?? new CatalogService();
         _advisoryService = advisories ?? (catalogs is null ? new AdvisoryService() : null);
         _packageLists = new PackageListService();
@@ -60,7 +60,7 @@ internal sealed partial class ConsoleApplication
         _installs = new BasisInstallService(_projects, _git);
         _mounts = new MountService(_git, _projects, _mountRegistry);
         _basisDev = new BasisDevService(_git, _projects, _mountRegistry, _mounts);
-        _updates = new BasisUpdateService(_git);
+        _updates = new BasisUpdateService(_git, projects: _projects);
         _serverPackages = new ServerPackageService(_git);
         _server = new BasisServerService();
         _versions = new VersionService(git: _git);
@@ -399,7 +399,7 @@ internal sealed partial class ConsoleApplication
         {
             var detection = _projects.Detect(folder);
             if (!detection.IsValid || detection.ResolvedPath is null || !_installs.IsBasisCheckout(detection.ResolvedPath)) return null;
-            if (!IsAtOrInside(folder, detection.ResolvedPath) && Directory.EnumerateDirectories(folder).Count(_projects.IsUnityProject) != 1) return null;
+            if (!IsAtOrInside(folder, detection.ResolvedPath) && Directory.EnumerateDirectories(folder).Count(_projects.IsProject) != 1) return null;
             return RootOf(settings, folder, detection.ResolvedPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

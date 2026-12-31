@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "يبدّل هذا المشروع إلى فرع git آخر من فروعه، أو ينقله إلى فرع Basis مختلف. تنتقل تعديلاتك غير المودَعة معه، ويمكنك إنشاء نسخة احتياطية أولًا. أغلق Unity قبل التبديل."
+      "value": "يبدّل هذا المشروع إلى فرع git آخر من فروعه، أو ينقله إلى فرع Basis مختلف. تنتقل تعديلاتك غير المودَعة معه، ويمكنك إنشاء نسخة احتياطية أولًا. أغلق {0} قبل التبديل."
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "أغلق Unity قبل تبديل {0} إلى فرع آخر، حتى لا يقفل الملفات أو يعيد توليدها في منتصف العملية."
+      "value": "أغلق {1} قبل تبديل {0} إلى فرع آخر، حتى لا يقفل الملفات أو يعيد توليدها في منتصف العملية."
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "يجلب أولاً الإيداعات الجديدة لفريقك من المستودع البعيد الخاص بهذا المشروع، ثم يتحقق من github.com/BasisVR/Basis بحثاً عن إيداعات جديدة على فرع Basis الذي يتبعه هذا المشروع. تراجع تغييرات Basis قبل دمج أي شيء، وتبقى تعديلاتك محفوظة. أغلق Unity قبل التحديث."
+      "value": "يجلب أولاً الإيداعات الجديدة لفريقك من المستودع البعيد الخاص بهذا المشروع، ثم يتحقق من github.com/BasisVR/Basis بحثاً عن إيداعات جديدة على فرع Basis الذي يتبعه هذا المشروع. تراجع تغييرات Basis قبل دمج أي شيء، وتبقى تعديلاتك محفوظة. أغلق {0} قبل التحديث."
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "مفتوح في Unity"
+      "value": "مفتوح في {0}"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "أغلق Unity قبل تحديث {0}، فالمشروع مفتوح فيه وقد يقفل الملفات أو يعيد توليدها أثناء التحديث."
+      "value": "أغلق {1} قبل تحديث {0}، فالمشروع مفتوح فيه وقد يقفل الملفات أو يعيد توليدها أثناء التحديث."
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} غير مشمول بملف .gitignore، لذا سيسجّل git ذاكرة Library المؤقتة الخاصة بـ Unity. أضِف ملف .gitignore خاصًا بـ Unity أولًا."
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "{0} غير مشمول بملف .gitignore، لذا سيسجّل git ملفات المشروع المُولّدة. أضِف قاعدة تجاهل له أولًا."
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "هذا المشروع مفتوح في Unity. أغلق Unity قبل التحديث حتى لا يقفل الملفات أو يعيد توليدها أثناء التحديث."
+      "value": "هذا المشروع مفتوح في {0}. أغلق {0} قبل التحديث حتى لا يقفل الملفات أو يعيد توليدها أثناء التحديث."
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "تم استنساخ Basis، لكن تعذّر العثور على مشروع Unity الخاص بـ Basis في النسخة المستنسخة."
+      "value": "تم استنساخ Basis، لكن تعذّر العثور على مشروع Basis في النسخة المستنسخة."
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "لا يبدو هذا عنوان URL لـ git يمكن لـ BPM جلبه. استخدم عنوان https أو ssh."
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "لا يبدو هذا المستودع كمشروع Basis من نوع {0}. تحقّق من اختيار المحرك أو عنوان URL للمستودع."
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "يحتوي فرع أو وسم أو التزام على أحرف لا يسمح بها git."
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "إظهار أو إخفاء تفرّع (fork) من Basis و«مساهم في Basis»، لمن يعدّلون Basis نفسه. يُحفظ اختيارك."
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "اكتشاف محرك Basis تلقائيًا (Unity هو الخيار الاحتياطي). اختر محركًا أدناه لتجاوز الاكتشاف."
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7719,6 +7731,14 @@
       "value": "للمحتوى المصنوع باستخدام Basis SDK. عندما يتحرك التثبيت، يعرض BPM ما يتغير في Assets وProjectSettings ويسألك أولًا."
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "عنوان URL لمستودع Basis"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "مستودع Git الذي يحتوي على محرك Basis والحزم المستخدمة في هذا المشروع."
+    },
+    {
       "key": "bpm.setup.packagesAll",
       "value": "كل حزم Basis"
     },
@@ -7859,6 +7879,54 @@
       "value": "أنشئ شجرة العمل في .basisdev على ذلك الفرع، بحيث تحتوي على تلك الحزم فقط، ثم اقفل واستعد وركّب."
     },
     {
+      "key": "bpm.source.heading",
+      "value": "تثبيت إصدارات الحزم من مستودع آخر"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "أضف نسخة sparse checkout من مستودع حزم منفصل دون تغيير تثبيت Basis الرئيسي."
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "تأتي الحزم المسماة من هذا المستودع عند المراجعة المحددة. يظل مستودع Basis الرئيسي مثبتًا عند مراجعته الحالية."
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "اسم نسخة العمل"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "رابط المستودع"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "معرّفات الحزم (مفصولة بفواصل)"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "المراجعة (اختياري؛ الافتراضي هو HEAD)"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "إضافة مصدر مثبّت"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "رابط Git للمستودع الذي يحتوي على هذه الحزم."
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "الحزم التي يجب أن تأتي من هذا المستودع. يجب ألّا تكون مدمجة مسبقًا أو مدرجة في المشروع."
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "فرع أو وسم أو التزام. اتركه فارغًا لتثبيت HEAD الحالي للمستودع."
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "إنشاء الاستخراج المتناثر، وقفل حزمه وتثبيتها مع محرك هذا المشروع."
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "استخدام مجلّد بدلًا من ذلك"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "جارٍ إضافة {0}…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "جارٍ إضافة المصدر {0}…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "ينقل هذا المشروع إلى فرع Basis آخر عند أحدث إيداع له. تُحفظ الملفات التي غيّرتها في Assets وProjectSettings. أغلق Unity أولاً."
+      "value": "ينقل هذا المشروع إلى فرع Basis آخر عند أحدث إيداع له. تُحفظ الملفات التي غيّرتها في Assets وProjectSettings. أغلق {0} أولاً."
     },
     {
       "key": "dialog.branchPicker.bpmHint",

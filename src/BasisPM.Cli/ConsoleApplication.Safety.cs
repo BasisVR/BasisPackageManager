@@ -92,16 +92,16 @@ internal sealed partial class ConsoleApplication
     private async Task<IReadOnlyList<(string Id, PackageAdvisory Advisory)>> PulledPackagesAsync(BasisInstall install)
     {
         var advisories = await LoadAdvisoriesAsync();
-        if (advisories.Count == 0 || !install.HasUnityProject) return Array.Empty<(string, PackageAdvisory)>();
-        var embedded = _projects.ListEmbeddedPackages(install.UnityProjectPath);
+        if (advisories.Count == 0 || !install.HasProject) return Array.Empty<(string, PackageAdvisory)>();
+        var embedded = _projects.ListEmbeddedPackages(install.ProjectPath);
         var found = new List<(string, PackageAdvisory)>();
         foreach (var id in advisories.Select(a => a.Package.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var key = install.Manifest.Dependencies.Keys.FirstOrDefault(k => k.Equals(id, StringComparison.OrdinalIgnoreCase));
-            var mount = _mounts.FindMount(install.UnityProjectPath, id);
+            var mount = _mounts.FindMount(install, id);
             var local = embedded.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
             if (key is null && mount is null && local is null) continue;
-            var (repository, commit) = AdvisoryService.InstalledSource(install.UnityProjectPath, id, mount?.OriginalManifestValue ?? (key is null ? null : install.Manifest.Dependencies[key]), mount?.FolderPath);
+            var (repository, commit) = AdvisoryService.InstalledSource(install.Engine, install.ProjectPath, id, mount?.OriginalManifestValue ?? (key is null ? null : install.Manifest.Dependencies[key]), mount?.FolderPath);
             if (AdvisoryService.Match(advisories, id, repository, commit) is { } advisory) found.Add((key ?? id, advisory));
         }
         return found;

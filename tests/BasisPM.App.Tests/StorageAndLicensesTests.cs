@@ -45,13 +45,13 @@ public sealed class StorageAndLicensesTests
         Write(root, "Project/.basisdev/com.test.loose/package.json", "{}");
         var manifest = Path.Combine(root, "Project", "Packages", "manifest.json");
         File.WriteAllText(manifest, "{ \"dependencies\": { \"com.unity.thing\": \"1.0.0\" } }");
-        return new BasisInstall { RepoRoot = Path.Combine(root, "Project"), UnityProjectPath = Path.Combine(root, "Project"), Name = "Project", HasUnityProject = true };
+        return new BasisInstall { RepoRoot = Path.Combine(root, "Project"), ProjectPath = Path.Combine(root, "Project"), Name = "Project", HasProject = true };
     }
 
     private static ProjectStorageService Service(string root)
     {
         var git = new GitService();
-        var projects = new UnityProjectService();
+        var projects = ProjectService.Default;
         var registry = new MountRegistry(Path.Combine(root, "data"));
         var mounts = new MountService(git, projects, registry);
         return new ProjectStorageService(new BasisDevService(git, projects, registry, mounts), mounts);
@@ -65,7 +65,7 @@ public sealed class StorageAndLicensesTests
         try
         {
             var install = Project(root);
-            var licenses = new LicensesViewModel(install.UnityProjectPath, "Test Project");
+            var licenses = new LicensesViewModel(install.ProjectPath, "Test Project");
 
             await licenses.LoadAsync();
 
@@ -113,7 +113,7 @@ public sealed class StorageAndLicensesTests
             Assert.Equal(new[] { "Library", "Temp", "Logs", "Development clones", "Everything else" }, storage.Rows.Select(r => r.Label));
             var library = storage.Rows[0];
             Assert.True(library.HasDangerAction);
-            Assert.Equal(DiskSpace.Human(2048 + new FileInfo(Path.Combine(install.UnityProjectPath, "Library", "PackageCache", "com.unity.thing@1.0.0", "package.json")).Length), library.SizeText);
+            Assert.Equal(DiskSpace.Human(2048 + new FileInfo(Path.Combine(install.ProjectPath, "Library", "PackageCache", "com.unity.thing@1.0.0", "package.json")).Length), library.SizeText);
             Assert.True(storage.Rows[1].HasSafeAction);
             Assert.False(storage.Rows[4].HasAction);
             Assert.Equal("Not a git clone", Assert.Single(storage.Clones).State);
@@ -122,18 +122,18 @@ public sealed class StorageAndLicensesTests
 
             await storage.CleanLibraryAsync();
             Assert.Equal(new[] { "Clean Library?" }, asked);
-            Assert.True(Directory.Exists(Path.Combine(install.UnityProjectPath, "Library")));
+            Assert.True(Directory.Exists(Path.Combine(install.ProjectPath, "Library")));
 
             answer = true;
             await storage.CleanLibraryAsync();
-            Assert.False(Directory.Exists(Path.Combine(install.UnityProjectPath, "Library")));
+            Assert.False(Directory.Exists(Path.Combine(install.ProjectPath, "Library")));
             Assert.True(storage.HasInfoStatus);
             Assert.StartsWith("Freed ", storage.StatusText);
             Assert.Equal(storage.StatusText, Assert.Single(reported).Message);
             Assert.DoesNotContain(storage.Rows, r => r.Label == "Library");
 
             await storage.ClearLogsAsync();
-            Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(install.UnityProjectPath, "Logs")));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(install.ProjectPath, "Logs")));
         }
         finally { Delete(root); }
     }
@@ -149,7 +149,7 @@ public sealed class StorageAndLicensesTests
             var asked = 0;
             var storage = new ProjectStorageViewModel(install, "Test Project", Service(root), null, (_, _) => { asked++; return Task.FromResult(true); });
             await storage.MeasureAsync();
-            var lockFile = Path.Combine(install.UnityProjectPath, "Temp", "UnityLockfile");
+            var lockFile = Path.Combine(install.ProjectPath, "Temp", "UnityLockfile");
             File.WriteAllText(lockFile, "");
 
             using (new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -161,7 +161,7 @@ public sealed class StorageAndLicensesTests
             Assert.Equal(0, asked);
             Assert.True(storage.HasErrorStatus);
             Assert.Equal("Unity has Test Project open. Close Unity, then try again.", storage.StatusText);
-            Assert.True(Directory.Exists(Path.Combine(install.UnityProjectPath, "Library")));
+            Assert.True(Directory.Exists(Path.Combine(install.ProjectPath, "Library")));
         }
         finally { Delete(root); }
     }

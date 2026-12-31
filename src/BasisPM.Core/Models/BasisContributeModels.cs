@@ -4,6 +4,15 @@ public enum BasisChangeKind { Added, Modified, Deleted }
 
 public enum BasisChangeArea { Package, Project, Repository }
 
+public interface IProjectContributionRules
+{
+    string PackageFolderName { get; }
+    string? EditorProjectFolder(string repositoryRoot, string editorProjectPath, BasisLayout layout);
+    (BasisChangeArea Area, string Name, string Folder) Classify(string path, string? editorProjectFolder);
+    bool IsEditorChurn(BasisChange change, string? editorProjectFolder);
+    IReadOnlyList<BasisChange> ExpandSelection(IEnumerable<BasisChange> changes, IEnumerable<string> paths);
+}
+
 public enum BasisCompareTarget { Base, Latest, ProjectUpstream }
 
 public enum BasisContributeBlock
@@ -21,6 +30,7 @@ public enum BasisContributeBlock
     ReadFailed,
     LatestMissing,
     NoUpstream,
+    ContributionsUnavailable,
 }
 
 public sealed record BasisChange(string Path, string ProjectPath, BasisChangeKind Kind, string? Mode, string? Sha)
@@ -39,13 +49,15 @@ public sealed record BasisContributeScan
     public BasisContributeBlock Block { get; init; }
     public string? Detail { get; init; }
     public string RepoRoot { get; init; } = "";
+    public string? UpstreamUrl { get; init; }
     public BasisBaseInfo? Base { get; init; }
     public GitCommitInfo? BaseCommit { get; init; }
     public BasisCompareTarget Target { get; init; }
     public string? CompareSha { get; init; }
     public string? CompareLabel { get; init; }
     public GitCommitInfo? CompareCommit { get; init; }
-    public string? UnityFolder { get; init; }
+    public string? EditorProjectFolder { get; init; }
+    public IProjectContributionRules? Contributions { get; init; }
     public string? CompareTree { get; init; }
     public string? ProjectTree { get; init; }
     public IReadOnlyList<BasisChangeGroup> Groups { get; init; } = Array.Empty<BasisChangeGroup>();

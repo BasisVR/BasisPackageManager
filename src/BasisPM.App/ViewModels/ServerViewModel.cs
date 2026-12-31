@@ -203,7 +203,7 @@ public sealed class ServerViewModel : ObservableObject
         var leftOut = false;
         if (install is not null)
         {
-            try { leftOut = (await _parts.LeftOutAsync(install.RepoRoot, install.UnityProjectPath)).Contains(BasisPartsService.Server); }
+            try { leftOut = (await _parts.LeftOutAsync(install.RepoRoot, install.ProjectPath)).Contains(BasisPartsService.Server); }
             catch (Exception ex) { DiagnosticLog.Write("Checking whether the Basis Server is left out", ex); }
         }
         if (ReferenceEquals(install, _install)) IsServerLeftOut = leftOut;

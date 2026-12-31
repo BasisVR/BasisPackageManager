@@ -11,8 +11,8 @@ public sealed class BasisDevItem
     public BasisDevItem(BasisDevPackage package, BasisInstall install)
     {
         Package = package;
-        Folder = package.EmbeddedFolder is null ? null : Relative(install.UnityProjectPath, package.EmbeddedFolder);
-        Clone = package.CloneFolder is null ? null : Relative(install.UnityProjectPath, package.CloneFolder);
+        Folder = package.EmbeddedFolder is null ? null : Relative(install.ProjectPath, package.EmbeddedFolder);
+        Clone = package.CloneFolder is null ? null : Relative(install.ProjectPath, package.CloneFolder);
         SourceText = DescribeSource(package, install, Folder, Clone);
         CloneText = Clone is null ? null : L.Tr(CloneStateKey(package), Clone);
         UpstreamText = package.Upstream is { } upstream && Clone is not null ? DescribeUpstream(upstream, package.Sidecar is null) : null;

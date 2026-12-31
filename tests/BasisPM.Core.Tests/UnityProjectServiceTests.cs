@@ -7,7 +7,7 @@ namespace BasisPM.Core.Tests;
 
 public sealed class UnityProjectServiceTests
 {
-    private readonly UnityProjectService _svc = new();
+    private readonly ProjectService _svc = ProjectService.Default;
 
     private static string MakeProject(TempDir t, string name, string editorVersion = "6000.0.25f1")
     {
@@ -27,7 +27,7 @@ public sealed class UnityProjectServiceTests
         var r = _svc.Detect(root);
         Assert.True(r.IsValid);
         Assert.Equal(root, r.ResolvedPath);
-        Assert.True(_svc.IsUnityProject(root));
+        Assert.True(_svc.IsProject(root));
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class UnityProjectServiceTests
         var info = await _svc.LoadAsync(root);
 
         Assert.Equal("Basis", info.Name);
-        Assert.Equal("6000.0.25f1", info.UnityVersion);
+        Assert.Equal("6000.0.25f1", info.EditorVersion);
         Assert.Equal("https://github.com/BasisVR/Basis.git", info.Manifest.Dependencies["com.basis.sdk"]);
     }
 
@@ -102,7 +102,7 @@ public sealed class UnityProjectServiceTests
         File.WriteAllText(Path.Combine(root, "ProjectSettings", "ProjectVersion.txt"), "something: else\n");
 
         var info = await _svc.LoadAsync(root);
-        Assert.Equal("unknown", info.UnityVersion);
+        Assert.Equal("unknown", info.EditorVersion);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class UnityProjectServiceTests
         manifest.Dependencies["com.a"] = "1.0.0";
         manifest.Dependencies["com.b"] = "https://github.com/x/b.git";
 
-        await UnityProjectService.SaveManifestAsync(root, manifest);
+        await _svc.SaveManifestAsync(root, manifest);
         var reloaded = await _svc.LoadAsync(root);
 
         Assert.Equal("1.0.0", reloaded.Manifest.Dependencies["com.a"]);
@@ -138,7 +138,7 @@ public sealed class UnityProjectServiceTests
 
         var info = await _svc.LoadAsync(root);
         info.Manifest.Dependencies["com.new"] = "2.0.0";
-        await UnityProjectService.SaveManifestAsync(root, info.Manifest);
+        await _svc.SaveManifestAsync(root, info.Manifest);
 
         var text = await File.ReadAllTextAsync(Path.Combine(root, "Packages", "manifest.json"));
         Assert.Contains("enableLockFile", text);
@@ -197,7 +197,7 @@ public sealed class UnityProjectServiceTests
         var path = t.WriteFile("Proj/Packages/manifest.json", """{ "dependencies": { "com.a": "1.0.0", } }""");
         var before = File.ReadAllText(path);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() => UnityProjectService.SaveManifestAsync(root, new PackageManifest()));
+        await Assert.ThrowsAsync<InvalidDataException>(() => _svc.SaveManifestAsync(root, new PackageManifest()));
         Assert.Equal(before, File.ReadAllText(path));
     }
 
@@ -214,7 +214,7 @@ public sealed class UnityProjectServiceTests
             """);
 
         var info = await _svc.LoadAsync(root);
-        await UnityProjectService.SaveManifestAsync(root, info.Manifest);
+        await _svc.SaveManifestAsync(root, info.Manifest);
 
         var text = File.ReadAllText(path);
         Assert.Contains("overrideBuiltIns", text);

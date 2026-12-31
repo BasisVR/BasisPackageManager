@@ -26,8 +26,8 @@ public sealed partial class BasisDevServiceTests
             GitSandbox.Run(Repo, "add", "-A");
             GitSandbox.Run(Repo, "commit", "-q", "-m", "project");
             Registry = new MountRegistry(_temp.CreateDir("data"));
-            Mounts = new MountService(Git, new UnityProjectService(), Registry);
-            Service = new BasisDevService(Git, new UnityProjectService(), Registry, Mounts);
+            Mounts = new MountService(Git, ProjectService.Default, Registry);
+            Service = new BasisDevService(Git, ProjectService.Default, Registry, Mounts);
         }
 
         public string Repo { get; }
@@ -40,10 +40,10 @@ public sealed partial class BasisDevServiceTests
         public BasisInstall Install => new()
         {
             RepoRoot = Repo,
-            UnityProjectPath = Unity,
+            ProjectPath = Unity,
             Name = "Proj",
             IsGitRepo = true,
-            HasUnityProject = true,
+            HasProject = true,
         };
 
         public string Combine(string relative) => _temp.Combine("repo/Proj/" + relative);
@@ -511,8 +511,8 @@ public sealed partial class BasisDevServiceTests
         t.CreateDir("Proj/.basisdev/com.b/.git");
         t.WriteFile("Proj/.basisdev/com.b/package.json", """{ "name": "com.b" }""");
         var registry = new MountRegistry(t.CreateDir("data"));
-        var service = new BasisDevService(new GitService(), new UnityProjectService(), registry, new MountService(new GitService(), new UnityProjectService(), registry));
-        var install = new BasisInstall { RepoRoot = t.Combine("Proj"), UnityProjectPath = t.Combine("Proj"), Name = "Proj", HasUnityProject = true };
+        var service = new BasisDevService(new GitService(), ProjectService.Default, registry, new MountService(new GitService(), ProjectService.Default, registry));
+        var install = new BasisInstall { RepoRoot = t.Combine("Proj"), ProjectPath = t.Combine("Proj"), Name = "Proj", HasProject = true };
         install.Manifest.Dependencies["com.a"] = "file:../.basisdev/com.a";
 
         var report = service.Scan(install);

@@ -75,12 +75,16 @@ public sealed class AdvisoryService
         return found;
     }
 
-    public static (string? Repository, string? Commit) InstalledSource(string unityProjectPath, string packageId, string? manifestValue, string? cloneFolder)
+    public static (string? Repository, string? Commit) InstalledSource(string projectPath, string packageId, string? manifestValue, string? cloneFolder)
+        => InstalledSource(ProjectService.Default.Resolve(projectPath), projectPath, packageId, manifestValue, cloneFolder);
+
+    public static (string? Repository, string? Commit) InstalledSource(ProjectEngine engine, string projectPath, string packageId, string? manifestValue, string? cloneFolder)
     {
-        var sidecar = BasisDevStore.Read(unityProjectPath, packageId);
-        var listed = BasisPackagesStore.Find(unityProjectPath, packageId);
+        var layout = engine.Layout(projectPath);
+        var sidecar = BasisDevStore.Read(layout, packageId);
+        var listed = BasisPackagesStore.Find(layout, packageId);
         var repository = Blank(sidecar?.Upstream.Url) ?? Blank(listed?.Url) ?? UpmGitUrl.Parse(manifestValue)?.CloneUrl;
-        var commit = HeadCommit(cloneFolder) ?? Blank(sidecar?.Upstream.Commit) ?? Blank(listed?.Commit) ?? LockedHash(unityProjectPath, packageId);
+        var commit = HeadCommit(cloneFolder) ?? Blank(sidecar?.Upstream.Commit) ?? Blank(listed?.Commit) ?? LockedHash(engine.PackageMap(projectPath), packageId);
         return (repository, commit);
     }
 
@@ -109,21 +113,10 @@ public sealed class AdvisoryService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private static string? LockedHash(string unityProjectPath, string packageId)
+    private static string? LockedHash(ProjectPackageMap map, string packageId)
     {
-        var path = Path.Combine(unityProjectPath, "Packages", "packages-lock.json");
-        if (!File.Exists(path)) return null;
-        try
-        {
-            using var document = JsonDocument.Parse(File.ReadAllText(path));
-            return document.RootElement.ValueKind == JsonValueKind.Object
-                && document.RootElement.TryGetProperty("dependencies", out var dependencies) && dependencies.ValueKind == JsonValueKind.Object
-                && dependencies.TryGetProperty(packageId, out var entry) && entry.ValueKind == JsonValueKind.Object
-                && entry.TryGetProperty("hash", out var hash) && hash.ValueKind == JsonValueKind.String && IsObjectName(hash.GetString())
-                ? hash.GetString()
-                : null;
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { return null; }
+        var commit = map.LockedCommit(packageId);
+        return IsObjectName(commit) ? commit : null;
     }
 
     private static bool IsObjectName(string? value) => value is { Length: 40 or 64 } && value.All(Uri.IsHexDigit);

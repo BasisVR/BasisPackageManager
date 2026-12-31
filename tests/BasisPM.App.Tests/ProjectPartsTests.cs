@@ -91,6 +91,21 @@ public sealed class ProjectPartsTests
     }
 
     [AvaloniaFact]
+    public void New_project_choice_defaults_to_detection_and_offers_engine_overrides()
+    {
+        var engine = new UnityProjectEngine();
+        var model = new CloneBasisViewModel(Path.Combine(Path.GetTempPath(), "BasisPM.Tests", "Projects"), null, projects: new ProjectService(engine));
+
+        Assert.Null(model.Engine);
+        Assert.Equal("Unity", Assert.Single(model.EngineOptions).Name);
+        Assert.False(model.EngineOptions[0].IsSelected);
+        Assert.Null(model.Choice.Engine);
+
+        model.EngineOptions[0].IsSelected = true;
+        Assert.Same(engine, model.Choice.Engine);
+    }
+
+    [AvaloniaFact]
     public async Task Parts_dialog_blocks_leaving_out_unsaved_work_and_offers_to_delete_ignored_files()
     {
         Localizer.Instance.SetLanguage("en");
@@ -173,8 +188,8 @@ public sealed class ProjectPartsTests
 
             var shell = new MainWindowViewModel();
             var git = new GitService();
-            var vm = new InstallsViewModel(new UserSettingsService(Path.Combine(root, "settings.json")), new BasisInstallService(new UnityProjectService(), git), git, new BasisUpdateService(git), shell);
-            var row = new InstallRow(new BasisInstall { RepoRoot = project, UnityProjectPath = Path.Combine(project, "Basis"), Name = "Basis", IsGitRepo = true, HasUnityProject = true });
+            var vm = new InstallsViewModel(new UserSettingsService(Path.Combine(root, "settings.json")), new BasisInstallService(ProjectService.Default, git), git, new BasisUpdateService(git), shell);
+            var row = new InstallRow(new BasisInstall { RepoRoot = project, ProjectPath = Path.Combine(project, "Basis"), Name = "Basis", IsGitRepo = true, HasProject = true });
             vm.Installs.Add(row);
 
             var result = await vm.SetPartsAsync(row, new[] { BasisPartsService.Server }, deleteIgnored: true);

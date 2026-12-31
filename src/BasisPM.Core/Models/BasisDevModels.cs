@@ -161,8 +161,9 @@ public sealed record BasisDevPackage
     }
 }
 
-public sealed record BasisDevReport(string UnityProjectPath, IReadOnlyList<BasisDevPackage> Packages)
+public sealed record BasisDevReport(string ProjectPath, IReadOnlyList<BasisDevPackage> Packages)
 {
+    public string UnityProjectPath => ProjectPath;
     public static readonly BasisDevReport Empty = new("", Array.Empty<BasisDevPackage>());
 
     public BasisDevPackage? Find(string id) => Packages.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));

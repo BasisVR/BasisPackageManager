@@ -116,6 +116,7 @@ internal sealed partial class ConsoleApplication
         {
             case ArgKind.Verb: return command?.Verbs?.Keys ?? Enumerable.Empty<string>();
             case ArgKind.Project: return SavedProjects(_settings.Load()).Select(p => p.Name);
+            case ArgKind.Engine: return _projects.Engines.Select(engine => engine.Name);
             case ArgKind.Command: return VisibleCommands.Select(c => c.Name);
             case ArgKind.Shell: return Shells;
             case ArgKind.ConflictChoice: return new[] { "mine", "basis", "theirs", "done" };
@@ -179,11 +180,12 @@ internal sealed partial class ConsoleApplication
         return manifest.Dependencies.Keys.Concat(_projects.ListEmbeddedPackages(unity).Select(p => p.Id)).Concat(_mounts.ListMounts(unity).Select(m => m.PackageId));
     }
 
-    private static IEnumerable<string> PresetCandidates(string root)
+    private IEnumerable<string> PresetCandidates(string root)
     {
-        var unity = UnityFolderOf(root);
-        var listed = BpmStore.Exists(unity) ? BpmStore.ReadManifest(unity).Presets ?? new List<string>() : new List<string>();
-        var folder = Path.Combine(unity, BpmService.PresetsFolderName);
+        var project = ProjectFolderOf(root);
+        var layout = _projects.Layout(project);
+        var listed = BpmStore.Exists(layout) ? BpmStore.ReadManifest(layout).Presets ?? new List<string>() : new List<string>();
+        var folder = Path.Combine(project, BpmService.PresetsFolderName);
         var files = Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*.json").Select(Path.GetFileNameWithoutExtension).OfType<string>() : Enumerable.Empty<string>();
         return listed.Concat(files).Append(BpmService.BasisLabsPreset);
     }
@@ -204,7 +206,7 @@ internal sealed partial class ConsoleApplication
     {
         var settings = _settings.Load();
         var detection = _projects.Detect(root);
-        var required = detection.IsValid && detection.ResolvedPath is not null ? Wait(_projects.LoadAsync(detection.ResolvedPath)).UnityVersion : null;
+        var required = detection.IsValid && detection.ResolvedPath is not null ? Wait(_projects.LoadAsync(detection.ResolvedPath)).EditorVersion : null;
         return settings.ManualEditors.Select(m => m.Version).Prepend(required ?? "").Where(v => v.Length > 0 && v != "unknown");
     }
 

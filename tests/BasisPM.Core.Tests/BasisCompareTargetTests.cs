@@ -93,23 +93,23 @@ public sealed class BasisCompareTargetTests
 
         var plan = await box.Updates.PlanAsync(project);
         Assert.True(plan.CanApply);
-        Assert.Equal("6000.7.0b11", await box.Updates.IncomingUnityVersionAsync(project, plan));
+        Assert.Equal("6000.7.0b11", await box.Updates.IncomingEditorVersionAsync(project, plan));
 
         GitSandbox.Run(project, "fetch", "-q", "origin");
         var switchPlan = await box.Updates.PlanBranchSwitchAsync(project, new ProjectBranch("developer", "origin", false));
-        Assert.Equal("6000.7.0b10", await box.Updates.IncomingUnityVersionAsync(project, Path.Combine(project, "Basis"), switchPlan));
+        Assert.Equal("6000.7.0b10", await box.Updates.IncomingEditorVersionAsync(project, Path.Combine(project, "Basis"), switchPlan));
         GitSandbox.Run(project, "checkout", "-q", "-b", "bumped", "origin/developer");
         GitSandbox.Run(project, "checkout", "-q", "developer");
         var bumped = await box.Updates.PlanBranchSwitchAsync(project, new ProjectBranch("bumped", null, false));
-        Assert.Equal("6000.7.0b11", await box.Updates.IncomingUnityVersionAsync(project, Path.Combine(project, "Basis"), bumped));
+        Assert.Equal("6000.7.0b11", await box.Updates.IncomingEditorVersionAsync(project, Path.Combine(project, "Basis"), bumped));
     }
 
     [Fact]
     public void Editor_version_parses_from_project_version_text()
     {
-        Assert.Equal("6000.7.0b11", UnityProjectService.ParseEditorVersion("m_EditorVersion: 6000.7.0b11\r\nm_EditorVersionWithRevision: 6000.7.0b11 (def)\r\n"));
-        Assert.Null(UnityProjectService.ParseEditorVersion("m_EditorVersionWithRevision: 6000.7.0b11 (def)\n"));
-        Assert.Null(UnityProjectService.ParseEditorVersion(null));
-        Assert.Null(UnityProjectService.ParseEditorVersion("m_EditorVersion:   \n"));
+        Assert.Equal("6000.7.0b11", UnityProjectEngine.ParseEditorVersion("m_EditorVersion: 6000.7.0b11\r\nm_EditorVersionWithRevision: 6000.7.0b11 (def)\r\n"));
+        Assert.Null(UnityProjectEngine.ParseEditorVersion("m_EditorVersionWithRevision: 6000.7.0b11 (def)\n"));
+        Assert.Null(UnityProjectEngine.ParseEditorVersion(null));
+        Assert.Null(UnityProjectEngine.ParseEditorVersion("m_EditorVersion:   \n"));
     }
 }

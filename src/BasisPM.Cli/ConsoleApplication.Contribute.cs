@@ -23,7 +23,7 @@ internal sealed partial class ConsoleApplication
 
         var install = await LoadInstallAsync();
         BasisContributeScan scan = null!;
-        await RunOperationAsync(async ct => scan = await _contribute.ScanAsync(install.RepoRoot, install.UnityProjectPath, Out.Progress, ct), "Comparing the project with its Basis version" + Out.Ellipsis);
+        await RunOperationAsync(async ct => scan = await _contribute.ScanAsync(install.RepoRoot, install.ProjectPath, Out.Progress, ct), "Comparing the project with its Basis version" + Out.Ellipsis);
         if (scan.IsBlocked) throw new InvalidOperationException(DescribeContributeBlock(scan));
         if (!everything && !projectFiles && !repositoryFiles && packages.Count == 0 && paths.Count == 0)
         {
@@ -137,6 +137,7 @@ internal sealed partial class ConsoleApplication
         BasisContributeBlock.GitTooOld => $"Git {scan.Detail} is too old. Install Git {BasisUpdateService.MinimumGitVersion.ToString(3)} or newer.",
         BasisContributeBlock.NotGitRepo => "This project isn't tracked by git, so it can't be compared with Basis. Run 'update-basis --init-git' first.",
         BasisContributeBlock.NoCommits => "This project's git repository has no commits yet.",
+        BasisContributeBlock.ContributionsUnavailable => $"Basis contributions aren't supported for the {scan.Detail} engine.",
         BasisContributeBlock.UpdateInProgress => "A Basis update or branch switch is waiting for decisions. Finish it first (run 'conflicts').",
         BasisContributeBlock.OperationInProgress => $"A git {scan.Detail} is in progress. Finish or abort it first.",
         BasisContributeBlock.BaseUnknown => scan.Detail is { Length: > 0 } reason

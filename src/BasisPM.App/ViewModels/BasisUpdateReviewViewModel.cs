@@ -18,10 +18,11 @@ public sealed class BasisUpdateReviewViewModel : ObservableObject
     private bool _backup;
 
     public BasisUpdateReviewViewModel(string projectName, BasisUpdatePlan plan, bool unityOpen,
-        Func<string, Task<BasisUpdatePlan?>> replan, Func<Task<IReadOnlyList<string>>> listBranches)
+        Func<string, Task<BasisUpdatePlan?>> replan, Func<Task<IReadOnlyList<string>>> listBranches, string editorName = "Unity")
     {
         ProjectName = projectName;
         UnityOpen = unityOpen;
+        EditorOpenNote = L.Tr("dialog.basisUpdate.note.unity", editorName);
         _plan = plan;
         _initialBranch = plan.BasisBranch;
         _replan = replan;
@@ -29,6 +30,7 @@ public sealed class BasisUpdateReviewViewModel : ObservableObject
     }
 
     public string ProjectName { get; }
+    public string EditorOpenNote { get; }
     public bool UnityOpen { get; }
     public BasisUpdatePlan Plan => _plan;
     public bool BranchChanged => !string.Equals(_plan.BasisBranch, _initialBranch, StringComparison.Ordinal);
@@ -211,11 +213,12 @@ public static class BasisUpdateText
             BasisUpdateFailure.SetAsideFailed => L.Tr("update.failure.setAside", tail),
             BasisUpdateFailure.MergeFailed => L.Tr("update.failure.merge", tail),
             BasisUpdateFailure.CommitFailed => L.Tr("update.failure.commit", tail),
+            BasisUpdateFailure.BuildFailed => detail ?? tail,
             BasisUpdateFailure.RestoreFailed => L.Tr("update.failure.restore", tail),
             BasisUpdateFailure.AbortFailed => L.Tr("update.failure.abort", tail),
             BasisUpdateFailure.ResolveFailed => L.Tr("update.failure.resolve", tail),
             BasisUpdateFailure.MarkersRemain => L.Tr("update.failure.markers", detail ?? ""),
-            BasisUpdateFailure.LibraryNotIgnored => L.Tr("update.failure.library", detail ?? ""),
+            BasisUpdateFailure.GeneratedFolderNotIgnored => L.Tr("update.failure.generatedFolder", detail ?? ""),
             BasisUpdateFailure.InitFailed => L.Tr("update.failure.init", tail),
             BasisUpdateFailure.LinkFailed => L.Tr("update.failure.link", tail),
             BasisUpdateFailure.SwitchFailed => L.Tr("update.failure.switch", tail),

@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "इस प्रोजेक्ट को उसकी अपनी किसी दूसरी git ब्रांच पर स्विच करें, या उसे किसी अलग Basis ब्रांच पर ले जाएँ। आपके कमिट न किए गए संपादन साथ आते हैं, और आप पहले बैकअप ले सकते हैं। स्विच करने से पहले Unity बंद करें।"
+      "value": "इस प्रोजेक्ट को उसकी अपनी किसी दूसरी git ब्रांच पर स्विच करें, या उसे किसी अलग Basis ब्रांच पर ले जाएँ। आपके कमिट न किए गए संपादन साथ आते हैं, और आप पहले बैकअप ले सकते हैं। स्विच करने से पहले {0} बंद करें।"
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "{0} को दूसरी ब्रांच पर स्विच करने से पहले Unity बंद करें, ताकि वह बीच में फ़ाइलों को लॉक या पुनः जनरेट न करे।"
+      "value": "{0} को दूसरी ब्रांच पर स्विच करने से पहले {1} बंद करें, ताकि वह बीच में फ़ाइलों को लॉक या पुनः जनरेट न करे।"
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "पहले इस प्रोजेक्ट के अपने रिमोट से आपकी टीम के नए कमिट लाता है, फिर github.com/BasisVR/Basis पर उस Basis ब्रांच के नए कमिट देखता है जिसे यह प्रोजेक्ट फ़ॉलो करता है। कुछ भी मर्ज होने से पहले आप Basis के बदलाव देखते हैं, और आपके संपादन बने रहते हैं। अपडेट करने से पहले Unity बंद करें।"
+      "value": "पहले इस प्रोजेक्ट के अपने रिमोट से आपकी टीम के नए कमिट लाता है, फिर github.com/BasisVR/Basis पर उस Basis ब्रांच के नए कमिट देखता है जिसे यह प्रोजेक्ट फ़ॉलो करता है। कुछ भी मर्ज होने से पहले आप Basis के बदलाव देखते हैं, और आपके संपादन बने रहते हैं। अपडेट करने से पहले {0} बंद करें।"
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "Unity में खुला है"
+      "value": "{0} में खुला है"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "{0} अपडेट करने से पहले Unity बंद करें। उसमें प्रोजेक्ट खुला है और वह अपडेट के बीच में फ़ाइलों को लॉक या पुनः जनरेट कर सकता है।"
+      "value": "{0} अपडेट करने से पहले {1} बंद करें। उसमें प्रोजेक्ट खुला है और वह अपडेट के बीच में फ़ाइलों को लॉक या पुनः जनरेट कर सकता है।"
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} किसी .gitignore के दायरे में नहीं है, इसलिए git, Unity का Library कैश दर्ज कर लेगा। पहले एक Unity .gitignore जोड़ें।"
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "{0} किसी .gitignore के दायरे में नहीं है, इसलिए git प्रोजेक्ट की जनरेटेड फ़ाइलें दर्ज कर लेगा। पहले उसके लिए एक ignore नियम जोड़ें।"
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "Unity में यह प्रोजेक्ट खुला है। अपडेट करने से पहले Unity बंद करें, ताकि वह अपडेट के बीच में फ़ाइलों को लॉक या पुनः जनरेट न करे।"
+      "value": "{0} में यह प्रोजेक्ट खुला है। अपडेट करने से पहले {0} बंद करें, ताकि वह अपडेट के बीच में फ़ाइलों को लॉक या पुनः जनरेट न करे।"
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "Basis क्लोन हो गया, लेकिन चेकआउट में Basis Unity प्रोजेक्ट नहीं मिल सका।"
+      "value": "Basis क्लोन हो गया, लेकिन चेकआउट में Basis प्रोजेक्ट नहीं मिल सका।"
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "यह ऐसा git URL नहीं लगता जिसे BPM फ़ेच कर सके। https या ssh पता इस्तेमाल करें।"
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "यह रिपॉज़िटरी {0} Basis प्रोजेक्ट नहीं लगती। इंजन का चयन या रिपॉज़िटरी URL जाँचें।"
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "ब्रांच, टैग या कमिट में ऐसे अक्षर हैं जिनकी git अनुमति नहीं देता।"
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "Basis का फ़ोर्क और Basis योगदानकर्ता दिखाएँ या छिपाएँ, उनके लिए जो खुद Basis बदलते हैं। आपकी पसंद याद रखी जाती है।"
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "Basis इंजन अपने आप पहचानें (Unity वैकल्पिक इंजन है)। पहचान को बदलने के लिए नीचे कोई इंजन चुनें।"
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7719,6 +7731,14 @@
       "value": "Basis SDK से बने कंटेंट के लिए। जब पिन बदलता है, तो BPM दिखाता है कि Assets और ProjectSettings में क्या बदलेगा और पहले पूछता है।"
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "Basis रिपॉज़िटरी URL"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "इस प्रोजेक्ट के लिए Basis इंजन और पैकेज वाली Git रिपॉज़िटरी।"
+    },
+    {
       "key": "bpm.setup.packagesAll",
       "value": "सभी Basis पैकेज"
     },
@@ -7859,6 +7879,54 @@
       "value": "उस ब्रांच पर .basisdev में वर्किंग ट्री बनाएँ, जिसमें सिर्फ़ वे पैकेज हों, फिर लॉक, रिस्टोर और माउंट करें।"
     },
     {
+      "key": "bpm.source.heading",
+      "value": "दूसरी रिपॉज़िटरी से पैकेज पिन करें"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "मुख्य Basis पिन को बदले बिना अलग पैकेज रिपॉज़िटरी से sparse checkout जोड़ें।"
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "चुने गए revision पर बताए गए पैकेज इस रिपॉज़िटरी से लिए जाएँगे। मुख्य Basis checkout अपने मौजूदा revision पर पिन रहेगा।"
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "Checkout का नाम"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "रिपॉज़िटरी URL"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "पैकेज ID (कॉमा-अलग)"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "रिवीजन (वैकल्पिक; डिफ़ॉल्ट: HEAD)"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "पिन किया गया स्रोत जोड़ें"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "इन पैकेजों वाली रिपॉज़िटरी की Git URL।"
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "जो पैकेज इस रिपॉज़िटरी से आएं। वे पहले से प्रोजेक्ट में embedded या list नहीं हो सकते।"
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "एक branch, tag या commit। रिपॉज़िटरी के वर्तमान HEAD को पिन करने के लिए खाली छोड़ें।"
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "Sparse checkout बनाएं, उसके पैकेज लॉक करें और प्रोजेक्ट के engine के साथ माउंट करें।"
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "इसके बजाय फ़ोल्डर इस्तेमाल करें"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "{0} जोड़ा जा रहा है…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "स्रोत {0} जोड़ा जा रहा है…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "इस प्रोजेक्ट को किसी दूसरी Basis ब्रांच के नए कमिट पर बदलता है। Assets और ProjectSettings में आपकी बदली फ़ाइलें रखी जाती हैं। पहले Unity बंद करें।"
+      "value": "इस प्रोजेक्ट को किसी दूसरी Basis ब्रांच के नए कमिट पर बदलता है। Assets और ProjectSettings में आपकी बदली फ़ाइलें रखी जाती हैं। पहले {0} बंद करें।"
     },
     {
       "key": "dialog.branchPicker.bpmHint",

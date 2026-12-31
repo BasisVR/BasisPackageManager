@@ -2,7 +2,7 @@ using BasisPM.Core.Services;
 
 namespace BasisPM.Core.Models;
 
-public enum PackageUpdateOutcome { Updated, UpToDate, Conflict, Blocked, NotAClone, NotAPackage, Declined, Failed }
+public enum PackageUpdateOutcome { Updated, UpToDate, Conflict, Blocked, NotAClone, NotAPackage, Declined, Failed, BuildFailed, BuildCancelled }
 
 public sealed record PackageUpdateResult(PackageUpdateOutcome Outcome, string Message)
 {

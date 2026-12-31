@@ -10,20 +10,20 @@ public sealed partial class PackagesViewModel
     public RelayCommand LicensesCommand => _licensesCommand ??= new RelayCommand(ShowLicensesAsync);
     public RelayCommand ProjectFilesCommand => _projectFilesCommand ??= new RelayCommand(ShowProjectFilesAsync);
 
-    private Task ShowProjectFilesAsync() => _install is { HasUnityProject: true } install ? ShowProjectFilesAsync(install) : Task.CompletedTask;
+    private Task ShowProjectFilesAsync() => _install is { HasProject: true } install ? ShowProjectFilesAsync(install) : Task.CompletedTask;
 
     /// <summary>Shows Project files for <paramref name="install"/>; <paramref name="start"/> runs once the window has loaded the project.</summary>
     public async Task ShowProjectFilesAsync(BasisPM.Core.Models.BasisInstall install, Func<ProjectFilesViewModel, Task>? start = null)
     {
-        var model = new ProjectFilesViewModel(install.UnityProjectPath, install.DisplayName, _gitService, CatalogForSetupAsync, async progress =>
+        var model = new ProjectFilesViewModel(install.ProjectPath, install.DisplayName, _gitService, CatalogForSetupAsync, async progress =>
         {
-            if (!install.HasUnityProject) return null;
+            if (!install.HasProject) return null;
             var result = await BasisDev.RestoreAllAsync(install, switchListed: true, progress);
             return result.Ok ? null : result.Message;
         }, async () =>
         {
             if (ReferenceEquals(install, _install)) await ReloadInstalledAsync();
-        }, RegistryPackageListsAsync)
+        }, RegistryPackageListsAsync, _projectService)
         {
             PackagesChanged = () =>
             {
@@ -46,8 +46,8 @@ public sealed partial class PackagesViewModel
 
     private async Task ShowLicensesAsync()
     {
-        if (_install is not { HasUnityProject: true } install) return;
-        var model = new LicensesViewModel(install.UnityProjectPath, install.DisplayName);
+        if (_install is not { HasProject: true } install) return;
+        var model = new LicensesViewModel(install.ProjectPath, install.DisplayName);
         _ = model.LoadAsync();
         await Dialogs.ShowLicensesAsync(model);
     }

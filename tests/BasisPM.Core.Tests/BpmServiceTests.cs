@@ -440,7 +440,7 @@ public sealed class BpmServiceTests
 
         Assert.True((await w.Bpm.ResolveAsync(w.Project)).Ok);
         Assert.True((await w.Bpm.RestoreAsync(w.Project)).Ok);
-        var applied = BpmService.ApplyTemplate(w.Project, plan, Path.Combine(w.Project, ".basisdev", "Basis"), "Basis");
+        var applied = w.Bpm.ApplyTemplate(w.Project, plan);
 
         Assert.True(applied.Ok, applied.Summary);
         Assert.Equal("two", File.ReadAllText(Path.Combine(w.Project, "Assets", "Readme.txt")));
@@ -457,7 +457,7 @@ public sealed class BpmServiceTests
         using var w = new World();
         Assert.True((await w.Bpm.InitAsync(w.Project, false, w.Upstream, "developer", new[] { "com.basis.a", "com.basis.c" }, false)).Ok);
 
-        var embedded = BpmService.Embed(w.Project, "com.basis.c");
+        var embedded = w.Bpm.Embed(w.Project, "com.basis.c");
         Assert.True(embedded.Ok, embedded.Summary);
         var listed = BpmStore.ReadManifest(w.Project).Packages["com.basis.c"];
         Assert.Equal("file:Packages/com.basis.c", listed.Version);
@@ -472,7 +472,7 @@ public sealed class BpmServiceTests
         Assert.False(w.Mounts().ContainsKey("com.basis.c"));
         Assert.True(w.Mounts().ContainsKey("com.basis.a"));
         Assert.False(Directory.Exists(Path.Combine(w.Project, ".basisdev", "Basis", "Basis", "Packages", "com.basis.c")));
-        Assert.False(BpmService.Embed(w.Project, "com.basis.c").Ok);
+        Assert.False(w.Bpm.Embed(w.Project, "com.basis.c").Ok);
         Assert.Contains((await w.Bpm.StatusAsync(w.Project)).Issues, i => i.Subject == "com.basis.c" && i.Message.Contains(w.First, StringComparison.Ordinal));
     }
 
@@ -753,7 +753,7 @@ public sealed class BpmServiceTests
         t.WriteFile("local/com.x/package.json", """{ "name": "com.x", "version": "1.0.0", "bpmDependencies": { "com.basis.sdk": "0.0.1" } }""");
         var bpm = new BpmService(new GitService(allowLocalRemotes: true));
 
-        var written = BpmService.InitContributor(unity);
+        var written = bpm.InitContributor(unity);
 
         Assert.True(written.Ok, written.Summary);
         var checkout = BpmStore.ReadManifest(unity).Checkouts!["Basis"];
@@ -764,8 +764,8 @@ public sealed class BpmServiceTests
         Assert.True(resolved.Ok, resolved.Summary);
         Assert.Equal(new[] { "com.x" }, BpmStore.ReadLock(unity).Packages.Keys);
         Assert.True((await bpm.MountAsync(unity)).Ok);
-        Assert.False(BpmService.InitContributor(unity).Ok);
-        Assert.Null(BpmService.BasisCloneRoot(t.CreateDir("elsewhere")));
+        Assert.False(bpm.InitContributor(unity).Ok);
+        Assert.Null(bpm.BasisCloneRoot(t.CreateDir("elsewhere")));
     }
 
     [Fact]
@@ -813,9 +813,9 @@ public sealed class BpmServiceTests
         BasisPackagesStore.Set(unity, "com.x", new BasisPackageEntry { Url = "https://github.com/o/x.git", Commit = new string('a', 40) });
         var git = new GitService();
         var registry = new MountRegistry(t.CreateDir("data"));
-        var projects = new UnityProjectService();
+        var projects = ProjectService.Default;
         var service = new BasisDevService(git, projects, registry, new MountService(git, projects, registry));
-        var install = new BasisInstall { RepoRoot = clone, UnityProjectPath = unity, Name = "Basis", Manifest = new PackageManifest { Dependencies = new() { ["com.x"] = "https://github.com/o/x.git" } } };
+        var install = new BasisInstall { RepoRoot = clone, ProjectPath = unity, Name = "Basis", Manifest = new PackageManifest { Dependencies = new() { ["com.x"] = "https://github.com/o/x.git" } } };
 
         var package = service.Scan(install).Find("com.x")!;
 
@@ -834,12 +834,12 @@ public sealed class BpmServiceTests
         var unity = t.CreateDir("clone/Basis");
         var standalone = t.CreateDir("standalone");
 
-        Assert.Equal(Path.Combine(clone, ".basisdev"), BasisDevLocator.Resolve(unity));
-        Assert.Equal(Path.Combine(standalone, ".basisdev"), BasisDevLocator.Resolve(standalone));
+        Assert.Equal(Path.Combine(clone, ".basisdev"), BasisDevStore.Root(unity));
+        Assert.Equal(Path.Combine(standalone, ".basisdev"), BasisDevStore.Root(standalone));
         var inner = t.CreateDir("clone/Basis/.basisdev");
-        Assert.Equal(inner, BasisDevLocator.Resolve(unity));
+        Assert.Equal(inner, BasisDevStore.Root(unity));
         var outer = t.CreateDir("deep/.basisdev");
-        Assert.Equal(outer, BasisDevLocator.Resolve(t.CreateDir("deep/a/b/project")));
+        Assert.Equal(outer, BasisDevStore.Root(t.CreateDir("deep/a/b/project")));
     }
 
     [Theory]

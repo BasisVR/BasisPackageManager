@@ -1,6 +1,6 @@
 namespace BasisPM.Core.Models;
 
-public sealed record BasisPart(string Id, string Name, string Folder, bool InUnityProject);
+public sealed record BasisPart(string Id, string Name, string Folder, bool InProject);
 
 public enum BasisPartsMode { NotGitRepo, Complete, Managed, Custom }
 

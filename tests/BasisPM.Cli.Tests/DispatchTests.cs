@@ -79,6 +79,18 @@ public sealed class DispatchTests
     }
 
     [Fact]
+    public async Task InitProjectReportsAnUnknownEngineBeforeCreatingTheFolder()
+    {
+        using var cli = new CliHarness();
+        var folder = cli.Temp.Combine("not-created");
+
+        Assert.Equal(2, await cli.RunAsync("init-project", folder, "--engine", "NoSuchEngine"));
+
+        Assert.Contains("Unknown project engine 'NoSuchEngine'", cli.Stderr);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
     public async Task OptionValuesCanUseEqualsSigns()
     {
         using var cli = new CliHarness();

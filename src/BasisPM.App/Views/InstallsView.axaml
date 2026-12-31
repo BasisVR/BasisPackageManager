@@ -131,8 +131,8 @@
                                             <Border Background="{StaticResource BasisPanelBrush}"
                                                     BorderBrush="{StaticResource BasisBorderBrush}"
                                                     BorderThickness="1" CornerRadius="4" Padding="8,2" Margin="0,2,8,2" VerticalAlignment="Center"
-                                                    ToolTip.Tip="{loc:Tr installs.tooltip.unityVersion}">
-                                                <TextBlock Text="{Binding UnityVersionLabel}" FontSize="11"
+                                                    ToolTip.Tip="{Binding EditorTooltip}">
+                                                <TextBlock Text="{Binding EditorLabel}" FontSize="11"
                                                            Foreground="{StaticResource BasisAccentBrush}"/>
                                             </Border>
                                             <Border Classes="versionPill" Margin="0,2,8,2" IsVisible="{Binding TeamHasUpdates}"

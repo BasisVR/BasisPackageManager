@@ -93,8 +93,8 @@ public sealed class FileRetryTests
         t.WriteFile("Basis/Packages/com.x/.git/HEAD", "ref: refs/heads/main\n");
         var registry = new MountRegistry(t.Combine("data"));
         registry.Add(new MountRecord(project, "com.x", t.Combine("Basis/Packages/com.x"), "https://github.com/o/r.git"));
-        var service = new MountService(new GitService(), new UnityProjectService(), registry);
-        var install = new BasisInstall { RepoRoot = t.Path, UnityProjectPath = project, Name = "Basis" };
+        var service = new MountService(new GitService(), ProjectService.Default, registry);
+        var install = new BasisInstall { RepoRoot = t.Path, ProjectPath = project, Name = "Basis" };
         var release = ReleaseLater(new FileStream(dll, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
 
         var result = await service.UnmountAsync(install, "com.x", restoreManifest: true);

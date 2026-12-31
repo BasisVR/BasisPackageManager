@@ -47,12 +47,12 @@ public sealed class PackageSourcesTests
         try
         {
             var git = new GitService();
-            var projects = new UnityProjectService();
+            var projects = ProjectService.Default;
             var api = new GitHubApiService();
             var registry = new MountRegistry(root + "-data");
             var vm = new PackagesViewModel(new UserSettingsService(), new CatalogService(new HttpClient(new CatalogHandler(JsonSerializer.Serialize(catalog)))), projects, registry,
                 new MountService(git, projects, registry), new ContributeService(git, api), new CacheDriftService(git), new GitHubAuthService(), api, git, new BasisUpdateService(git), new MainWindowViewModel());
-            vm.SetActiveInstall(new BasisInstall { RepoRoot = root, UnityProjectPath = root, Name = "Game", HasUnityProject = true });
+            vm.SetActiveInstall(new BasisInstall { RepoRoot = root, ProjectPath = root, Name = "Game", HasProject = true });
             await vm.LoadCatalogAsync("https://registry.test/catalog.json");
 
             Assert.Equal(3, vm.SourceFacets.Single(f => f.Key == "all").Count);
@@ -137,7 +137,7 @@ public sealed class PackageSourcesTests
         {
             var handler = new RegistryHandler { Catalogs = { [official] = CatalogOf("com.labs.tool", "0.0.1"), [extra] = CatalogOf("com.extra.tool", "1.0.0") } };
             var git = new GitService();
-            var projects = new UnityProjectService();
+            var projects = ProjectService.Default;
             var api = new GitHubApiService();
             var registry = new MountRegistry(root + "-data");
             var vm = new PackagesViewModel(new UserSettingsService(), new CatalogService(new HttpClient(handler)), projects, registry,

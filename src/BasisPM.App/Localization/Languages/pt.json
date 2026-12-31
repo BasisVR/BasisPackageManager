@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "Troca este projeto para outro dos seus próprios branches git ou o move para outro branch do Basis. Suas edições sem commit vão junto, e você pode fazer backup antes. Feche o Unity antes de trocar."
+      "value": "Troca este projeto para outro dos seus próprios branches git ou o move para outro branch do Basis. Suas edições sem commit vão junto, e você pode fazer backup antes. Feche o {0} antes de trocar."
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "Feche o Unity antes de trocar {0} para outro branch, para que ele não bloqueie nem regenere arquivos no meio do processo."
+      "value": "Feche o {1} antes de trocar {0} para outro branch, para que ele não bloqueie nem regenere arquivos no meio do processo."
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "Primeiro traz os novos commits da sua equipe do remoto próprio deste projeto e depois verifica github.com/BasisVR/Basis em busca de novos commits na branch do Basis que este projeto segue. Você revisa as mudanças do Basis antes de qualquer mesclagem, e suas alterações são mantidas. Feche o Unity antes de atualizar."
+      "value": "Primeiro traz os novos commits da sua equipe do remoto próprio deste projeto e depois verifica github.com/BasisVR/Basis em busca de novos commits na branch do Basis que este projeto segue. Você revisa as mudanças do Basis antes de qualquer mesclagem, e suas alterações são mantidas. Feche o {0} antes de atualizar."
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "aberto no Unity"
+      "value": "aberto no {0}"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "Feche o Unity antes de atualizar {0}. Ele está com o projeto aberto e bloquearia ou regeneraria arquivos no meio da atualização."
+      "value": "Feche o {1} antes de atualizar {0}. Ele está com o projeto aberto e bloquearia ou regeneraria arquivos no meio da atualização."
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} não é coberto por um .gitignore, então o git registraria o cache da Library do Unity. Adicione primeiro um .gitignore para Unity."
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "O {0} não é coberto por um .gitignore, pelo que o git registaria ficheiros do projeto gerados. Adicione primeiro uma regra de ignoração para ele."
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "O Unity está com este projeto aberto. Feche o Unity antes de atualizar para que ele não bloqueie nem regenere arquivos no meio da atualização."
+      "value": "O {0} está com este projeto aberto. Feche o {0} antes de atualizar para que ele não bloqueie nem regenere arquivos no meio da atualização."
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "O Basis foi clonado, mas o projeto Unity do Basis não foi encontrado no checkout."
+      "value": "O Basis foi clonado, mas o projeto do Basis não foi encontrado no checkout."
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "Isso não parece uma URL git que o BPM consiga buscar. Use um endereço https ou ssh."
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "Este repositório não parece ser um projeto Basis {0}. Verifique a seleção do motor ou o URL do repositório."
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "Um branch, tag ou commit tem caracteres que o git não permite."
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "Mostra ou oculta Fork do Basis e Colaborador do Basis, para quem altera o próprio Basis. Sua escolha é lembrada."
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "Detetar automaticamente o motor Basis (Unity é a opção de recurso). Escolha um motor abaixo para substituir a deteção."
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7719,6 +7731,14 @@
       "value": "Para conteúdo feito com o Basis SDK. Quando o pin muda, o BPM mostra o que muda em Assets e ProjectSettings e pergunta antes."
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "URL do repositório Basis"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "O repositório Git que contém o motor Basis e os pacotes deste projeto."
+    },
+    {
       "key": "bpm.setup.packagesAll",
       "value": "Todos os pacotes do Basis"
     },
@@ -7859,6 +7879,54 @@
       "value": "Cria a working tree em .basisdev naquele branch, contendo só esses pacotes, e depois trava, restaura e monta."
     },
     {
+      "key": "bpm.source.heading",
+      "value": "Fixar pacotes de outro repositório"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "Adicione um sparse checkout de um repositório de pacotes separado sem alterar a referência principal do Basis."
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "Os pacotes indicados vêm deste repositório na revisão selecionada. O checkout principal do Basis permanece fixado na revisão atual."
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "Nome do checkout"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "URL do repositório"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "IDs dos pacotes (separados por vírgulas)"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "Revisão (opcional; padrão: HEAD)"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "Adicionar fonte fixada"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "URL Git do repositório que contém estes pacotes."
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "Pacotes que devem vir deste repositório. Não podem já estar incorporados ou listados no projeto."
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "Uma branch, tag ou commit. Deixe vazio para fixar o HEAD atual do repositório."
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "Cria o sparse checkout, bloqueia os seus pacotes e monta-os com o motor deste projeto."
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "Usar uma pasta em vez disso"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "Adicionando {0}…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "A adicionar a fonte {0}…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "Muda este projeto para outro branch do Basis, no commit mais recente. Os arquivos que você alterou em Assets e ProjectSettings são mantidos. Feche o Unity antes."
+      "value": "Muda este projeto para outro branch do Basis, no commit mais recente. Os arquivos que você alterou em Assets e ProjectSettings são mantidos. Feche o {0} antes."
     },
     {
       "key": "dialog.branchPicker.bpmHint",

@@ -277,7 +277,7 @@ public sealed partial class BasisDevServiceTests
 
         Assert.True(File.Exists(t.Combine("Proj/Packages/com.x/package.json")));
         Assert.False(Directory.Exists(t.Combine("Proj/.basisdev/com.x")));
-        Assert.Equal("https://github.com/o/r.git", (await new UnityProjectService().LoadAsync(install.UnityProjectPath)).Manifest.Dependencies["com.x"]);
+        Assert.Equal("https://github.com/o/r.git", (await ProjectService.Default.LoadAsync(install.ProjectPath)).Manifest.Dependencies["com.x"]);
     }
 
     [WindowsFact]
@@ -294,14 +294,14 @@ public sealed partial class BasisDevServiceTests
         }
 
         Assert.True(File.Exists(t.Combine("Proj/Packages/com.x/package.json")));
-        Assert.Equal("https://github.com/o/r.git", (await new UnityProjectService().LoadAsync(install.UnityProjectPath)).Manifest.Dependencies["com.x"]);
+        Assert.Equal("https://github.com/o/r.git", (await ProjectService.Default.LoadAsync(install.ProjectPath)).Manifest.Dependencies["com.x"]);
     }
 
     [GitFact]
     public async Task Remove_takes_a_new_package_with_no_original_url_out_of_everywhere()
     {
         using var p = new Project();
-        var created = await new PackageScaffoldService(p.Git, new UnityProjectService(), p.Mounts).CreateAsync(p.Install, new PackageScaffoldRequest { Id = "com.studio.seats", DisplayName = "Seats" });
+        var created = await new PackageScaffoldService(p.Git, ProjectService.Default, p.Mounts).CreateAsync(p.Install, new PackageScaffoldRequest { Id = "com.studio.seats", DisplayName = "Seats" });
         Assert.True(created.Ok, created.Message);
         File.WriteAllText(p.Combine("Packages/packages-lock.json"),
             "{\n  \"dependencies\": {\n    \"com.studio.seats\": {\n      \"version\": \"file:../.basisdev/com.studio.seats\",\n      \"depth\": 0,\n      \"source\": \"local\",\n      \"dependencies\": {}\n    },\n    \"com.unity.ugui\": {\n      \"version\": \"2.0.0\",\n      \"depth\": 0,\n      \"source\": \"builtin\",\n      \"dependencies\": {}\n    }\n  }\n}\n");
@@ -357,7 +357,7 @@ public sealed partial class BasisDevServiceTests
         var project = t.Combine("Proj");
         var registry = new MountRegistry(t.CreateDir("data"));
         registry.Add(new MountRecord(project, "com.x", t.Combine("Proj/Packages/com.x"), "https://github.com/o/r.git"));
-        var service = new BasisDevService(new GitService(), new UnityProjectService(), registry, new MountService(new GitService(), new UnityProjectService(), registry));
-        return (service, new BasisInstall { RepoRoot = project, UnityProjectPath = project, Name = "Proj", HasUnityProject = true }, dll);
+        var service = new BasisDevService(new GitService(), ProjectService.Default, registry, new MountService(new GitService(), ProjectService.Default, registry));
+        return (service, new BasisInstall { RepoRoot = project, ProjectPath = project, Name = "Proj", HasProject = true }, dll);
     }
 }

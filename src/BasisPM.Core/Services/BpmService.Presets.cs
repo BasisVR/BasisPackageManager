@@ -148,12 +148,13 @@ public sealed partial class BpmService
     /// package lists marked as presets. Basis Labs comes first; an id found twice keeps the first.</summary>
     public async Task<IReadOnlyList<BpmPreset>> ListPresetsAsync(string projectPath, bool registry = true, CancellationToken ct = default)
     {
+        var layout = _projects.Layout(projectPath);
         var found = new List<BpmPreset>();
         BpmManifest manifest;
         BpmLock locked;
         try
         {
-            (manifest, locked) = (BpmStore.ReadManifest(projectPath), BpmStore.ReadLock(projectPath));
+            (manifest, locked) = (BpmStore.ReadManifest(layout), BpmStore.ReadLock(layout));
         }
         catch (InvalidDataException)
         {
@@ -166,7 +167,7 @@ public sealed partial class BpmService
                 found.Add(preset);
             }
         }
-        found.AddRange(await BasisPresetsAsync(projectPath, manifest, locked, null, ct).ConfigureAwait(false));
+        found.AddRange(await BasisPresetsAsync(layout, manifest, locked, null, ct).ConfigureAwait(false));
         if (registry && await RegistryListsAsync(ct).ConfigureAwait(false) is { } lists)
         {
             found.AddRange(lists.Where(l => l is not null && l.Preset && IsPresetId(l.Id?.Trim())).Select(l => new BpmPreset(l.Id.Trim(), l, BpmPresetSource.Registry, null, null)));
@@ -182,6 +183,12 @@ public sealed partial class BpmService
     /// bpm-presets folder, the default checkout's bpm-presets folder, then the registry's package lists.</summary>
     public async Task<(BpmPreset? Preset, string? Problem)> FindPresetAsync(string projectPath, BpmManifest manifest, BpmLock? locked, string reference, bool registry = true, CancellationToken ct = default)
     {
+        return await FindPresetAsync(_projects.Layout(projectPath), manifest, locked, reference, registry, ct).ConfigureAwait(false);
+    }
+
+    private async Task<(BpmPreset? Preset, string? Problem)> FindPresetAsync(ProjectLayout layout, BpmManifest manifest, BpmLock? locked, string reference, bool registry, CancellationToken ct)
+    {
+        var projectPath = layout.Root;
         var trimmed = reference.Trim();
         if (IsPresetFile(trimmed))
         {
@@ -215,7 +222,7 @@ public sealed partial class BpmService
                 return (null, $"Preset {trimmed} in {PresetsFolderName} couldn't be read: {ex.Message}");
             }
         }
-        if ((await BasisPresetsAsync(projectPath, manifest, locked ?? new BpmLock(), trimmed, ct).ConfigureAwait(false)).FirstOrDefault() is { } fromBasis)
+        if ((await BasisPresetsAsync(layout, manifest, locked ?? new BpmLock(), trimmed, ct).ConfigureAwait(false)).FirstOrDefault() is { } fromBasis)
         {
             return (fromBasis, null);
         }
@@ -239,7 +246,11 @@ public sealed partial class BpmService
     /// out, so its own version and enabled win; an entry with no version only turns the preset's package on or off. When two presets list
     /// one package, the first in the list wins. With <paramref name="registry"/> off, presets only the registry has are skipped quietly.</summary>
     public async Task<BpmPresetExpansion> ExpandPresetsAsync(string projectPath, BpmManifest manifest, BpmLock? locked, bool registry = true, CancellationToken ct = default)
+        => await ExpandPresetsAsync(_projects.Layout(projectPath), manifest, locked, registry, ct).ConfigureAwait(false);
+
+    private async Task<BpmPresetExpansion> ExpandPresetsAsync(ProjectLayout layout, BpmManifest manifest, BpmLock? locked, bool registry, CancellationToken ct)
     {
+        var projectPath = layout.Root;
         var packages = new Dictionary<string, BpmPresetPackage>(StringComparer.OrdinalIgnoreCase);
         var issues = new List<BpmIssue>();
         var presets = new List<BpmPreset>();
@@ -247,7 +258,7 @@ public sealed partial class BpmService
         foreach (var reference in (manifest.Presets ?? new List<string>()).Where(r => !string.IsNullOrWhiteSpace(r)).Select(r => r.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             ct.ThrowIfCancellationRequested();
-            var (preset, problem) = await FindPresetAsync(projectPath, manifest, locked, reference, registry, ct).ConfigureAwait(false);
+            var (preset, problem) = await FindPresetAsync(layout, manifest, locked, reference, registry, ct).ConfigureAwait(false);
             if (preset is null)
             {
                 if (problem is not null)
@@ -296,9 +307,10 @@ public sealed partial class BpmService
     /// <summary>Adds a preset to bpm-manifest.json after checking it can be found. Lock, restore and mount afterwards.</summary>
     public async Task<BpmResult> AddPresetAsync(string projectPath, string reference, CancellationToken ct = default)
     {
+        var layout = _projects.Layout(projectPath);
         var done = new List<string>();
         BpmResult Fail(string message) => new(false, new[] { new BpmIssue(BpmIssueLevel.Error, reference, message) }, done);
-        if (!BpmStore.Exists(projectPath))
+        if (!BpmStore.Exists(layout))
         {
             return Fail($"{projectPath} has no {BpmStore.ManifestFileName}. Set the project up first.");
         }
@@ -307,7 +319,7 @@ public sealed partial class BpmService
         BpmLock locked;
         try
         {
-            (manifest, locked) = (BpmStore.ReadManifest(projectPath), BpmStore.ReadLock(projectPath));
+            (manifest, locked) = (BpmStore.ReadManifest(layout), BpmStore.ReadLock(layout));
         }
         catch (InvalidDataException ex)
         {
@@ -317,12 +329,12 @@ public sealed partial class BpmService
         {
             return new BpmResult(true, Array.Empty<BpmIssue>(), new[] { $"{BpmStore.ManifestFileName} already uses preset {existing}." });
         }
-        var (preset, problem) = await FindPresetAsync(projectPath, manifest, locked, written, true, ct).ConfigureAwait(false);
+        var (preset, problem) = await FindPresetAsync(layout, manifest, locked, written, true, ct).ConfigureAwait(false);
         if (preset is null)
         {
             return Fail(problem ?? $"There's no preset {written}.");
         }
-        BpmStore.Update(projectPath, (m, _) => (m.Presets ??= new List<string>()).Add(written));
+        BpmStore.Update(layout, (m, _) => (m.Presets ??= new List<string>()).Add(written));
         var count = preset.List.Packages.Count(p => p is not null && !string.IsNullOrWhiteSpace(p.Id));
         var own = preset.List.Packages.Count(p => p is not null && manifest.Packages.ContainsKey(p.Id?.Trim() ?? ""));
         done.Add($"Added preset {preset.Name} ({count} package(s)) to {BpmStore.ManifestFileName}." + (own > 0 ? $" {own} of them {BpmStore.ManifestFileName} already lists, and those entries win." : ""));
@@ -331,11 +343,17 @@ public sealed partial class BpmService
 
     /// <summary>Takes a preset out of bpm-manifest.json. Lock and mount afterwards, which unmounts the packages only it brought in.</summary>
     public static BpmResult RemovePreset(string projectPath, string reference)
+        => RemovePreset(ProjectLayout.For(projectPath), reference);
+
+    public BpmResult RemovePresetForEngine(string projectPath, string reference) => RemovePreset(_projects.Layout(projectPath), reference);
+
+    private static BpmResult RemovePreset(ProjectLayout layout, string reference)
     {
+        var projectPath = layout.Root;
         BpmManifest manifest;
         try
         {
-            manifest = BpmStore.ReadManifest(projectPath);
+            manifest = BpmStore.ReadManifest(layout);
         }
         catch (InvalidDataException ex)
         {
@@ -346,7 +364,7 @@ public sealed partial class BpmService
             var inUse = manifest.Presets is { Count: > 0 } presets ? $" It uses {string.Join(", ", presets)}." : " It uses no presets.";
             return new BpmResult(false, new[] { new BpmIssue(BpmIssueLevel.Error, reference, $"{BpmStore.ManifestFileName} doesn't use preset {reference.Trim()}.{inUse}") }, Array.Empty<string>());
         }
-        BpmStore.Update(projectPath, (m, _) => m.Presets?.RemoveAll(p => string.Equals(p.Trim(), existing, StringComparison.OrdinalIgnoreCase)));
+        BpmStore.Update(layout, (m, _) => m.Presets?.RemoveAll(p => string.Equals(p.Trim(), existing, StringComparison.OrdinalIgnoreCase)));
         return new BpmResult(true, Array.Empty<BpmIssue>(), new[] { $"Removed preset {existing} from {BpmStore.ManifestFileName}." });
     }
 
@@ -408,15 +426,19 @@ public sealed partial class BpmService
 
     // The default checkout's bpm-presets folder, next to its Packages folder. A pinned checkout is sparse, so its presets are read from
     // the bare repository at the locked commit; a working tree or inline checkout from disk.
-    private async Task<IReadOnlyList<BpmPreset>> BasisPresetsAsync(string projectPath, BpmManifest manifest, BpmLock locked, string? onlyId, CancellationToken ct)
+    private async Task<IReadOnlyList<BpmPreset>> BasisPresetsAsync(string projectPath, BpmManifest manifest, BpmLock locked, string? onlyId, CancellationToken ct) =>
+        await BasisPresetsAsync(_projects.Layout(projectPath), manifest, locked, onlyId, ct).ConfigureAwait(false);
+
+    private async Task<IReadOnlyList<BpmPreset>> BasisPresetsAsync(ProjectLayout layout, BpmManifest manifest, BpmLock locked, string? onlyId, CancellationToken ct)
     {
+        var projectPath = layout.Root;
         var found = new List<BpmPreset>();
         if (DefaultCheckout(manifest) is not { } name || manifest.Checkouts?.GetValueOrDefault(name) is not { } checkout)
         {
             return found;
         }
-        var relative = Join(ProjectFolderOf(checkout), PresetsFolderName);
-        var folder = Path.Combine(CheckoutFolder(projectPath, name, checkout), relative.Replace('/', Path.DirectorySeparatorChar));
+        var relative = ProjectLayout.Join(checkout.ProjectFolder, PresetsFolderName);
+        var folder = Path.Combine(layout.Checkout(name, checkout), relative.Replace('/', Path.DirectorySeparatorChar));
         if (checkout.Kind != BpmHeld.Pinned)
         {
             foreach (var file in PresetFiles(folder).Where(f => onlyId is null || string.Equals(Path.GetFileNameWithoutExtension(f), onlyId, StringComparison.OrdinalIgnoreCase)))
@@ -428,7 +450,7 @@ public sealed partial class BpmService
             }
             return found;
         }
-        var bare = BareRepository(projectPath, name, checkout);
+        var bare = layout.BareRepository(name, checkout);
         var commit = locked.Checkouts?.GetValueOrDefault(name)?.Commit ?? Blank(checkout.Commit);
         if (commit is null || !BpmVersion.IsCommitHash(commit) || !Directory.Exists(bare))
         {
@@ -458,7 +480,7 @@ public sealed partial class BpmService
         return found;
     }
 
-    private static IEnumerable<string> PresetFiles(string folder) =>
+    internal static IEnumerable<string> PresetFiles(string folder) =>
         Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*.json").Where(f => IsPresetId(Path.GetFileNameWithoutExtension(f))).Order(StringComparer.Ordinal) : Enumerable.Empty<string>();
 
     private static BpmPreset? ReadPresetFile(string file, string projectPath, BpmPresetSource source, string? reference = null)

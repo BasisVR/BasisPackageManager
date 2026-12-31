@@ -71,7 +71,7 @@ public sealed partial class PackagesViewModel
 
     private async Task CheckUpdatesAsync()
     {
-        if (_install is not { HasUnityProject: true } install || !_gitService.IsAvailable)
+        if (_install is not { HasProject: true } install || !_gitService.IsAvailable)
         {
             _updateInfos.Clear();
             _dependencyGaps.Clear();
@@ -102,9 +102,9 @@ public sealed partial class PackagesViewModel
     {
         var gaps = new Dictionary<string, IReadOnlyList<PackageDependency>>(StringComparer.OrdinalIgnoreCase);
         if (ids.Count == 0) return gaps;
-        var present = PackageDependencies.PresentIds(install.UnityProjectPath, catalog);
+        var present = PackageDependencies.PresentIds(install.Engine, install.ProjectPath, catalog);
         var scopes = PackageDependencies.RegistryScopes(install.Manifest);
-        var roots = UnityPackageMap.List(install.UnityProjectPath, includeAssets: false).ToDictionary(p => p.Id, p => p.Root, StringComparer.OrdinalIgnoreCase);
+        var roots = install.Engine.PackageMap(install.ProjectPath).List(includeProject: false).ToDictionary(p => p.Id, p => p.Root, StringComparer.OrdinalIgnoreCase);
         foreach (var id in ids)
         {
             if (!roots.TryGetValue(id, out var root) || PackageJsonFile.Read(root) is not { } package) continue;
@@ -135,7 +135,7 @@ public sealed partial class PackagesViewModel
 
     private void UpdateAllAvailable()
     {
-        if (_install is not { HasUnityProject: true } target) return;
+        if (_install is not { HasProject: true } target) return;
         var infos = _updateInfos.Values.Where(i => i.Available && !IsIncluded(i.PackageId)).ToList();
         if (infos.Count == 0) return;
         foreach (var info in infos) _ = UpdateToAsync(target, EntryFor(info.PackageId), info, askOnConflict: false);
@@ -149,7 +149,7 @@ public sealed partial class PackagesViewModel
 
     private async Task UpdatePackageAsync(PackageRow? row)
     {
-        if (row?.UpdateInfo is not { Available: true } info || _install is not { HasUnityProject: true } target) return;
+        if (row?.UpdateInfo is not { Available: true } info || _install is not { HasProject: true } target) return;
         var hasLocalWork = row.MountFolder is { } folder && await _mountService.HasLocalWorkAsync(folder);
         var model = new PackageUpdateViewModel(row.DisplayName, info, hasLocalWork, async ct => await Updates.GetChangesAsync(target, row.Name, info.TargetRef, info.TargetCommit, await CheckTokenAsync(), ct));
         if (!await Dialogs.ReviewPackageUpdateAsync(model)) return;
@@ -192,6 +192,9 @@ public sealed partial class PackagesViewModel
                     case PackageUpdateOutcome.Conflict:
                         SetStatus(L.Tr("packages.status.updateConflict", entry.DisplayName, result.ConflictedFiles.Count), StatusKind.Error, target.DisplayName, key: key);
                         break;
+                    case PackageUpdateOutcome.BuildFailed or PackageUpdateOutcome.BuildCancelled:
+                        SetStatus(result.Message, StatusKind.Error, target.DisplayName, () => RetryClientBuildAsync(target, entry), key);
+                        break;
                     default:
                         SetStatus(L.Tr("packages.status.updateFailed", entry.DisplayName, result.Message), StatusKind.Error, target.DisplayName, result.Outcome == PackageUpdateOutcome.NotAPackage ? null : Retry, key);
                         break;
@@ -221,6 +224,23 @@ public sealed partial class PackagesViewModel
         OfferDependencies(target, entry.Name);
         StartVerifyingInstalls();
         RefreshInstalled();
+    }
+
+    private async Task RetryClientBuildAsync(BasisInstall target, CatalogPackageVersion entry)
+    {
+        try
+        {
+            await target.Engine.BuildClientAsync(target.ProjectPath, CancellationToken.None);
+            SetStatus($"Updated {entry.DisplayName}; the client build completed.", StatusKind.Success, target.DisplayName);
+            await ReloadManifestAsync(target);
+            RefreshInstalled();
+        }
+        catch (Exception ex)
+        {
+            DiagnosticLog.Write($"Building the client after updating {entry.Name}", ex);
+            SetStatus($"Updated {entry.DisplayName}, but the client build failed. {ex.Message}", StatusKind.Error,
+                target.DisplayName, () => RetryClientBuildAsync(target, entry), "package-build|" + QueueKey(target, entry.Name));
+        }
     }
 
     private static string LabelOf(PackageUpdateInfo info) =>
@@ -322,10 +342,10 @@ public sealed partial class PackagesViewModel
         try
         {
             var root = MountedPackageRoot(target, packageId)
-                ?? UnityPackageMap.List(target.UnityProjectPath, includeAssets: false).FirstOrDefault(p => string.Equals(p.Id, packageId, StringComparison.OrdinalIgnoreCase))?.Root;
+                ?? target.Engine.PackageMap(target.ProjectPath).List(includeProject: false).FirstOrDefault(p => string.Equals(p.Id, packageId, StringComparison.OrdinalIgnoreCase))?.Root;
             if (root is null) return;
             var catalog = _catalog;
-            var gaps = (await Task.Run(() => PackageDependencies.AnalyzeInstalled(target.UnityProjectPath, root, target.Manifest, catalog))).Where(d => !IsInstallQueued(target, d.Id)).ToList();
+            var gaps = (await Task.Run(() => PackageDependencies.AnalyzeInstalled(target.Engine, target.ProjectPath, root, target.Manifest, catalog))).Where(d => !IsInstallQueued(target, d.Id)).ToList();
             var installable = gaps.Where(d => d.CanInstall && !IsIncluded(d.Id)).ToList();
             var unknown = gaps.Where(d => d.State == DependencyState.Missing).Select(d => d.Id).ToList();
             if (unknown.Count > 0)
@@ -365,7 +385,7 @@ public sealed partial class PackagesViewModel
 
     private async Task InstallMissingAsync(PackageRow? row)
     {
-        if (row is null || _install is not { HasUnityProject: true } target) return;
+        if (row is null || _install is not { HasProject: true } target) return;
         var gaps = _dependencyGaps.GetValueOrDefault(row.Name)?.Where(d => d.CanInstall && !IsIncluded(d.Id)).ToList();
         if (gaps is not { Count: > 0 }) return;
         await InstallDependenciesAsync(target, gaps);
@@ -375,7 +395,7 @@ public sealed partial class PackagesViewModel
     {
         var catalog = _catalog;
         IReadOnlyList<PackageDependent> dependents;
-        try { dependents = await Task.Run(() => PackageDependencies.FindDependents(target.UnityProjectPath, packageId, catalog)); }
+        try { dependents = await Task.Run(() => PackageDependencies.FindDependents(target.Engine, target.ProjectPath, packageId, catalog)); }
         catch (Exception ex)
         {
             DiagnosticLog.Write($"Looking for packages that need {packageId}", ex);
@@ -388,7 +408,7 @@ public sealed partial class PackagesViewModel
 
     private async Task ShareAsync(PackageRow? row)
     {
-        if (row is null || _install is not { HasUnityProject: true } target || row.MountFolder is not { } folder) return;
+        if (row is null || _install is not { HasProject: true } target || row.MountFolder is not { } folder) return;
         var (original, canShare, reason) = await Shares.DescribeAsync(target, row.Name);
         if (!canShare || original is null)
         {
@@ -419,10 +439,10 @@ public sealed partial class PackagesViewModel
 
     private async Task RestoreAllAsync()
     {
-        if (_install is not { HasUnityProject: true } install) return;
+        if (_install is not { HasProject: true } install) return;
         await ProjectWorkAsync(install, L.Tr("basisdev.status.restoringAll"), async () =>
         {
-            var key = "restore|" + install.UnityProjectPath;
+            var key = "restore|" + install.ProjectPath;
             IsBusy = true;
             try
             {
@@ -458,7 +478,7 @@ public sealed partial class PackagesViewModel
         finally
         {
             BasisDev.ApproveUpdate = null;
-            if (_install is not null && Platform.PathsEqual(_install.UnityProjectPath, install.UnityProjectPath))
+            if (_install is not null && Platform.PathsEqual(_install.ProjectPath, install.ProjectPath))
             {
                 ForgetUpdateChecks();
                 await ReloadInstalledAsync();

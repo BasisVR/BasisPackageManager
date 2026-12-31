@@ -137,4 +137,5 @@ public sealed class BasisLeftoverServiceTests
         Assert.Null(cleaned.BackupFolder);
         Assert.False(Directory.Exists(BasisLeftoverService.BackupRoot(project)));
     }
+
 }

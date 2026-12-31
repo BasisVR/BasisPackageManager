@@ -28,8 +28,8 @@ public sealed class ProjectSyncConflictTests
 
         var git = new GitService(allowLocalRemotes: true);
         var registry = new MountRegistry(t.CreateDir("data"));
-        var sync = new ProjectSyncService(git, new BasisDevService(git, new UnityProjectService(), registry, new MountService(git, new UnityProjectService(), registry)), new UnityProjectService());
-        var install = new BasisInstall { RepoRoot = project, UnityProjectPath = Path.Combine(project, "Proj"), Name = "Proj", IsGitRepo = true, HasUnityProject = true };
+        var sync = new ProjectSyncService(git, new BasisDevService(git, ProjectService.Default, registry, new MountService(git, ProjectService.Default, registry)), ProjectService.Default);
+        var install = new BasisInstall { RepoRoot = project, ProjectPath = Path.Combine(project, "Proj"), Name = "Proj", IsGitRepo = true, HasProject = true };
 
         var result = await sync.SyncAsync(install);
 
@@ -83,8 +83,8 @@ public sealed class ProjectSyncConflictTests
 
         var git = new GitService(allowLocalRemotes: true);
         var registry = new MountRegistry(t.CreateDir("data"));
-        var sync = new ProjectSyncService(git, new BasisDevService(git, new UnityProjectService(), registry, new MountService(git, new UnityProjectService(), registry)), new UnityProjectService());
-        var install = new BasisInstall { RepoRoot = project, UnityProjectPath = Path.Combine(project, "Proj"), Name = "Proj", IsGitRepo = true, HasUnityProject = true };
+        var sync = new ProjectSyncService(git, new BasisDevService(git, ProjectService.Default, registry, new MountService(git, ProjectService.Default, registry)), ProjectService.Default);
+        var install = new BasisInstall { RepoRoot = project, ProjectPath = Path.Combine(project, "Proj"), Name = "Proj", IsGitRepo = true, HasProject = true };
 
         var blocked = await sync.SyncAsync(install);
         Assert.False(blocked.Ok);

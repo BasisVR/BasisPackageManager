@@ -33,9 +33,9 @@ public sealed class PackageShareService
 
     public async Task<(UpmGitUrl? Original, bool CanShare, string? Reason)> DescribeAsync(BasisInstall install, string packageId, CancellationToken ct = default)
     {
-        if (_mounts.FindMount(install.UnityProjectPath, packageId) is not { } mount || !MountService.IsWorkingClone(mount.FolderPath))
+        if (_mounts.FindMount(install, packageId) is not { } mount || !MountService.IsWorkingClone(mount.FolderPath))
             return (null, false, $"{packageId} isn't installed as a working copy.");
-        if (!BasisDevStore.IsCloneFolder(install.UnityProjectPath, mount.FolderPath))
+        if (!BasisDevStore.IsCloneFolder(install.Layout, mount.FolderPath))
             return (null, false, $"{packageId} isn't in {BasisDevStore.FolderName}, so teammates can't get it from {BasisPackagesStore.FileName}.");
         var original = OriginalOf(install, packageId, mount) ?? UpmGitUrl.Parse(await _git.GetConfigValueAsync(mount.FolderPath, "remote.origin.url", ct).ConfigureAwait(false));
         if (original is not { IsGitHub: true }) return (original, false, "Sharing needs the package to come from GitHub.");
@@ -45,11 +45,11 @@ public sealed class PackageShareService
 
     public async Task<PackageShareResult> ShareAsync(BasisInstall install, string packageId, string token, GitHubUser user, string? commitMessage, string? branch, Action<string>? onProgress = null, CancellationToken ct = default)
     {
-        var project = install.UnityProjectPath;
-        if (_mounts.FindMount(project, packageId) is not { } mount || !MountService.IsWorkingClone(mount.FolderPath))
+        var project = install.ProjectPath;
+        if (_mounts.FindMount(install, packageId) is not { } mount || !MountService.IsWorkingClone(mount.FolderPath))
             return new PackageShareResult(false, $"{packageId} isn't installed as a working copy.");
         var folder = mount.FolderPath;
-        var sidecar = BasisDevStore.Read(project, packageId) ?? BasisPackagesStore.SidecarFor(project, packageId);
+        var sidecar = BasisDevStore.Read(install.Layout, packageId) ?? BasisPackagesStore.SidecarFor(install.Layout, packageId);
         var original = OriginalOf(install, packageId, mount) ?? UpmGitUrl.Parse(await _git.GetConfigValueAsync(folder, "remote.origin.url", ct).ConfigureAwait(false));
         if (original is not { IsGitHub: true }) return new PackageShareResult(false, "Sharing needs the package to come from GitHub.");
         if (await _git.GetOperationInProgressAsync(folder, ct).ConfigureAwait(false) is { } operation)
@@ -127,7 +127,7 @@ public sealed class PackageShareService
         record.Manifest = new BasisDevManifestLine { Original = manifestValue, Mounted = record.Manifest?.Mounted ?? install.Manifest.Dependencies.GetValueOrDefault(packageId) };
         record.Recorded = DateTimeOffset.UtcNow;
         record.Tool = BasisDevStore.ToolName;
-        BasisDevStore.Write(project, record);
+        BasisDevStore.Write(install.Layout, record);
         _registry.Add(mount with { OriginalManifestValue = manifestValue });
         MountService.ListClone(install, packageId, folder, upstream);
         return new PackageShareResult(true, $"Pushed {target} to {owner}/{name}. {BasisPackagesStore.FileName} now points teammates at it; they get it when they sync.")
@@ -141,7 +141,7 @@ public sealed class PackageShareService
 
     private static UpmGitUrl? OriginalOf(BasisInstall install, string packageId, MountRecord mount)
     {
-        var sidecar = BasisDevStore.Read(install.UnityProjectPath, packageId) ?? BasisPackagesStore.SidecarFor(install.UnityProjectPath, packageId);
+        var sidecar = BasisDevStore.Read(install.Layout, packageId) ?? BasisPackagesStore.SidecarFor(install.Layout, packageId);
         var recorded = sidecar?.Upstream.ForkOf is { Length: > 0 } forkOf ? forkOf : sidecar?.Upstream.Url;
         return UpmGitUrl.Parse(recorded) ?? UpmGitUrl.Parse(mount.OriginalManifestValue);
     }

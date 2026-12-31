@@ -12,7 +12,7 @@ public sealed class LocalWorkTests
         box.CommitUpstream("v1", ("a.txt", "a\n"));
         GitSandbox.Run(box.Upstream, "tag", "v1");
         box.CommitUpstream("v2", ("a.txt", "b\n"));
-        return (box, new MountService(box.Git, new UnityProjectService(), new MountRegistry()), box.CloneProject());
+        return (box, new MountService(box.Git, ProjectService.Default, new MountRegistry()), box.CloneProject());
     }
 
     [GitFact]

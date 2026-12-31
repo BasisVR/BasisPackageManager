@@ -71,11 +71,10 @@ public sealed partial class GitService
         return new GitResult(code == 0, code, Combine(outText, err));
     }
 
-    public async Task<IReadOnlyList<string>> GetConeSparseFoldersAsync(string worktree, CancellationToken ct = default)
-    {
-        var (code, outText, _) = await RunGitAsync(worktree, new[] { "sparse-checkout", "list" }, null, ct).ConfigureAwait(false);
-        return code == 0 ? outText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : Array.Empty<string>();
-    }
+    public Task<GitResult> ApplySparseCheckoutAsync(string worktree, GitSparseCheckout selection, CancellationToken ct = default) =>
+        !selection.Enabled ? DisableSparseCheckoutAsync(worktree, ct)
+        : selection.Cone ? SetConeSparseCheckoutAsync(worktree, selection.Patterns, ct)
+        : SetSparseCheckoutAsync(worktree, selection.Patterns, ct);
 
     public async Task<GitResult> HardResetAsync(string worktree, string commit, Action<string>? onProgress = null, CancellationToken ct = default, string? cachedUrl = null, bool keepEdits = false)
     {

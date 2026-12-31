@@ -392,7 +392,7 @@
     },
     {
       "key": "installs.tooltip.changeBranch",
-      "value": "將此專案切換到它自己的另一個 git 分支，或移到不同的 Basis 分支。你尚未提交的編輯會一併帶過去，你也可以先備份。切換前請先關閉 Unity。"
+      "value": "將此專案切換到它自己的另一個 git 分支，或移到不同的 Basis 分支。你尚未提交的編輯會一併帶過去，你也可以先備份。切換前請先關閉 {0}。"
     },
     {
       "key": "installs.status.syncing",
@@ -452,7 +452,7 @@
     },
     {
       "key": "installs.status.unityOpenSwitch",
-      "value": "將 {0} 切換到其他分支前，請先關閉 Unity，以免它在過程中鎖定或重新產生檔案。"
+      "value": "將 {0} 切換到其他分支前，請先關閉 {1}，以免它在過程中鎖定或重新產生檔案。"
     },
     {
       "key": "installs.status.switchPaused",
@@ -484,7 +484,7 @@
     },
     {
       "key": "installs.tooltip.updateBasis",
-      "value": "先從此專案自己的遠端儲存庫拉取團隊的新提交，然後在 github.com/BasisVR/Basis 上檢查此專案所跟隨的 Basis 分支是否有新提交。合併之前你會先審閱 Basis 的變更，你的修改會被保留。更新前請關閉 Unity。"
+      "value": "先從此專案自己的遠端儲存庫拉取團隊的新提交，然後在 github.com/BasisVR/Basis 上檢查此專案所跟隨的 Basis 分支是否有新提交。合併之前你會先審閱 Basis 的變更，你的修改會被保留。更新前請關閉 {0}。"
     },
     {
       "key": "dialog.getUpdates.title",
@@ -644,7 +644,7 @@
     },
     {
       "key": "installs.updateAll.reason.unityOpen",
-      "value": "已在 Unity 中開啟"
+      "value": "已在 {0} 中開啟"
     },
     {
       "key": "installs.updateAll.reason.stopped",
@@ -696,7 +696,7 @@
     },
     {
       "key": "installs.status.unityOpen",
-      "value": "更新 {0} 前請先關閉 Unity。Unity 已開啟此專案，可能會在更新途中鎖定或重新產生檔案。"
+      "value": "更新 {0} 前請先關閉 {1}。{1} 已開啟此專案，可能會在更新途中鎖定或重新產生檔案。"
     },
     {
       "key": "installs.status.updateInProgressNoBranch",
@@ -817,6 +817,10 @@
     {
       "key": "update.failure.library",
       "value": "{0} 未被 .gitignore 涵蓋，因此 git 會記錄 Unity 的 Library 快取。請先加入 Unity 用的 .gitignore。"
+    },
+    {
+      "key": "update.failure.generatedFolder",
+      "value": "{0} 未被 .gitignore 涵蓋，因此 git 會記錄產生的專案檔案。請先為它加入一條忽略規則。"
     },
     {
       "key": "update.failure.init",
@@ -992,7 +996,7 @@
     },
     {
       "key": "dialog.basisUpdate.note.unity",
-      "value": "Unity 已開啟此專案。更新前請先關閉 Unity，以免它在更新途中鎖定或重新產生檔案。"
+      "value": "{0} 已開啟此專案。更新前請先關閉 {0}，以免它在更新途中鎖定或重新產生檔案。"
     },
     {
       "key": "dialog.basisUpdate.whatsNew",
@@ -1436,7 +1440,7 @@
     },
     {
       "key": "installs.status.cloneMissingProject",
-      "value": "Basis 已複製完成，但在複製的內容中找不到 Basis Unity 專案。"
+      "value": "Basis 已複製完成，但在複製的內容中找不到 Basis 專案。"
     },
     {
       "key": "installs.status.basisCloned",
@@ -6287,6 +6291,10 @@
       "value": "這看起來不像 BPM 能擷取的 git URL。請使用 https 或 ssh 位址。"
     },
     {
+      "key": "dialog.newProject.problem.engineUrl",
+      "value": "此儲存庫似乎不是 {0} Basis 專案。請檢查引擎選擇或儲存庫 URL。"
+    },
+    {
       "key": "dialog.newProject.problem.ref",
       "value": "分支、標籤或提交中含有 git 不允許的字元。"
     },
@@ -6397,6 +6405,10 @@
     {
       "key": "dialog.newProject.tooltip.advanced",
       "value": "顯示或隱藏「Basis 的分叉」和「Basis 貢獻者」，供修改 Basis 本身的人使用。你的選擇會被記住。"
+    },
+    {
+      "key": "dialog.newProject.engine.auto",
+      "value": "自動偵測 Basis 引擎（Unity 為備用選項）。選擇下方的引擎以覆寫偵測結果。"
     },
     {
       "key": "dialog.newProject.mainBranch",
@@ -7719,6 +7731,14 @@
       "value": "適用於以 Basis SDK 製作的內容。固定版本移動時，BPM 會顯示 Assets 和 ProjectSettings 中的變更，並先徵求你的同意。"
     },
     {
+      "key": "bpm.setup.basisUrl",
+      "value": "Basis 儲存庫 URL"
+    },
+    {
+      "key": "bpm.tooltip.setupBasisUrl",
+      "value": "包含此專案所用 Basis 引擎和套件的 Git 儲存庫。"
+    },
+    {
       "key": "bpm.setup.packagesAll",
       "value": "所有 Basis 套件"
     },
@@ -7859,6 +7879,54 @@
       "value": "在 .basisdev 中以該分支建立工作目錄，只包含這些套件，然後鎖定、還原並掛載。"
     },
     {
+      "key": "bpm.source.heading",
+      "value": "從其他儲存庫固定套件"
+    },
+    {
+      "key": "bpm.tooltip.sourceHeading",
+      "value": "從獨立的套件儲存庫新增稀疏簽出，不變更 Basis 主要版本的固定位置。"
+    },
+    {
+      "key": "bpm.source.intro",
+      "value": "指定的套件來自此儲存庫的所選修訂版本。Basis 主要簽出仍固定在原來的修訂版本。"
+    },
+    {
+      "key": "bpm.source.name",
+      "value": "簽出名稱"
+    },
+    {
+      "key": "bpm.source.url",
+      "value": "儲存庫 URL"
+    },
+    {
+      "key": "bpm.source.packages",
+      "value": "套件 ID（以逗號分隔）"
+    },
+    {
+      "key": "bpm.source.revision",
+      "value": "修訂版本（選填；預設: HEAD）"
+    },
+    {
+      "key": "bpm.button.addSource",
+      "value": "新增固定來源"
+    },
+    {
+      "key": "bpm.tooltip.sourceUrl",
+      "value": "包含這些套件的儲存庫之 Git URL。"
+    },
+    {
+      "key": "bpm.tooltip.sourcePackages",
+      "value": "應來自該儲存庫的套件。它們不能已被嵌入或列於專案中。"
+    },
+    {
+      "key": "bpm.tooltip.sourceRevision",
+      "value": "分支、標籤或提交。留空則固定該儲存庫目前的 HEAD。"
+    },
+    {
+      "key": "bpm.tooltip.addSource",
+      "value": "建立稀疏 checkout，鎖定其中的套件，並以此專案的引擎掛載它們。"
+    },
+    {
       "key": "bpm.button.addTreeFolder",
       "value": "改用資料夾"
     },
@@ -7885,6 +7953,10 @@
     {
       "key": "bpm.status.addingTree",
       "value": "正在新增 {0}…"
+    },
+    {
+      "key": "bpm.status.addingSource",
+      "value": "正在新增來源 {0}…"
     },
     {
       "key": "bpm.status.removingTree",
@@ -8920,7 +8992,7 @@
     },
     {
       "key": "installs.tooltip.changeBpmBranch",
-      "value": "將此專案切換到另一個 Basis 分支的最新提交。你在 Assets 和 ProjectSettings 中修改的檔案會保留。請先關閉 Unity。"
+      "value": "將此專案切換到另一個 Basis 分支的最新提交。你在 Assets 和 ProjectSettings 中修改的檔案會保留。請先關閉 {0}。"
     },
     {
       "key": "dialog.branchPicker.bpmHint",

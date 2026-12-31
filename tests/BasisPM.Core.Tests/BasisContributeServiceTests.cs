@@ -59,7 +59,7 @@ public sealed class BasisContributeServiceTests
 
         Assert.Equal(BasisContributeBlock.None, scan.Block);
         Assert.Equal(basis, scan.Base!.Sha);
-        Assert.Equal("Basis", scan.UnityFolder);
+        Assert.Equal("Basis", scan.EditorProjectFolder);
         Assert.Equal(new[] { "com.basis.a", "com.mine.c", "", "" }, scan.Groups.Select(g => g.Name));
         Assert.Equal(new[] { BasisChangeArea.Package, BasisChangeArea.Package, BasisChangeArea.Project, BasisChangeArea.Repository }, scan.Groups.Select(g => g.Area));
         var package = scan.FindPackage("com.basis.a")!;
@@ -141,6 +141,7 @@ public sealed class BasisContributeServiceTests
     {
         var scan = new BasisContributeScan
         {
+            Contributions = new UnityProjectEngine().Contributions,
             Groups = new[]
             {
                 new BasisChangeGroup(BasisChangeArea.Project, "", "", true, new[]
@@ -156,12 +157,26 @@ public sealed class BasisContributeServiceTests
         Assert.Contains(BasisContributeService.ExpandSelection(scan, new[] { "Assets/Gone/One.cs", "Assets/Gone/Two.cs" }), c => c.Path == "Assets/Gone.meta");
     }
 
+    [Fact]
+    public void Engines_without_contribution_rules_do_not_get_Unity_file_pairing_or_churn_classification()
+    {
+        var file = new BasisChange("Source/Modules/com.example/File.cs", "File.cs", BasisChangeKind.Added, "100644", new string('a', 40));
+        var meta = new BasisChange("Source/Modules/com.example/File.cs.meta", "File.cs.meta", BasisChangeKind.Added, "100644", new string('b', 40));
+        var scan = new BasisContributeScan
+        {
+            Groups = new[] { new BasisChangeGroup(BasisChangeArea.Package, "com.example", "Source/Modules/com.example", true, new[] { file, meta }) },
+        };
+
+        Assert.Equal(new[] { file.Path }, BasisContributeService.ExpandSelection(scan, new[] { file.Path }).Select(change => change.Path));
+        Assert.False(BasisContributeService.IsEditorChurn(scan, new BasisChange("Packages/packages-lock.json", "x", BasisChangeKind.Modified, "100644", new string('c', 40))));
+    }
+
     [GitFact]
     public async Task Rehosted_unity_folder_copy_maps_changes_back_into_the_basis_folder()
     {
         using var box = new GitSandbox();
         var basis = SeedBasis(box);
-        var project = box.CopyProject(basis, "copy", BasisUpdateService.BasisUnityFolder);
+        var project = box.CopyProject(basis, "copy", ProjectService.Default.DefaultEngine.Basis.ProjectFolder);
         GitSandbox.Run(project, "commit", "-q", "--allow-empty", "-m", $"Record Basis\n\nBasis-Commit: {basis}\nBasis-Branch: developer\nBasis-Folder: Basis -> .");
         GitSandbox.Write(project, "Packages/com.basis.a/Runtime/A.cs", "class A { int y; }\n");
         GitSandbox.Write(project, "Assets/MyGame.unity", "mine\n");
@@ -171,7 +186,7 @@ public sealed class BasisContributeServiceTests
 
         Assert.Equal(BasisContributeBlock.None, scan.Block);
         Assert.Equal(BasisBaseSource.Recorded, scan.Base!.Source);
-        Assert.Equal("Basis", scan.UnityFolder);
+        Assert.Equal("Basis", scan.EditorProjectFolder);
         var change = Assert.Single(scan.FindPackage("com.basis.a")!.Changes);
         Assert.Equal("Basis/Packages/com.basis.a/Runtime/A.cs", change.Path);
         Assert.Equal("Packages/com.basis.a/Runtime/A.cs", change.ProjectPath);
@@ -363,7 +378,8 @@ public sealed class BasisContributeServiceTests
         BasisChange Modified(string path) => new(path, path, BasisChangeKind.Modified, "100644", sha);
         var scan = new BasisContributeScan
         {
-            UnityFolder = "Basis",
+            EditorProjectFolder = "Basis",
+            Contributions = new UnityProjectEngine().Contributions,
             Groups = new[]
             {
                 new BasisChangeGroup(BasisChangeArea.Package, "com.basis.sdk", "Basis/Packages/com.basis.sdk", true, new[]

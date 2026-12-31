@@ -40,7 +40,7 @@ public sealed class BasisDevViewModelTests
             BasisPackagesStore.Set(project, "com.example.team", new BasisPackageEntry { Url = "https://github.com/example/team.git", Commit = new string('a', 40) });
 
             var vm = new MainWindowViewModel().PackagesVM;
-            vm.SetActiveInstall(new BasisInstall { RepoRoot = project, UnityProjectPath = project, Name = "Proj", HasUnityProject = true });
+            vm.SetActiveInstall(new BasisInstall { RepoRoot = project, ProjectPath = project, Name = "Proj", HasProject = true });
             for (var i = 0; i < 500 && !vm.HasBasisDevIssues; i++)
             {
                 Dispatcher.UIThread.RunJobs();
@@ -84,7 +84,7 @@ public sealed class BasisDevViewModelTests
             Git(clone, "remote", "add", "origin", "https://github.com/example/idle.git");
 
             var vm = new MainWindowViewModel().PackagesVM;
-            vm.SetActiveInstall(new BasisInstall { RepoRoot = project, UnityProjectPath = project, Name = "Proj", HasUnityProject = true });
+            vm.SetActiveInstall(new BasisInstall { RepoRoot = project, ProjectPath = project, Name = "Proj", HasProject = true });
             for (var i = 0; i < 500 && !vm.HasBasisDevIssues; i++)
             {
                 Dispatcher.UIThread.RunJobs();

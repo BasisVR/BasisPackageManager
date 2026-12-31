@@ -7,6 +7,8 @@ namespace BasisPM.Core.Services;
 
 public static class BpmStore
 {
+    internal static readonly JsonDocumentOptions JsonRead = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
     public const string ManifestFileName = "bpm-manifest.json";
     public const string LockFileName = "bpm-lock.json";
     public const string LocalFileName = "bpm-local.json";
@@ -28,38 +30,55 @@ public static class BpmStore
 
     public static string ManifestPath(string projectPath) => Path.Combine(projectPath, ManifestFileName);
     public static string LockPath(string projectPath) => Path.Combine(projectPath, LockFileName);
-    public static string LegacyPath(string projectPath) => Path.Combine(projectPath, "Packages", LegacyFileName);
-    public static string LocalPath(string basisDevRoot) => Path.Combine(basisDevRoot, LocalFileName);
+    public static string LegacyPath(string projectPath) => LegacyPath(ProjectLayout.For(projectPath));
+    public static string LegacyPath(ProjectLayout layout) => layout.Package(LegacyFileName);
+    private static string LocalPath(ProjectLayout layout) => Path.Combine(layout.Metadata, LocalFileName);
 
-    public static bool Exists(string projectPath) => File.Exists(ManifestPath(projectPath)) || File.Exists(LegacyPath(projectPath));
+    public static bool Exists(string projectPath) => Exists(ProjectLayout.For(projectPath));
+    public static bool Exists(ProjectLayout layout) => File.Exists(ManifestPath(layout.Root)) || File.Exists(LegacyPath(layout));
 
     public static BpmManifest ReadManifest(string projectPath)
+        => ReadManifest(ProjectLayout.For(projectPath));
+
+    public static BpmManifest ReadManifest(ProjectLayout layout)
     {
+        var projectPath = layout.Root;
         var path = ManifestPath(projectPath);
         if (File.Exists(path)) return Normalize(Load<BpmManifest>(path, "a package manifest"));
-        return LoadLegacy(projectPath) is { } legacy ? FromLegacy(legacy).Manifest : new BpmManifest();
+        return LoadLegacy(layout) is { } legacy ? FromLegacy(legacy).Manifest : new BpmManifest();
     }
 
     public static BpmLock ReadLock(string projectPath)
+        => ReadLock(ProjectLayout.For(projectPath));
+
+    public static BpmLock ReadLock(ProjectLayout layout)
     {
+        var projectPath = layout.Root;
         var path = LockPath(projectPath);
         if (File.Exists(path)) return Normalize(Load<BpmLock>(path, "a package lock"));
-        return !File.Exists(ManifestPath(projectPath)) && LoadLegacy(projectPath) is { } legacy ? FromLegacy(legacy).Lock : new BpmLock();
+        return !File.Exists(ManifestPath(projectPath)) && LoadLegacy(layout) is { } legacy ? FromLegacy(legacy).Lock : new BpmLock();
     }
 
     public static void Update(string projectPath, Action<BpmManifest, BpmLock> change)
+        => Update(ProjectLayout.For(projectPath), change);
+
+    public static void Update(ProjectLayout layout, Action<BpmManifest, BpmLock> change)
     {
         lock (Gate)
         {
-            var manifest = ReadManifest(projectPath);
-            var locked = ReadLock(projectPath);
+            var manifest = ReadManifest(layout);
+            var locked = ReadLock(layout);
             change(manifest, locked);
-            Save(projectPath, manifest, locked);
+            Save(layout, manifest, locked);
         }
     }
 
     public static void Save(string projectPath, BpmManifest manifest, BpmLock locked)
+        => Save(ProjectLayout.For(projectPath), manifest, locked);
+
+    public static void Save(ProjectLayout layout, BpmManifest manifest, BpmLock locked)
     {
+        var projectPath = layout.Root;
         lock (Gate)
         {
             manifest.Format = BpmManifest.CurrentFormat;
@@ -75,14 +94,18 @@ public static class BpmStore
             if (locked.Checkouts is { } lockedCheckouts) locked.Checkouts = lockedCheckouts.Count == 0 ? null : Sorted(lockedCheckouts);
             Write(ManifestPath(projectPath), manifest.IsEmpty ? null : manifest);
             Write(LockPath(projectPath), locked.IsEmpty ? null : locked);
-            var legacy = LegacyPath(projectPath);
+            var legacy = LegacyPath(layout);
             if (File.Exists(legacy)) File.Delete(legacy);
         }
     }
 
-    public static BpmLocalState ReadLocal(string basisDevRoot)
+    public static BpmLocalProject ReadLocal(string projectPath) => ReadLocal(ProjectLayout.For(projectPath));
+
+    public static BpmLocalProject ReadLocal(ProjectLayout layout) => LocalProject(ReadLocalState(layout), LocalKey(layout));
+
+    private static BpmLocalState ReadLocalState(ProjectLayout layout)
     {
-        var path = LocalPath(basisDevRoot);
+        var path = LocalPath(layout);
         if (!File.Exists(path)) return new BpmLocalState();
         try { return Load<BpmLocalState>(path, "local settings") is { } state ? Fix(state) : new BpmLocalState(); }
         catch (InvalidDataException ex)
@@ -99,34 +122,36 @@ public static class BpmStore
         }
     }
 
-    public static BpmLocalProject LocalProject(BpmLocalState state, string basisDevRoot, string projectPath)
+    private static BpmLocalProject LocalProject(BpmLocalState state, string key)
     {
-        var key = LocalKey(basisDevRoot, projectPath);
         if (!state.Projects.TryGetValue(key, out var project) || project is null) state.Projects[key] = project = new BpmLocalProject();
         return project;
     }
 
-    public static void UpdateLocal(string basisDevRoot, string projectPath, Action<BpmLocalProject> change)
+    public static void UpdateLocal(ProjectLayout layout, Action<BpmLocalProject> change)
     {
         lock (Gate)
         {
-            var state = ReadLocal(basisDevRoot);
-            var project = LocalProject(state, basisDevRoot, projectPath);
+            var state = ReadLocalState(layout);
+            var key = LocalKey(layout);
+            var project = LocalProject(state, key);
             change(project);
             if (project.Overrides is { Count: 0 }) project.Overrides = null;
             if (project.Mounted is { Count: 0 }) project.Mounted = null;
-            if (project.Overrides is null && project.Mounted is null && project.Extra is not { Count: > 0 }) state.Projects.Remove(LocalKey(basisDevRoot, projectPath));
+            if (project.Overrides is null && project.Mounted is null && project.Extra is not { Count: > 0 }) state.Projects.Remove(key);
             state.Format = BpmLocalState.CurrentFormat;
             state.Projects = Sorted(state.Projects);
-            Directory.CreateDirectory(basisDevRoot);
-            Write(LocalPath(basisDevRoot), state.Projects.Count == 0 && state.Extra is not { Count: > 0 } ? null : state);
+            Directory.CreateDirectory(layout.Metadata);
+            Write(LocalPath(layout), state.Projects.Count == 0 && state.Extra is not { Count: > 0 } ? null : state);
         }
     }
 
-    public static string LocalKey(string basisDevRoot, string projectPath)
+    // The key is relative to the workspace owner, even if metadata is stored deeper.
+    private static string LocalKey(ProjectLayout layout)
     {
-        var owner = Path.GetDirectoryName(Path.GetFullPath(basisDevRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? basisDevRoot;
-        var relative = Path.GetRelativePath(owner, Path.GetFullPath(projectPath)).Replace('\\', '/').TrimEnd('/');
+        var workspace = Path.TrimEndingDirectorySeparator(Path.GetFullPath(layout.Workspace));
+        var owner = Path.GetDirectoryName(workspace) ?? workspace;
+        var relative = Path.GetRelativePath(owner, Path.GetFullPath(layout.Root)).Replace('\\', '/').TrimEnd('/');
         return relative.Length == 0 ? "." : relative;
     }
 
@@ -145,9 +170,9 @@ public static class BpmStore
         return (manifest, locked);
     }
 
-    private static BasisPackagesFile? LoadLegacy(string projectPath)
+    private static BasisPackagesFile? LoadLegacy(ProjectLayout layout)
     {
-        var path = LegacyPath(projectPath);
+        var path = LegacyPath(layout);
         if (!File.Exists(path)) return null;
         var file = Load<BasisPackagesFile>(path, "a package list");
         file.Packages ??= new Dictionary<string, BasisPackageEntry>();

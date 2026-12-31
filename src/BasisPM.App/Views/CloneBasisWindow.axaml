@@ -29,6 +29,13 @@
                                     </RadioButton>
                                 </Border>
                             </DataTemplate>
+                            <DataTemplate x:Key="EngineTemplate" x:DataType="vm:NewProjectEngineOption">
+                                <Border Classes="glass" Padding="14,12" Margin="0,0,0,8">
+                                    <RadioButton GroupName="newProjectEngine" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Name}">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                    </RadioButton>
+                                </Border>
+                            </DataTemplate>
     </Window.Resources>
     <DockPanel Margin="26,24">
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
@@ -90,9 +97,12 @@
                     </StackPanel>
                     <TextBlock Text="{Binding NameProblem}" Foreground="{StaticResource BasisWarningBrush}" FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasNameProblem}"/>
                     <TextBlock Text="{loc:Tr dialog.newProject.chooseIntro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Name="AdvancedToggle" views:SectionState.Key="newProject.advanced"
+                                  IsChecked="{Binding Advanced}" IsCheckedChanged="OnAdvancedChanged" Content="{loc:Tr shell.button.advanced}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.advanced}"/>
+                    </DockPanel>
                     <ItemsControl ItemsSource="{Binding BasicKinds}" ItemTemplate="{StaticResource KindTemplate}"/>
-                    <CheckBox Name="AdvancedToggle" views:SectionState.Key="newProject.advanced" IsCheckedChanged="OnAdvancedChanged" Content="{loc:Tr shell.button.advanced}" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.advanced}"/>
-                    <ItemsControl ItemsSource="{Binding AdvancedKinds}" ItemTemplate="{StaticResource KindTemplate}" IsVisible="{Binding #AdvancedToggle.IsChecked}"/>
+                    <ItemsControl ItemsSource="{Binding AdvancedKinds}" ItemTemplate="{StaticResource KindTemplate}" IsVisible="{Binding Advanced}"/>
                 </StackPanel>
 
                 <StackPanel Spacing="10" IsVisible="{Binding OnDetails}">
@@ -129,7 +139,7 @@
                         <TextBlock Text="{loc:Tr dialog.cloneBasis.remembered}" Classes="dim" FontSize="11" TextWrapping="Wrap"/>
                     </StackPanel>
 
-                    <CheckBox IsChecked="{Binding FollowsBasis}" IsVisible="{Binding IsFork}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFollowsBasis}">
+                    <CheckBox IsChecked="{Binding FollowsBasis}" IsVisible="{Binding ShowTracking}" ToolTip.Tip="{loc:Tr bpm.tooltip.setupFollowsBasis}">
                         <TextBlock Text="{loc:Tr bpm.setup.followsBasis}" TextWrapping="Wrap"/>
                     </CheckBox>
                     <StackPanel Spacing="4" IsVisible="{Binding ShowPackages}">
@@ -138,7 +148,7 @@
                     </StackPanel>
                     <StackPanel Spacing="4" IsVisible="{Binding ShowUrl}">
                         <TextBlock Text="{Binding UrlLabel}" FontSize="12"/>
-                        <TextBox Text="{Binding Url}" Watermark="https://github.com/you/Basis.git" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.url}"/>
+                        <TextBox x:Name="RepositoryField" Text="{Binding RepositoryUrlInput}" Watermark="https://github.com/you/Basis.git" ToolTip.Tip="{loc:Tr dialog.newProject.tooltip.url}"/>
                     </StackPanel>
                     <StackPanel Spacing="4" IsVisible="{Binding ShowTree}">
                         <TextBlock Text="{Binding BranchLabel}" FontSize="12"/>
@@ -192,6 +202,7 @@
                                         </Panel>
                         <TextBlock Text="{Binding KindName}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
+                    <TextBlock Text="{Binding EffectiveEngineName}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
                     <TextBlock Text="{loc:Tr dialog.newProject.reviewIntro}" Classes="muted" FontSize="13" TextWrapping="Wrap"/>
                     <Border Classes="card" Padding="16,12">
                         <ItemsControl ItemsSource="{Binding Plan}">

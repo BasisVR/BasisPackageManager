@@ -41,4 +41,10 @@ public sealed record GitPushEstimate(int Commits, long? Bytes);
 public sealed record GitSparseCheckout(bool Enabled, bool Cone, IReadOnlyList<string> Patterns)
 {
     public static readonly GitSparseCheckout Off = new(false, false, Array.Empty<string>());
+
+    // Cone mode selects a set of directories. In pattern mode later rules can override earlier ones.
+    public bool Matches(GitSparseCheckout other) =>
+        Enabled == other.Enabled && (!Enabled || Cone == other.Cone && (Cone
+            ? Patterns.ToHashSet(StringComparer.Ordinal).SetEquals(other.Patterns)
+            : Patterns.SequenceEqual(other.Patterns, StringComparer.Ordinal)));
 }

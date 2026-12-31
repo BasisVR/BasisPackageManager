@@ -112,5 +112,5 @@ public sealed class ServerViewModelTests
         File.WriteAllText(config, $"<Configuration><ServerName>{serverName}</ServerName><SetPort>4296</SetPort></Configuration>");
     }
 
-    private static BasisInstall Install(string root) => new() { RepoRoot = root, UnityProjectPath = root, Name = Path.GetFileName(root) };
+    private static BasisInstall Install(string root) => new() { RepoRoot = root, ProjectPath = root, Name = Path.GetFileName(root) };
 }

@@ -9,10 +9,11 @@ internal sealed partial class ConsoleApplication
     {
         Expect(values, 0, 0, "");
         var install = await LoadInstallAsync();
+        var upstream = await _updates.UpstreamForAsync(install.RepoRoot);
         IReadOnlyDictionary<string, string> heads = null!;
-        await RunOperationAsync(async ct => heads = await _updates.GetBasisHeadsAsync(refresh: true, ct), "Asking BasisVR/Basis for its branches" + Out.Ellipsis);
+        await RunOperationAsync(async ct => heads = await upstream.GetHeadsAsync(refresh: true, ct), "Checking upstream branches" + Out.Ellipsis);
         var (followed, source) = await _updates.DescribeBasisBranchAsync(install.RepoRoot, heads);
-        var basis = BasisUpdateService.OrderBranches(heads.Keys);
+        var basis = BasisUpdateService.OrderBranches(heads.Keys, upstream.Basis.FallbackBranch);
         var own = await _updates.ListProjectBranchesAsync(install.RepoRoot);
         if (Out.JsonMode)
         {
@@ -24,7 +25,7 @@ internal sealed partial class ConsoleApplication
             });
             return;
         }
-        Out.Heading($"Basis branches ({_updates.UpstreamUrl})");
+        Out.Heading($"Basis branches ({upstream.Url})");
         foreach (var name in basis)
             Out.Say(new Span(name == followed ? "* " : "  ", Tone.Good), new Span(name, name == followed ? Tone.Good : Tone.Plain), new Span(name == followed ? $"  followed: {DescribeSource(source)}" : "", Tone.Dim));
         Out.Say();
@@ -77,7 +78,7 @@ internal sealed partial class ConsoleApplication
         if (plan.BlockingPaths.Count > 0)
             throw new InvalidOperationException($"Files ignored by git are in the way of files on {target.Name}. Remove or move them, then try again:\n  " + string.Join("\n  ", plan.BlockingPaths.Take(10)));
         if (!plan.CanSwitch) throw new InvalidOperationException(DescribeSwitchBlock(plan));
-        if (UnityProjectService.IsOpenInUnity(install.UnityProjectPath)) throw new InvalidOperationException("Unity has this project open. Close Unity, then switch branches again.");
+        if (install.IsEditorOpen()) throw new InvalidOperationException("Unity has this project open. Close Unity, then switch branches again.");
         if (plan.CollidingPaths.Count > 0)
         {
             Out.Say($"{Plural(plan.CollidingPaths.Count, "file")} you're editing {(plan.CollidingPaths.Count == 1 ? "is" : "are")} different on {target.Name}. They're set aside, then merged back after the switch:");
@@ -133,7 +134,7 @@ internal sealed partial class ConsoleApplication
             if (!initGit)
                 throw new InvalidOperationException($"This project isn't tracked by git. Run '{Prefix}update-basis --init-git' to record it in a new local git repository first (nothing is uploaded).");
             BasisStepResult init = null!;
-            try { await RunOperationAsync(async ct => init = await _updates.InitializeRepositoryAsync(install.RepoRoot, install.UnityProjectPath, Out.Progress, ct), "Recording the project in git" + Out.Ellipsis); }
+            try { await RunOperationAsync(async ct => init = await _updates.InitializeRepositoryAsync(install.RepoRoot, install.ProjectPath, Out.Progress, ct), "Recording the project in git" + Out.Ellipsis); }
             catch (OperationCanceledException)
             {
                 Out.Hint($"Git setup stopped partway. Running '{Prefix}update-basis --init-git' again picks up where it left off.");
@@ -179,7 +180,7 @@ internal sealed partial class ConsoleApplication
         PrintPlan(plan);
         if (plan.BlockingPaths.Count > 0)
             throw new InvalidOperationException("Files ignored by git are in the way of new Basis files. Remove or move them, then try again:\n  " + string.Join("\n  ", plan.BlockingPaths.Take(10)));
-        if (UnityProjectService.IsOpenInUnity(install.UnityProjectPath)) throw new InvalidOperationException("Unity has this project open. Close Unity, then run the update again.");
+        if (install.IsEditorOpen()) throw new InvalidOperationException("Unity has this project open. Close Unity, then run the update again.");
         if (!assumeYes && !Confirm(plan.IsSwitch ? $"Move to Basis {plan.BasisBranch} now?" : "Update now?"))
         {
             Out.Warning("Update cancelled.");
@@ -257,8 +258,8 @@ internal sealed partial class ConsoleApplication
                 Out.Success(switching ? $"Switched {after.DisplayName} to {state!.TargetBranch}."
                     : plan is { IsSwitch: true } ? $"Moved {after.DisplayName} from Basis {plan.FromBranch} to Basis {plan.BasisBranch} ({Short(result.NewHead)})."
                     : $"Updated {after.DisplayName} to the latest Basis ({Short(result.NewHead)}).");
-                if (!string.Equals(before.UnityVersion, after.UnityVersion, StringComparison.Ordinal))
-                    Out.Warning($"This project now uses Unity {after.UnityVersion} (was {before.UnityVersion}). '{Prefix}unity install' gets it.");
+                if (!string.Equals(before.EditorVersion, after.EditorVersion, StringComparison.Ordinal))
+                    Out.Warning($"This project now uses Unity {after.EditorVersion} (was {before.EditorVersion}). '{Prefix}unity install' gets it.");
                 WriteLeftovers(result.Leftovers);
                 break;
             case BasisUpdateResultKind.Aborted:
@@ -331,7 +332,7 @@ internal sealed partial class ConsoleApplication
         var results = new List<(string Name, string Root, BasisUpdateCheck Check)>();
         await RunOperationAsync(async ct =>
         {
-            await _updates.GetBasisHeadsAsync(refresh: true, ct);
+            _updates.InvalidateHeads();
             foreach (var (root, name) in projects)
             {
                 Out.Progress($"Checking {name}" + Out.Ellipsis);
@@ -342,7 +343,7 @@ internal sealed partial class ConsoleApplication
                     results.Add((name, root, new BasisUpdateCheck(BasisUpdateStatus.Error, "", null, null, false, ex.Message)));
                 }
             }
-        }, "Checking your projects against BasisVR/Basis" + Out.Ellipsis);
+        }, "Checking your projects for Basis updates" + Out.Ellipsis);
         if (results.Any(r => r.Check.Status == BasisUpdateStatus.Error)) _exitCode = 1;
         if (Out.JsonMode)
         {
@@ -423,7 +424,7 @@ internal sealed partial class ConsoleApplication
         {
             var (root, name, plan) = ready[i];
             var before = await _installs.LoadAsync(root, AliasOf(settings, root));
-            if (UnityProjectService.IsOpenInUnity(before.UnityProjectPath))
+            if (before.IsEditorOpen())
             {
                 waiting.Add((name, "Unity has it open"));
                 continue;
@@ -449,8 +450,8 @@ internal sealed partial class ConsoleApplication
                     Out.Success($"Updated {name} to Basis {plan.BasisBranch} ({Short(result.NewHead)}).");
                     WriteLeftovers(result.Leftovers);
                     var after = await _installs.LoadAsync(root);
-                    if (after.HasUnityProject && !string.Equals(before.UnityVersion, after.UnityVersion, StringComparison.Ordinal))
-                        Out.Warning($"{name} now uses Unity {after.UnityVersion} (was {before.UnityVersion}).");
+                    if (after.HasUnityProject && !string.Equals(before.EditorVersion, after.EditorVersion, StringComparison.Ordinal))
+                        Out.Warning($"{name} now uses Unity {after.EditorVersion} (was {before.EditorVersion}).");
                     break;
                 case BasisUpdateResultKind.Conflicts:
                     waiting.Add((name, $"stopped on files that need a decision: run '{Prefix}conflicts --project \"{name}\"'"));
@@ -481,7 +482,7 @@ internal sealed partial class ConsoleApplication
         _ when plan.IsSwitch => $"would move from Basis {plan.FromBranch} to {plan.BasisBranch}",
         _ when plan.BaseSource == BasisBaseSource.Similarity => "first update of a copy: check where it started",
         _ when plan.PredictedConflicts is { Count: > 0 } conflicts => $"{Plural(conflicts.Count, "file")} changed on both sides",
-        _ when UnityProjectService.IsOpenInUnity(_projects.Detect(root).ResolvedPath ?? root) => "Unity has it open",
+        _ when _projects.IsEditorOpen(_projects.Detect(root).ResolvedPath ?? root) => "Unity has it open",
         _ => null,
     };
 
@@ -561,8 +562,9 @@ internal sealed partial class ConsoleApplication
     {
         Expect(values, 0, 1, "a Basis branch");
         var install = await LoadInstallAsync();
+        var upstream = await _updates.UpstreamForAsync(install.RepoRoot);
         IReadOnlyDictionary<string, string> heads = null!;
-        await RunOperationAsync(async ct => heads = await _updates.GetBasisHeadsAsync(refresh: true, ct), "Asking BasisVR/Basis for its branches" + Out.Ellipsis);
+        await RunOperationAsync(async ct => heads = await upstream.GetHeadsAsync(refresh: true, ct), "Checking upstream branches" + Out.Ellipsis);
         if (values.Count == 1)
         {
             if (heads.Count > 0 && !heads.ContainsKey(values[0]))
@@ -577,7 +579,7 @@ internal sealed partial class ConsoleApplication
         }
         var (followed, source) = await _updates.DescribeBasisBranchAsync(install.RepoRoot, heads);
         var basis = await _updates.ResolveBasisBaseAsync(install.RepoRoot);
-        var ordered = BasisUpdateService.OrderBranches(heads.Keys);
+        var ordered = BasisUpdateService.OrderBranches(heads.Keys, upstream.Basis.FallbackBranch);
         if (Out.JsonMode)
         {
             Out.Json(new
@@ -642,7 +644,7 @@ internal sealed partial class ConsoleApplication
         BasisUpdateFailure.NoUpdateInProgress => "No Basis update or branch switch is in progress.",
         BasisUpdateFailure.IgnoredFilesInTheWay => "Files ignored by git are in the way:\n  " + detail?.Replace("\n", "\n  "),
         BasisUpdateFailure.MarkersRemain => $"{detail} still contains conflict markers (<<<<<<< / >>>>>>>). Finish editing it first.",
-        BasisUpdateFailure.LibraryNotIgnored => $"'{detail}' isn't covered by a .gitignore, so git would record the Library cache. Add a Unity .gitignore first.",
+        BasisUpdateFailure.GeneratedFolderNotIgnored => $"'{detail}' isn't covered by a .gitignore, so git would record generated project files. Add an ignore rule for it first.",
         BasisUpdateFailure.SetAsideFailed => $"Couldn't set your edits aside first: {detail}",
         BasisUpdateFailure.MergeFailed => $"Git couldn't merge Basis, so nothing was changed: {detail}",
         BasisUpdateFailure.CommitFailed => $"Couldn't record the update: {detail}",

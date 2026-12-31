@@ -1,0 +1,16 @@
+{
+  "reference_commit": "fe48a3e7b7084e1a8cfd576ede70ca94239ee97f",
+  "candidate_commit": "8ebd67aaa3f5588be626aa4cb7c4ecea38b2cead",
+  "basis_url": "https://github.com/BasisVR/Basis.git",
+  "basis_revision": "63b4e3cc615b5e42c4e9b93348fa30aa4cc127ee",
+  "packages": [
+    "com.basis.framework",
+    "com.basis.sdk"
+  ],
+  "existing_files": {
+    "ProjectSettings/ProjectVersion.txt": "m_EditorVersion: 6000.4.11f1\nm_EditorVersionWithRevision: 6000.4.11f1 (b0a1d6caadd2)\n",
+    "ProjectSettings/TagManager.asset": "%YAML 1.1\n--- !u!78 &1\nTagManager:\n  tags:\n  - KeepUserTag\n",
+    "Assets/UserOwned.txt": "User-owned asset fixture.\n",
+    "Packages/manifest.json": "{\n  \"dependencies\": {}\n}\n"
+  }
+}

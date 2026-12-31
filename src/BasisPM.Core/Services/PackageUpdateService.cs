@@ -49,10 +49,10 @@ public sealed class PackageUpdateService
 
     public async Task<InstalledPackageSource?> FindInstalledAsync(BasisInstall install, string packageId, CancellationToken ct = default)
     {
-        var project = install.UnityProjectPath;
-        if (_mounts.FindMount(project, packageId) is { } mount && MountService.IsWorkingClone(mount.FolderPath))
+        var project = install.ProjectPath;
+        if (_mounts.FindMount(install, packageId) is { } mount && MountService.IsWorkingClone(mount.FolderPath))
         {
-            var sidecar = BasisDevStore.Read(project, packageId) ?? BasisPackagesStore.SidecarFor(project, packageId);
+            var sidecar = BasisDevStore.Read(install.Layout, packageId) ?? BasisPackagesStore.SidecarFor(install.Layout, packageId);
             var original = UpmGitUrl.Parse(mount.OriginalManifestValue);
             var url = sidecar?.Upstream.Url is { Length: > 0 } recorded ? recorded : original?.CloneUrl;
             url ??= UpmGitUrl.Parse(await _git.GetRemoteUrlAsync(mount.FolderPath, "origin", ct).ConfigureAwait(false))?.CloneUrl;
@@ -238,13 +238,13 @@ public sealed class PackageUpdateService
         if (!_git.IsAvailable) return PackageUpdateResult.Fail(PackageUpdateOutcome.Failed, "Git was not found on PATH.");
         if (!GitUrlPolicy.IsSafeRef(targetRef) || !GitUrlPolicy.IsSafeRef(targetCommit))
             return PackageUpdateResult.Fail(PackageUpdateOutcome.Failed, "The version to update to isn't a valid git ref.");
-        var project = install.UnityProjectPath;
-        var mount = _mounts.FindMount(project, packageId);
+        var project = install.ProjectPath;
+        var mount = _mounts.FindMount(install, packageId);
         var folder = mount?.FolderPath;
         if (mount is null || folder is null || !MountService.IsWorkingClone(folder))
             return PackageUpdateResult.Fail(PackageUpdateOutcome.NotAClone, $"{packageId} isn't installed as a working copy, so it can't be updated in place.");
 
-        var sidecar = BasisDevStore.Read(project, packageId) ?? BasisPackagesStore.SidecarFor(project, packageId);
+        var sidecar = BasisDevStore.Read(install.Layout, packageId) ?? BasisPackagesStore.SidecarFor(install.Layout, packageId);
         var original = UpmGitUrl.Parse(mount.OriginalManifestValue);
         var origin = await _git.GetConfigValueAsync(folder, "remote.origin.url", ct).ConfigureAwait(false);
         var recordedUrl = sidecar?.Upstream.Url is { Length: > 0 } recorded ? recorded : original?.CloneUrl ?? origin;
@@ -324,7 +324,7 @@ public sealed class PackageUpdateService
         if (current is not null)
         {
             var changed = await _git.GetChangedPathsAsync(folder, current, commit, ct).ConfigureAwait(false);
-            if (await Task.Run(() => MountService.WriteBlocker(project, folder, changed), ct).ConfigureAwait(false) is { } blocker)
+            if (await Task.Run(() => MountService.WriteBlocker(project, folder, changed, install.Engine), ct).ConfigureAwait(false) is { } blocker)
                 return await Abandon(PackageUpdateResult.Fail(PackageUpdateOutcome.Blocked, $"Couldn't update {packageId}: {blocker}")).ConfigureAwait(false);
         }
 
@@ -389,6 +389,9 @@ public sealed class PackageUpdateService
 
         Record(install, packageId, folder, mount, sidecar, source.CloneUrl, resolvedRef, subPath, commit, manifestValue, forkOf);
         Forget(packageId);
+        try { await install.Engine.BuildClientAsync(install.ProjectPath, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { return PackageUpdateResult.Fail(PackageUpdateOutcome.BuildCancelled, $"Updated {packageId}, but its client build was cancelled."); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { return PackageUpdateResult.Fail(PackageUpdateOutcome.BuildFailed, $"Updated {packageId}, but its client build failed. {ex.Message}"); }
         var kept = stash is not null || merged;
         return new PackageUpdateResult(PackageUpdateOutcome.Updated, $"Updated {packageId} to {label}{(kept ? ", keeping your changes" : "")}.")
         {
@@ -427,17 +430,17 @@ public sealed class PackageUpdateService
 
     private void Record(BasisInstall install, string packageId, string folder, MountRecord mount, BasisDevSidecar? sidecar, string url, string? gitRef, string? subPath, string commit, string manifestValue, string? forkOf)
     {
-        var project = install.UnityProjectPath;
+        var project = install.ProjectPath;
         try
         {
             var upstream = new BasisDevUpstream { Url = url, Ref = gitRef, Path = subPath, Commit = commit, ForkOf = forkOf };
-            var mounted = sidecar?.Manifest.Mounted ?? (BasisDevStore.PackageRoot(folder, subPath) is { } root ? BasisDevStore.ManifestLine(project, root) : null);
+            var mounted = sidecar?.Manifest.Mounted ?? (BasisDevStore.PackageRoot(folder, subPath) is { } root ? BasisDevStore.ManifestLine(install.Layout, root) : null);
             var record = sidecar ?? new BasisDevSidecar { Package = packageId, Folder = BasisDevStore.RelativeFolder(project, folder), Tool = BasisDevStore.ToolName };
             record.Upstream = upstream;
             record.Manifest = new BasisDevManifestLine { Original = manifestValue, Mounted = mounted };
             record.Recorded = DateTimeOffset.UtcNow;
             record.Tool = BasisDevStore.ToolName;
-            if (BasisDevStore.ResolveFolder(project, record.Folder) is not null) BasisDevStore.Write(project, record);
+            if (BasisDevStore.ResolveFolder(install.Layout, record.Folder) is not null) BasisDevStore.Write(install.Layout, record);
             _registry.Add(mount with { OriginalManifestValue = manifestValue });
             MountService.ListClone(install, packageId, folder, upstream);
         }

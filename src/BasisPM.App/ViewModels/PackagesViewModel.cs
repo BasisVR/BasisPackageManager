@@ -16,7 +16,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     private const string BasisLabsSource = "basis-labs";
     private readonly UserSettingsService _settingsService;
     private readonly CatalogService _catalogService;
-    private readonly UnityProjectService _projectService;
+    private readonly ProjectService _projectService;
     private readonly MountRegistry _mountRegistry;
     private readonly MountService _mountService;
     private readonly ContributeService _contributeService;
@@ -239,7 +239,8 @@ public sealed partial class PackagesViewModel : ObservableObject
     }
 
     public string InstallName => _install?.DisplayName ?? L.Tr("packages.empty.noInstallSelected");
-    public bool HasInstall => _install is not null && _install.HasUnityProject;
+    public bool HasInstall => _install is not null && _install.HasProject;
+    public bool CanAuthorUnityPackages => _install?.Engine.SupportsUnityPackageAuthoring == true;
     public bool HasInstalls => InstallOptions.Count > 0;
     private RelayCommand? _openInUnityCommand;
     public RelayCommand OpenInUnityCommand => _openInUnityCommand ??= new RelayCommand(() => _install is null ? Task.CompletedTask : _shell.OpenProjectInUnityAsync(_install));
@@ -278,7 +279,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     public RelayCommand<PackageRow> ReviewDriftCommand { get; }
     public RelayCommand InstallGitCommand { get; }
 
-    public PackagesViewModel(UserSettingsService settingsService, CatalogService catalogService, UnityProjectService projectService,
+    public PackagesViewModel(UserSettingsService settingsService, CatalogService catalogService, ProjectService projectService,
         MountRegistry mountRegistry, MountService mountService, ContributeService contributeService, CacheDriftService driftService,
         GitHubAuthService ghAuth, GitHubApiService ghApi, GitService gitService, BasisUpdateService basisUpdates, MainWindowViewModel shell)
     {
@@ -396,7 +397,7 @@ public sealed partial class PackagesViewModel : ObservableObject
 
     public void SetActiveInstall(BasisInstall install)
     {
-        if (_install is null || !Platform.PathsEqual(_install.UnityProjectPath, install.UnityProjectPath)) ClearProjectScanState();
+        if (_install is null || !Platform.PathsEqual(_install.ProjectPath, install.ProjectPath)) ClearProjectScanState();
         _install = install;
         _syncingSelection = true;
         _selectedInstall = InstallOptions.FirstOrDefault(i => string.Equals(i.RepoRoot, install.RepoRoot, StringComparison.OrdinalIgnoreCase)) ?? install;
@@ -405,6 +406,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         OnPropertyChanged(nameof(InstallName));
         OnPropertyChanged(nameof(ListHeaderLabel));
         OnPropertyChanged(nameof(HasInstall));
+        OnPropertyChanged(nameof(CanAuthorUnityPackages));
         RefreshInstalled();
     }
 
@@ -419,6 +421,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         OnPropertyChanged(nameof(InstallName));
         OnPropertyChanged(nameof(ListHeaderLabel));
         OnPropertyChanged(nameof(HasInstall));
+        OnPropertyChanged(nameof(CanAuthorUnityPackages));
         RefreshInstalled();
     }
 
@@ -508,11 +511,11 @@ public sealed partial class PackagesViewModel : ObservableObject
         _prRepoExists.Clear();
         ForgetUpdateChecks();
         await ReloadCatalogAsync();
-        if (_install is not null && _install.HasUnityProject)
+        if (_install is not null && _install.HasProject)
         {
             try
             {
-                var reloaded = await _projectService.LoadAsync(_install.UnityProjectPath);
+                var reloaded = await _projectService.LoadAsync(_install.Engine, _install.ProjectPath);
                 _install.Manifest = reloaded.Manifest;
             }
             catch (Exception ex) { DiagnosticLog.Write("Reloading project metadata after removing a package", ex); }
@@ -609,7 +612,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     {
         try
         {
-            var bpm = BpmStore.ReadManifest(install.UnityProjectPath);
+            var bpm = BpmStore.ReadManifest(install.Layout);
             foreach (var (id, package) in bpm.Packages)
             {
                 if (!package.Version.StartsWith("checkout:", StringComparison.OrdinalIgnoreCase) || _mounts.ContainsKey(id)
@@ -617,12 +620,12 @@ public sealed partial class PackagesViewModel : ObservableObject
                 {
                     continue;
                 }
-                _checkoutFolders[id] = Path.GetFullPath(Path.Combine(install.UnityProjectPath, "Packages", line[5..]));
+                _checkoutFolders[id] = Path.GetFullPath(Path.Combine(install.Layout.Packages, line[5..]));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
-            DiagnosticLog.Write($"Reading the BPM packages of {install.UnityProjectPath}", ex);
+            DiagnosticLog.Write($"Reading the BPM packages of {install.ProjectPath}", ex);
         }
     }
 
@@ -637,7 +640,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             if (!_catalog.Packages.ContainsKey(id) && seen.Add(id)) yield return id;
         foreach (var id in _embeddedPackages.Keys)
             if (!_catalog.Packages.ContainsKey(id) && seen.Add(id)) yield return id;
-        if (_install is null || !_install.HasUnityProject) yield break;
+        if (_install is null || !_install.HasProject) yield break;
         foreach (var (id, val) in _install.Manifest.Dependencies)
             if (!_catalog.Packages.ContainsKey(id) && LooksMountable(val) && seen.Add(id)) yield return id;
     }
@@ -765,11 +768,11 @@ public sealed partial class PackagesViewModel : ObservableObject
         IReadOnlyList<BpmCheckoutPackage> packages;
         try
         {
-            packages = await Task.Run(() => new BpmService(_gitService).ListCheckoutPackagesAsync(install.UnityProjectPath));
+            packages = await Task.Run(() => new BpmService(_gitService, _projectService).ListCheckoutPackagesAsync(install.ProjectPath));
         }
         catch (Exception ex)
         {
-            DiagnosticLog.Write($"Listing the Basis packages of {install.UnityProjectPath}", ex);
+            DiagnosticLog.Write($"Listing the Basis packages of {install.ProjectPath}", ex);
             return;
         }
         await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
@@ -798,14 +801,14 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// Packages/manifest.json is added or removed. Turning one off leaves its files in the checkout. Returns the first error, or null.</summary>
     private async Task<string?> SetCheckoutPackageAsync(BasisInstall target, string id, bool enabled)
     {
-        var bpm = new BpmService(_gitService) { PackageLists = RegistryPackageListsAsync, Catalogs = _ => CatalogForSetupAsync() };
-        var path = target.UnityProjectPath;
+        var bpm = new BpmService(_gitService, _projectService) { PackageLists = RegistryPackageListsAsync, Catalogs = _ => CatalogForSetupAsync() };
+        var path = target.ProjectPath;
         var catalog = await CatalogForSetupAsync();
         void Progress(string line) => Avalonia.Threading.Dispatcher.UIThread.Post(() => SetStatus(line, StatusKind.Info, target.DisplayName));
         var steps = await Task.Run(async () =>
         {
             var results = new List<BpmResult>();
-            BpmService.SetCheckoutPackageEnabled(path, id, enabled);
+            BpmService.SetCheckoutPackageEnabled(_projectService.Layout(path), id, enabled);
             var locked = await bpm.ResolveAsync(path, catalog, false, Progress);
             results.Add(locked);
             if (!locked.Ok)
@@ -874,7 +877,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         _checkoutFolders.Clear();
         _embeddedPackages.Clear();
         _shadowedMounts.Clear();
-        if (_install is null || !_install.HasUnityProject) { RecomputeInstalledAdvisories(); BuildFacets(); Refilter(); OnPropertyChanged(nameof(GitMissing)); OnPropertyChanged(nameof(CanUpdateAll)); return; }
+        if (_install is null || !_install.HasProject) { RecomputeInstalledAdvisories(); BuildFacets(); Refilter(); OnPropertyChanged(nameof(GitMissing)); OnPropertyChanged(nameof(CanUpdateAll)); return; }
 
         // Packages mounted for editing are present as a local folder, not the registry git URL: a
         // mount clones into .basisdev/<id> and rewrites the manifest line to a "file:" dep (older
@@ -895,7 +898,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             _checkoutPackagesFor = null;
         }
 
-        foreach (var package in _projectService.ListEmbeddedPackages(_install.UnityProjectPath))
+        foreach (var package in _projectService.ListEmbeddedPackages(_install.ProjectPath))
             if (!_mounts.ContainsKey(package.Id)) _embeddedPackages[package.Id] = package;
             else if (!package.IsGitRepo) _shadowedMounts[package.Id] = package;
 
@@ -946,10 +949,10 @@ public sealed partial class PackagesViewModel : ObservableObject
 
     // Writing a git URL over a mounted package's manifest line would contradict its working clone.
     private bool IsMountedIn(BasisInstall target, string id) =>
-        _mountService.FindMount(target.UnityProjectPath, id) is { } rec && Directory.Exists(rec.FolderPath);
+        _mountService.FindMount(target, id) is { } rec && Directory.Exists(rec.FolderPath);
 
     private MountRecord? WorkingCloneMount(BasisInstall target, string id) =>
-        _mountService.FindMount(target.UnityProjectPath, id) is { } rec && MountService.IsWorkingClone(rec.FolderPath) ? rec : null;
+        _mountService.FindMount(target, id) is { } rec && MountService.IsWorkingClone(rec.FolderPath) ? rec : null;
 
     private string? MountedPackageRoot(BasisInstall target, string id)
     {
@@ -1011,11 +1014,21 @@ public sealed partial class PackagesViewModel : ObservableObject
     }
 
     private async Task ReloadManifestAsync(BasisInstall target) =>
-        target.Manifest = (await _projectService.LoadAsync(target.UnityProjectPath)).Manifest;
+        target.Manifest = (await _projectService.LoadAsync(target.Engine, target.ProjectPath)).Manifest;
+
+    private async Task ApplySelectionAsync(BasisInstall target)
+    {
+        var previous = await target.Engine.Manifest.ReadAsync(target.ProjectPath, CancellationToken.None);
+        var result = await target.Engine.Mounts.ApplySelectionAsync(target.Layout, previous, target.Manifest,
+            BpmStore.ReadManifest(target.Layout).Settings, CancellationToken.None);
+        if (result.Ok) return;
+        target.Manifest = previous;
+        throw new InvalidOperationException(string.Join(Environment.NewLine, result.Issues.Select(issue => issue.Message)));
+    }
 
     private bool IsPackagePresentInSource(BasisInstall target, string id) =>
         IsMountedIn(target, id)
-        || _projectService.ListEmbeddedPackages(target.UnityProjectPath)
+        || _projectService.ListEmbeddedPackages(target.ProjectPath)
             .Any(package => string.Equals(package.Id, id, StringComparison.OrdinalIgnoreCase));
 
     // A manifest value like "1.2.3" / "^1.0" is a version range; a git URL or "file:.." is not.
@@ -1062,7 +1075,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         else if (reviewRequired && !await ConfirmUncheckedAsync(packageId)) throw new ReviewDeclinedException();
         await ReloadManifestAsync(target);
         target.Manifest.Dependencies[packageId] = gitUrl;
-        await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
+        await ApplySelectionAsync(target);
         return (false, gitUrl);
     }
 
@@ -1091,7 +1104,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     private void EnqueueInstall(CatalogPackageVersion? entry)
     {
         if (entry is null) return;
-        if (_install is null || !_install.HasUnityProject)
+        if (_install is null || !_install.HasProject)
         {
             SetStatus(L.Tr("packages.status.chooseProject"), StatusKind.Error);
             return;
@@ -1335,7 +1348,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         }
     }
 
-    private static string QueueKey(BasisInstall target, string id) => target.UnityProjectPath + "|" + id;
+    private static string QueueKey(BasisInstall target, string id) => target.ProjectPath + "|" + id;
 
     private void SetPending(BasisInstall target, IEnumerable<string> ids, bool pending)
     {
@@ -1437,7 +1450,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             {
                 if (installing.Contains(name) || target.Manifest.Dependencies.ContainsKey(name) || IsPackagePresentInSource(target, name))
                 {
-                    BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: false);
+                    BasisPackagesStore.MarkNeededBy(target.Layout, name, dependent, installedForIt: false);
                     SetPending(target, new[] { name }, false);
                     continue;
                 }
@@ -1450,7 +1463,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                     SetPending(target, new[] { name }, false);
                 }
                 await ReloadManifestAsync(target);
-                BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, name, dependent, installedForIt: true);
+                BasisPackagesStore.MarkNeededBy(target.Layout, name, dependent, installedForIt: true);
                 NoteInstalled(target, ver);
                 added++;
             }
@@ -1464,7 +1477,7 @@ public sealed partial class PackagesViewModel : ObservableObject
 
     private async Task InstallCuratedAsync(BasisInstall target, CatalogPackageVersion entry, HashSet<string>? installing = null)
     {
-        if (target is null || !target.HasUnityProject) return;
+        if (target is null || !target.HasProject) return;
         if (IsCheckoutPackage(target, entry.Name))
         {
             var problem = await SetCheckoutPackageAsync(target, entry.Name, true);
@@ -1528,7 +1541,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                 await InstallReleaseNowAsync(target, listedRelease, OriginOf(entry), mainVer ?? entry);
                 if (direct)
                 {
-                    BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                    BasisPackagesStore.MarkDirect(target.Layout, entry.Name);
                 }
                 OfferDependencies(target, entry.Name);
                 return;
@@ -1537,7 +1550,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             {
                 // No repository to clone — record the version dependency so Unity can still resolve it.
                 target.Manifest.Dependencies[entry.Name] = mainVer?.Version ?? entry.Version;
-                await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
+                await ApplySelectionAsync(target);
                 SetStatus(L.Tr("packages.status.installed", entry.DisplayName, target.DisplayName), StatusKind.Success, target.DisplayName, key: QueueKey(target, entry.Name));
             }
             else
@@ -1556,7 +1569,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                     await InstallReleaseNowAsync(target, fromZip, origin, mainVer ?? entry);
                     if (direct)
                     {
-                        BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                        BasisPackagesStore.MarkDirect(target.Layout, entry.Name);
                     }
                     OfferDependencies(target, entry.Name);
                     return;
@@ -1567,7 +1580,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                 ReportWithServerSide(message, entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => RetryInstall(entry, target));
                 if (direct)
                 {
-                    BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                    BasisPackagesStore.MarkDirect(target.Layout, entry.Name);
                 }
                 OfferDependencies(target, entry.Name);
             }
@@ -1590,7 +1603,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// <summary>Opens the version picker for a package and installs the chosen release/tag/branch.</summary>
     private async Task ChooseVersionAsync(CatalogPackageVersion? entry)
     {
-        if (entry is null || _install is null || !_install.HasUnityProject)
+        if (entry is null || _install is null || !_install.HasProject)
         {
             SetStatus(L.Tr("packages.status.chooseProject"), StatusKind.Error);
             return;
@@ -1641,14 +1654,14 @@ public sealed partial class PackagesViewModel : ObservableObject
                 await ReloadManifestAsync(target);
                 await InstallCatalogDependenciesAsync(target, entry.Name, new[] { (entry.Name, "*") }, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { entry.Name });
                 target.Manifest.Dependencies.Remove(entry.Name);              // cloned below, not added as a git-URL dep
-                await UnityProjectService.SaveManifestAsync(target.UnityProjectPath, target.Manifest);
+                await ApplySelectionAsync(target);
 
                 // Clone the chosen release into .basisdev/ as an editable mount (falls back to a git-URL dep without git).
                 var origin = OriginOf(entry);
                 var (_, installedUrl) = await CloneInstallAsync(target, entry.Name, versionUrl, review: ReviewGate(target, origin, entry), reviewRequired: origin != InstallOrigin.Registry);
                 ReportWithServerSide(L.Tr("packages.status.installedVersion", entry.DisplayName, chosen.Ref ?? L.Tr("packages.status.defaultBranch"), target.DisplayName),
                     entry, target, await SyncServerSideAsync(target, entry, installedUrl), () => InstallVersionAsync(target, entry, chosen));
-                BasisPackagesStore.MarkDirect(target.UnityProjectPath, entry.Name);
+                BasisPackagesStore.MarkDirect(target.Layout, entry.Name);
                 await ReloadManifestAsync(target);
                 NoteInstalled(target, entry.Name);
                 RefreshInstalled();
@@ -1737,14 +1750,14 @@ public sealed partial class PackagesViewModel : ObservableObject
             }
         });
 
-    private IReadOnlyDictionary<string, string> ReplacedIn(BasisInstall target) => PackageReplacements.InProject(target.UnityProjectPath, _catalog);
+    private IReadOnlyDictionary<string, string> ReplacedIn(BasisInstall target) => PackageReplacements.InProject(target.Engine, target.ProjectPath, _catalog);
 
     /// <summary>Removes the packages that freshly installed ones replace, for example a tool that a bigger package now ships itself.</summary>
     private async Task RemoveReplacedAsync(BasisInstall target, IReadOnlyCollection<string> installed)
     {
         try
         {
-            if (!target.HasUnityProject || !installed.Any(id => PackageReplacements.Find(target.UnityProjectPath, id, _catalog).Count > 0))
+            if (!target.HasProject || !installed.Any(id => PackageReplacements.Find(target.Engine, target.ProjectPath, id, _catalog).Count > 0))
             {
                 return;
             }
@@ -1760,16 +1773,16 @@ public sealed partial class PackagesViewModel : ObservableObject
     private async Task RemoveReplacedNowAsync(BasisInstall target, IReadOnlyCollection<string> installed)
     {
         var changed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (id, by, embedded) in installed.SelectMany(i => PackageReplacements.Find(target.UnityProjectPath, i, _catalog)).DistinctBy(r => r.Id, StringComparer.OrdinalIgnoreCase).ToList())
+        foreach (var (id, by, embedded) in installed.SelectMany(i => PackageReplacements.Find(target.Engine, target.ProjectPath, i, _catalog)).DistinctBy(r => r.Id, StringComparer.OrdinalIgnoreCase).ToList())
         {
             var (name, replacer) = (DisplayNameOf(id), DisplayNameOf(by));
             // Two packages can name each other; the first one handled stays.
-            if (!PackageReplacements.Find(target.UnityProjectPath, by, _catalog).Any(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase)))
+            if (!PackageReplacements.Find(target.Engine, target.ProjectPath, by, _catalog).Any(r => string.Equals(r.Id, id, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
             // Removing also deletes a clone that has no mount record, so look at the folder itself.
-            var clone = WorkingCloneMount(target, id)?.FolderPath ?? BasisDevStore.CloneFolder(target.UnityProjectPath, id);
+            var clone = WorkingCloneMount(target, id)?.FolderPath ?? BasisDevStore.CloneFolder(target.Layout, id);
             var edited = MountService.IsWorkingClone(clone) && await _mountService.HasLocalWorkAsync(clone);
             if (embedded || edited || IsCheckoutPackage(target, id) || ReferenceEquals(target, _install) && IsIncluded(id))
             {
@@ -1823,12 +1836,12 @@ public sealed partial class PackagesViewModel : ObservableObject
         var removed = new List<string>();
         var kept = new List<string>();
         var problems = new List<string>();
-        var pending = new Queue<string>(BasisPackagesStore.ReleaseNeededBy(target.UnityProjectPath, removedId));
+        var pending = new Queue<string>(BasisPackagesStore.ReleaseNeededBy(target.Layout, removedId));
         while (pending.TryDequeue(out var id))
         {
             if (WorkingCloneMount(target, id) is { } mount && await _mountService.HasLocalWorkAsync(mount.FolderPath))
             {
-                BasisPackagesStore.MarkDirect(target.UnityProjectPath, id);
+                BasisPackagesStore.MarkDirect(target.Layout, id);
                 kept.Add(id);
                 continue;
             }
@@ -1844,7 +1857,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                 problems.Add(DisplayNameOf(id) + ": " + L.Tr("packages.status.serverRemoveFailed", serverProblem));
             }
             removed.Add(id);
-            foreach (var next in BasisPackagesStore.ReleaseNeededBy(target.UnityProjectPath, id))
+            foreach (var next in BasisPackagesStore.ReleaseNeededBy(target.Layout, id))
             {
                 pending.Enqueue(next);
             }
@@ -1854,7 +1867,7 @@ public sealed partial class PackagesViewModel : ObservableObject
 
     private async Task AddFromGitHubAsync()
     {
-        if (_install is null || !_install.HasUnityProject)
+        if (_install is null || !_install.HasProject)
         {
             SetStatus(L.Tr("packages.status.chooseProject"), StatusKind.Error);
             return;
@@ -1908,7 +1921,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             {
                 SetStatus(
                     L.Tr("packages.status.packageJsonLoadFailed", loc.Owner, loc.Repo, loc.Path is null ? "" : "/" + loc.Path),
-                    StatusKind.Error, target.DisplayName, Retry, "github|" + target.UnityProjectPath + "|" + input);
+                    StatusKind.Error, target.DisplayName, Retry, "github|" + target.ProjectPath + "|" + input);
                 return;
             }
 
@@ -1930,7 +1943,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                 SetStatus(loc.Branch is null
                         ? L.Tr("packages.status.installedDefaultBranch", label, target.DisplayName) + depNote
                         : L.Tr("packages.status.addedFromGitHub", existed ? L.Tr("packages.status.updated") : L.Tr("packages.status.added"), pkg.Name, depNote),
-                    StatusKind.Success, target.DisplayName, key: "github|" + target.UnityProjectPath + "|" + input);
+                    StatusKind.Success, target.DisplayName, key: "github|" + target.ProjectPath + "|" + input);
                 if (string.Equals(GitHubInput.Trim(), input, StringComparison.Ordinal)) GitHubInput = "";
                 RefreshInstalled();
             });
@@ -1938,7 +1951,7 @@ public sealed partial class PackagesViewModel : ObservableObject
         catch (Exception ex)
         {
             DiagnosticLog.Write("Adding a package from GitHub", ex);
-            SetStatus(L.Tr("packages.status.gitHubAddFailed", ex.Message), StatusKind.Error, target.DisplayName, Retry, "github|" + target.UnityProjectPath + "|" + input);
+            SetStatus(L.Tr("packages.status.gitHubAddFailed", ex.Message), StatusKind.Error, target.DisplayName, Retry, "github|" + target.ProjectPath + "|" + input);
         }
         finally { IsBusy = false; }
     }
@@ -1951,7 +1964,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             SetStatus(L.Tr("packages.status.installLinkMissing"), StatusKind.Error);
             return;
         }
-        if (_install is null || !_install.HasUnityProject)
+        if (_install is null || !_install.HasProject)
         {
             SetStatus(L.Tr("packages.status.openInstallFirst", name ?? id), StatusKind.Error);
             return;
@@ -2005,7 +2018,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// <summary>Clones a git package into the project for editing and swaps the manifest over to it.</summary>
     private void Mount(PackageRow? row)
     {
-        if (row is not null && _install is { HasUnityProject: true } target) _ = MountAsync(target, row.Name, row.DisplayName);
+        if (row is not null && _install is { HasProject: true } target) _ = MountAsync(target, row.Name, row.DisplayName);
     }
 
     private Task MountAsync(BasisInstall target, string id, string displayName) =>
@@ -2023,10 +2036,10 @@ public sealed partial class PackagesViewModel : ObservableObject
             }
 
             // If .basisdev/<id> already exists (a leftover or a local copy), ask before replacing it.
-            var dest = BasisDevStore.CloneFolder(target.UnityProjectPath, id);
+            var dest = BasisDevStore.CloneFolder(target.Layout, id);
             if (Directory.Exists(dest) && Directory.EnumerateFileSystemEntries(dest).Any())
             {
-                if (MountService.DeleteBlocker(target.UnityProjectPath, dest) is { } blocker)
+                if (MountService.DeleteBlocker(target.ProjectPath, dest, target.Engine) is { } blocker)
                 {
                     SetStatus(L.Tr("develop.status.clearFailed", id, blocker), StatusKind.Error, target.DisplayName, Retry, key);
                     return;
@@ -2143,9 +2156,9 @@ public sealed partial class PackagesViewModel : ObservableObject
     // Re-reads the manifest from disk (mount/swap rewrote it) before rebuilding the lists.
     private async Task ReloadInstalledAsync()
     {
-        if (_install is not null && _install.HasUnityProject)
+        if (_install is not null && _install.HasProject)
         {
-            try { var reloaded = await _projectService.LoadAsync(_install.UnityProjectPath); _install.Manifest = reloaded.Manifest; }
+            try { var reloaded = await _projectService.LoadAsync(_install.Engine, _install.ProjectPath); _install.Manifest = reloaded.Manifest; }
             catch (Exception ex) { DiagnosticLog.Write("Reloading project metadata after unmounting a package", ex); }
         }
         RefreshInstalled();
@@ -2251,7 +2264,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     private async Task ScanDriftAsync()
     {
         if (_scanningDrift) { _rescanDrift = true; return; }
-        if (_install is null || !_install.HasUnityProject || !_gitService.IsAvailable) return;
+        if (_install is null || !_install.HasProject || !_gitService.IsAvailable) return;
         _scanningDrift = true;
         try
         {
@@ -2276,12 +2289,12 @@ public sealed partial class PackagesViewModel : ObservableObject
     private async Task ScanBasisDependenciesAsync()
     {
         if (_scanningBasisDependencies) { _rescanBasisDependencies = true; return; }
-        if (_install is null || !_install.HasUnityProject || !_gitService.IsAvailable) return;
+        if (_install is null || !_install.HasProject || !_gitService.IsAvailable) return;
         _scanningBasisDependencies = true;
         try
         {
             var install = _install;
-            var shipped = await _basisUpdates.GetBasisPackagesAsync(install.UnityProjectPath);
+            var shipped = await _basisUpdates.GetBasisPackagesAsync(install.ProjectPath);
             await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() =>
             {
                 if (!ReferenceEquals(install, _install)) return;
@@ -2307,7 +2320,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// <summary>Builds a package list from the current project's Basis + added packages and opens a GitHub issue to submit it.</summary>
     private async Task CreatePackageListAsync()
     {
-        if (_install is null || !_install.HasUnityProject)
+        if (_install is null || !_install.HasProject)
         {
             SetStatus(L.Tr("packages.status.chooseProject"), StatusKind.Error);
             return;
@@ -2339,7 +2352,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             return;
         }
 
-        var basisLine = L.Tr("packages.packageList.basisLine", row?.BranchCommit is { Length: > 0 } bc ? bc : L.Tr("packages.packageList.unknownCommit"), target.UnityVersion);
+        var basisLine = L.Tr("packages.packageList.basisLine", row?.BranchCommit is { Length: > 0 } bc ? bc : L.Tr("packages.packageList.unknownCommit"), target.EditorVersion);
         var draft = await Dialogs.CreatePackageListAsync(target.DisplayName, basisLine,
             candidates.OrderByDescending(c => c.GitUrl != null).ThenBy(c => c.Id, StringComparer.OrdinalIgnoreCase).ToList());
         if (draft is null) return;
@@ -2352,7 +2365,7 @@ public sealed partial class PackagesViewModel : ObservableObject
             Author = Environment.UserName,
             BasisBranch = branch,
             BasisCommit = commit,
-            Unity = target.UnityVersion,
+            Unity = target.EditorVersion,
             Icon = "🧩",
             Packages = draft.Packages,
         };
@@ -2468,7 +2481,7 @@ public sealed partial class PackagesViewModel : ObservableObject
     // Inside a project's package view the project is already chosen; only ask when none is open.
     private async Task<BasisInstall?> PackageListTargetAsync(PackageList packageList)
     {
-        if (_install is { HasUnityProject: true } open)
+        if (_install is { HasProject: true } open)
         {
             return open;
         }
@@ -2478,13 +2491,13 @@ public sealed partial class PackagesViewModel : ObservableObject
     /// <summary>Adds every package in a package list to the target project's manifest (used by the package-list deep link). A project with a
     /// bpm-manifest.json takes the list as a preset instead, through Project files, so it keeps following the list.</summary>
     public Task AddPackageListAsync(PackageList packageList, BasisInstall target, string? file = null) =>
-        File.Exists(BpmStore.ManifestPath(target.UnityProjectPath))
+        File.Exists(BpmStore.ManifestPath(target.ProjectPath))
             ? ShowProjectFilesAsync(target, model => model.AddPresetAsync(file ?? packageList.Id))
             : ProjectWorkAsync(target, L.Tr("packages.status.addingPackageList", packageList.Name), () => AddPackageListNowAsync(packageList, target));
 
     private async Task AddPackageListNowAsync(PackageList packageList, BasisInstall target, bool fromQueue = false)
     {
-        var key = "packagelist|" + target.UnityProjectPath + "|" + packageList.Id;
+        var key = "packagelist|" + target.ProjectPath + "|" + packageList.Id;
         if (!fromQueue)
         {
             IsBusy = true;
@@ -2604,7 +2617,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                             }
                             else if (await InstallFromUrlNowAsync(target, package.Id, package.Label, result.Url ?? package.GitUrl ?? "", InstallOrigin.PackageList, claimedName: claimed))
                             {
-                                BasisPackagesStore.MarkDirect(target.UnityProjectPath, package.Id);
+                                BasisPackagesStore.MarkDirect(target.Layout, package.Id);
                             }
                             else
                             {
@@ -2622,7 +2635,7 @@ public sealed partial class PackagesViewModel : ObservableObject
                         NoteInstalled(target, entry);
                         foreach (var dependent in package.NeededBy)
                         {
-                            BasisPackagesStore.MarkNeededBy(target.UnityProjectPath, entry.Name, dependent, installedForIt: !package.Direct);
+                            BasisPackagesStore.MarkNeededBy(target.Layout, entry.Name, dependent, installedForIt: !package.Direct);
                         }
                     }
                     finally

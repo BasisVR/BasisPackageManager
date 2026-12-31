@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using static BasisPM.Tests.LocalGit;
 using System.Text.Json;
 using BasisPM.Core.Services;
 using Xunit;
@@ -57,17 +57,5 @@ public sealed class PartsTests
         Assert.Contains("Added Basis Server back", cli.Stdout);
         Assert.Equal("server\n", File.ReadAllText(Path.Combine(basis, "Basis Server", "BasisServerConsole", "Program.cs")));
         Assert.Equal("", Git(basis, "status", "--porcelain"));
-    }
-
-    private static string Git(string cwd, params string[] args)
-    {
-        var psi = new ProcessStartInfo(new GitService().FindGit()!) { WorkingDirectory = cwd, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var a in new[] { "-c", "user.name=Tester", "-c", "user.email=tester@example.com", "-c", "core.autocrlf=false" }.Concat(args)) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
-        p.WaitForExit();
-        if (p.ExitCode != 0) throw new InvalidOperationException($"git {string.Join(' ', args)} failed: {stderr.Result}");
-        return stdout.Result.TrimEnd();
     }
 }
